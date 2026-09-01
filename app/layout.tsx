@@ -12,7 +12,12 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 });
 
-export const metadata: Metadata = {title:'Orbital — STEM career intelligence',description:'Explore STEM careers, companies and opportunities matched to your background and interests.'};
+export const metadata: Metadata = {
+  title:'STEMTRACK — STEM career intelligence',
+  description:'Explore STEM careers, companies and opportunities matched to your background and interests.',
+  openGraph:{title:'STEMTRACK — STEM career intelligence',description:'Explore STEM careers, companies and opportunities matched to your background and interests.',type:'website'},
+  twitter:{card:'summary',title:'STEMTRACK — STEM career intelligence',description:'Explore STEM careers, companies and opportunities matched to your background and interests.'}
+};
 
 export default function RootLayout({
   children,

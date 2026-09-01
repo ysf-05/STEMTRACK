@@ -1,0 +1,4 @@
+export type Item={slug:string;title:string;kind:string;meta:string;desc:string;tags:string[];deadline?:string};
+export type CompanyType='Corporate'|'Consultancy'|'Investment firm'|'Research organization'|'Technology company'|'Healthcare company'|'Industrial company';
+export interface Company{ id:string;slug:string;name:string;shortDescription:string;industries:string[];stemFields:string[];careerFunctions:string[];locations:string[];headquarters:string;companyType:CompanyType;website:string;opportunityTypes:string[];studentFriendly:boolean;featured:boolean;tags:string[];gulfPresence:boolean;ukPresence:boolean;researchHeavy:boolean;commercialRoles:boolean;technicalRoles:boolean }
+export interface Preferences{stage:string[];fields:string[];work:string[];industries:string[];locations:string[];opportunityTypes:string[]}
