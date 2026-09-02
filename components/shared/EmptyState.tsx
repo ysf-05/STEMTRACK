@@ -1,0 +1,1 @@
+export function EmptyState({title='No exact matches',description='Try removing a filter or broadening your search.',action}:{title?:string;description?:string;action?:React.ReactNode}){return <div className="empty-state"><h3>{title}</h3><p>{description}</p>{action}</div>}

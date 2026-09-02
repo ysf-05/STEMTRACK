@@ -1,0 +1,4 @@
+import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
+import type { Insight } from '@/data/types';
+export function InsightFeature({insight}:{insight:Insight}){return <article className="insight-feature"><p className="eyebrow">FEATURED STORY · {insight.category}</p><h2>{insight.title}</h2><p>{insight.standfirst}</p><div><span>{new Date(`${insight.publishedDate}T12:00:00`).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})} · {insight.readingTime} min read</span><Link href={`/insights/${insight.slug}`}>Read the story<ArrowRight/></Link></div></article>}
