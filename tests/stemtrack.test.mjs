@@ -234,3 +234,69 @@ test('all seeded relationships resolve after removals', () => {
     insight.relatedOpportunityIds.forEach(id => assert(opportunityIds.has(id), `Missing opportunity ${id} from ${insight.id}`));
   }
 });
+
+test('save controls use shared, collision-resistant action regions and accessible confirmation', () => {
+  const button = readFileSync(new URL('../components/saved/SaveButton.tsx', import.meta.url), 'utf8');
+  const footer = readFileSync(new URL('../components/shared/DetailHeroFooter.tsx', import.meta.url), 'utf8');
+  const details = [
+    '../components/careers/CareerDetail.tsx',
+    '../components/companies/CompanyDetail.tsx',
+    '../components/industries/IndustryDetail.tsx',
+    '../components/opportunities/OpportunityDetail.tsx',
+  ].map(file => readFileSync(new URL(file, import.meta.url), 'utf8')).join('\n');
+  assert(button.includes("aria-pressed={saved}"));
+  assert(button.includes('Saved to My Track'));
+  assert(button.includes('<output className="save-feedback"'));
+  assert(footer.includes('detail-hero-tags'));
+  assert(footer.includes('detail-hero-actions'));
+  assert.equal((details.match(/<DetailHeroFooter/g) ?? []).length, 4);
+});
+
+test('industry subsectors have complete card structure and individually rendered example work', () => {
+  const detail = readFileSync(new URL('../components/industries/IndustryDetail.tsx', import.meta.url), 'utf8');
+  assert(detail.includes('className="subsector-card"'));
+  assert(detail.includes('subsector-card__number'));
+  assert(detail.includes('subsector-card__examples'));
+  assert(detail.includes('subsector.exampleWork.map'));
+  assert(!detail.includes("subsector.exampleWork.join(' · ')"));
+});
+
+test('My Track explains its personal purpose, caps previews and keeps one mixed shortlist', () => {
+  const results = readFileSync(new URL('../components/personalisation/PersonalisationResults.tsx', import.meta.url), 'utf8');
+  assert(results.includes('YOUR PERSONAL STEM WORKSPACE'));
+  assert(results.includes('Recommendations are shaped by your profile'));
+  assert(results.includes('anything you save while exploring appears here'));
+  assert(results.includes('saved-preview-grid'));
+  assert(results.includes('View all saved'));
+  assert(results.includes(".slice(0, 2)"), 'Recommendation areas need two-item caps');
+  assert(results.includes(".slice(0, 3)"), 'Career and employer areas need three-item caps');
+  assert(results.includes('linkLabel="View more"'));
+  assert.equal((results.match(/score === 0\)\.slice\(0, 1\)/g) ?? []).length, 3, 'Explore Beyond should stay compact');
+});
+
+test('Careers keeps active fields visible, uses progressive disclosure and contextual crossovers', () => {
+  const explorer = readFileSync(new URL('../components/careers/CareerExplorer.tsx', import.meta.url), 'utf8');
+  const card = readFileSync(new URL('../components/careers/CareerCard.tsx', import.meta.url), 'utf8');
+  assert(explorer.includes('preferredField={field || undefined}'));
+  assert(card.includes('career.stemFields.includes(preferredField)'));
+  assert(explorer.includes('const visibleLimit = isMobile ? 6 : 8'));
+  assert(explorer.includes('Show more career directions'));
+  assert(explorer.includes('setExpanded(false)'));
+  assert(explorer.includes('contextual.slice(0, field ? 3 : 4)'));
+  assert(explorer.includes("kind: fieldMatch ? ('direct' as const) : ('adjacent' as const)"));
+});
+
+test('prominent copy contains no internal design rationale or unverified hiring language', () => {
+  const files = [
+    '../components/careers/CareerExplorer.tsx',
+    '../components/careers/CareerDetail.tsx',
+    '../components/companies/CompanyDetail.tsx',
+    '../components/insights/InsightArticle.tsx',
+    '../components/personalisation/PersonalisationResults.tsx',
+  ];
+  const copy = files.map(file => readFileSync(new URL(file, import.meta.url), 'utf8')).join('\n');
+  assert(!copy.includes('The explorer keeps adjacent directions visible instead of prescribing one answer.'));
+  assert(!/Companies that hire this kind of talent|Roles this employer hires/.test(copy));
+  assert(copy.includes('not evidence of a current vacancy'));
+  assert(copy.includes('not verified current hiring'));
+});

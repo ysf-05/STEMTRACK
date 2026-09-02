@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 
 const baseURL = process.env.BASE_URL ?? 'http://localhost:3001';
 const auditRoot = path.resolve(process.env.AUDIT_DIR ?? 'artifacts/stemtrack-playwright');
-const desktopFullScreens = path.join(auditRoot, 'screenshots', 'desktop-full-page');
+const desktopFullScreens = path.join(auditRoot, 'screenshots', 'desktop');
 const desktopViewportScreens = path.join(auditRoot, 'screenshots', 'desktop-viewport');
 const mobileScreens = path.join(auditRoot, 'screenshots', 'mobile');
 const responsiveScreens = path.join(auditRoot, 'screenshots', 'responsive');
@@ -152,18 +152,25 @@ await run('Personalisation: representative profile completes, persists, edits an
   assert.equal(await page.getByRole('button',{name:/Graduate role/}).count(),0);
   await choose('Internship','Research placement');
   await page.getByRole('button',{name:/Build My Track/}).click();
-  await page.getByRole('heading',{name:'MY TRACK'}).waitFor();
+  await page.locator('.my-track-dashboard-hero').waitFor();
   assert(await page.locator('.track-module').count()>=5);
+  assert((await page.locator('.my-track-dashboard-hero').innerText()).includes('Recommendations are shaped by your profile'));
+  assert.equal(await page.locator('.track-module').filter({hasText:'FOR YOU · OPPORTUNITIES'}).locator('.opportunity-card').count(),2);
+  assert.equal(await page.locator('.track-module').filter({hasText:'FOR YOU · CAREERS'}).locator('.track-preview-card').count(),3);
+  assert.equal(await page.locator('.track-module').filter({hasText:'FOR YOU · EMPLOYERS'}).locator('.track-preview-card').count(),3);
+  assert.equal(await page.locator('.track-module').filter({hasText:'FOR YOU · INDUSTRIES'}).locator('.track-preview-card').count(),2);
+  assert.equal(await page.locator('.track-module').filter({hasText:'FOR YOU · INSIGHTS'}).locator('.track-preview-card').count(),2);
+  assert((await page.locator('.track-module').filter({hasText:'FOR YOU · CAREERS'}).getByRole('link',{name:'View more'}).getAttribute('href'))?.includes('field=Chemistry'));
   const stored=await page.evaluate(()=>({current:localStorage.getItem('stemtrack-preferences-v1'),legacy:localStorage.getItem('orbital-preferences')}));
   assert(stored.current?.includes('Intermediate year'));
   assert(!stored.current?.includes('Career information'));
   assert.equal(stored.legacy,null);
   await page.reload({waitUntil:'domcontentloaded'});
-  await page.getByRole('heading',{name:'MY TRACK'}).waitFor();
-  await page.getByRole('button',{name:/Edit preferences/}).click();
+  await page.locator('.my-track-dashboard-hero').waitFor();
+  await page.getByRole('button',{name:/Edit profile/}).click();
   assert((await page.getByRole('button',{name:/Undergraduate/}).getAttribute('class'))?.includes('selected'));
   await page.reload({waitUntil:'domcontentloaded'});
-  await page.getByRole('button',{name:/Reset/}).click();
+  await page.getByRole('button',{name:/Reset profile/}).click();
   await page.getByRole('heading',{name:'What stage are you at?'}).waitFor();
   assert.equal(await page.evaluate(()=>localStorage.getItem('stemtrack-preferences-v1')),null);
   await assertNoDiagnostics(desktopErrors,'personalisation');
@@ -176,7 +183,7 @@ await run('Personalisation: legacy Orbital preferences migrate to STEMTRACK stor
     localStorage.setItem('orbital-preferences',JSON.stringify([['Undergraduate'],['Chemistry'],['Research & Development'],['Energy'],['UK'],['Internship']]));
   });
   await goto(page,'/my-track');
-  await page.getByRole('heading',{name:'MY TRACK'}).waitFor();
+  await page.locator('.my-track-dashboard-hero').waitFor();
   const storage=await page.evaluate(()=>({current:localStorage.getItem('stemtrack-preferences-v1'),legacy:localStorage.getItem('orbital-preferences')}));
   assert(storage.current?.includes('Discover & Research'));
   assert.equal(storage.legacy,null);
@@ -188,12 +195,16 @@ await run('Saved items: careers, companies and Insights persist in My Track and 
   await page.evaluate(()=>localStorage.clear());
   await goto(page,'/careers/materials-scientist');
   await page.getByRole('button',{name:/Save Materials Scientist/}).click();
+  await page.getByText('Saved to My Track',{exact:true}).waitFor();
   await goto(page,'/companies/microsoft');
   await page.getByRole('button',{name:/Save Microsoft/}).click();
+  await page.getByText('Saved to My Track',{exact:true}).waitFor();
   await goto(page,'/insights/test-a-stem-career-direction-before-committing');
   await page.getByRole('button',{name:/Save How to test a STEM career direction/}).click();
+  await page.getByText('Saved to My Track',{exact:true}).waitFor();
   await goto(page,'/my-track');
-  assert.equal(await page.locator('.saved-group').count(),3);
+  await page.locator('.saved-preview-card').first().waitFor();
+  assert.equal(await page.locator('.saved-preview-card').count(),3);
   const stored=await page.evaluate(()=>localStorage.getItem('stemtrack-saved-v1'));
   assert(stored?.includes('materials-scientist')&&stored.includes('microsoft')&&stored.includes('career-experiments'));
   await page.reload({waitUntil:'domcontentloaded'});
@@ -242,7 +253,11 @@ await run('Careers: field-first controls, live results, saved preferences and UR
   const controls=await page.locator('.career-explorer [data-control]').evaluateAll(elements=>elements.map(element=>element.getAttribute('data-control')));
   assert.deepEqual(controls,['field','work']);
   const neutralNames=await page.locator('.career-explorer__results .career-card h3').allTextContents();
-  assert.equal(neutralNames.length,15);
+  assert.equal(neutralNames.length,8);
+  assert((await page.locator('.career-result-summary').innerText()).includes('15 career directions'));
+  await page.getByRole('button',{name:'Show more career directions'}).click();
+  assert.equal(await page.locator('.career-explorer__results .career-card h3').count(),15);
+  await page.getByRole('button',{name:'Show fewer directions'}).click();
   const fieldButtons=page.locator('.field-chips button');
   for(let index=0;index<await fieldButtons.count();index++){
     const button=fieldButtons.nth(index),before=await page.locator('.career-result-summary').textContent();
@@ -272,6 +287,38 @@ await run('Careers: field-first controls, live results, saved preferences and UR
   await clickLink(page,page.locator('.career-explorer__results .career-card a').first(),href);
   assert(await page.locator('.career-pathway').isVisible());
   await assertNoDiagnostics(desktopErrors,'career interactions');
+});
+
+await run('Careers: Chemistry stays visible on direct matches and progressive state resets',async()=>{
+  await goto(page,'/');
+  await page.evaluate(()=>localStorage.clear());
+  await goto(page,'/careers?field=Chemistry&work=Discover%20%26%20Research');
+  const direct=page.locator('.career-card').filter({has:page.getByText('Direct match',{exact:true})});
+  assert(await direct.count()>0);
+  for(const card of await direct.all())assert((await card.locator('.career-card__backgrounds').innerText()).includes('Chemistry'));
+  assert.equal(await page.locator('.crossover-grid a').count(),3);
+  if(await page.getByRole('button',{name:'Show more career directions'}).count()){
+    await page.getByRole('button',{name:'Show more career directions'}).click();
+    await page.locator('.workstyle-compact button').filter({hasText:'Build & Engineer'}).click();
+    assert.equal(await page.getByRole('button',{name:'Show fewer directions'}).count(),0);
+  }
+  await assertNoDiagnostics(desktopErrors,'career trust and disclosure');
+});
+
+await run('Detail actions and subsector cards keep separate, non-overlapping regions',async()=>{
+  for(const route of ['/careers/materials-scientist','/companies/johnson-matthey']){
+    await goto(page,route);
+    const overlap=await page.evaluate(()=>{const tags=document.querySelector('.detail-hero-tags')?.getBoundingClientRect();const action=document.querySelector('.detail-hero-actions')?.getBoundingClientRect();return Boolean(tags&&action&&tags.right>action.left&&tags.bottom>action.top&&tags.top<action.bottom)});
+    assert.equal(overlap,false,route+' detail tags overlap Save');
+  }
+  for(const route of ['/industries/semiconductors','/industries/biotechnology']){
+    await goto(page,route);
+    const cards=page.locator('.subsector-card');
+    assert(await cards.count()>=4);
+    const structures=await cards.evaluateAll(elements=>elements.map(element=>({number:!!element.querySelector('.subsector-card__number'),title:!!element.querySelector('h3'),description:!!element.querySelector(':scope > p'),examples:element.querySelectorAll('.subsector-card__examples li').length,borders:getComputedStyle(element).borderStyle})));
+    assert(structures.every(item=>item.number&&item.title&&item.description&&item.examples>=3&&item.borders==='solid'));
+  }
+  await assertNoDiagnostics(desktopErrors,'detail actions and subsectors');
 });
 
 await run('Companies: one directory supports search, integrated filters, chips, ordering and navigation',async()=>{
@@ -384,12 +431,14 @@ const mobilePage=await mobile.newPage();
 const mobileErrors=diagnosticsFor(mobilePage);
 await run('Mobile navigation: opens, Escape closes, route click closes and navigates',async()=>{
   await goto(mobilePage,'/');
+  await mobilePage.waitForLoadState('networkidle');
   const trigger=mobilePage.getByRole('button',{name:'Open navigation'});
   await trigger.click();
-  const menuHeading=mobilePage.locator('[data-slot="sheet-title"]',{hasText:'Explore STEMTRACK'});
-  await menuHeading.waitFor();
+  const menu=mobilePage.locator('.mobile-nav');
+  await menu.waitFor();
+  assert((await menu.innerText()).includes('Explore STEMTRACK'));
   await mobilePage.keyboard.press('Escape');
-  await menuHeading.waitFor({state:'hidden'});
+  await menu.waitFor({state:'hidden'});
   await trigger.click();
   await clickLink(mobilePage,mobilePage.locator('.mobile-nav a[href="/opportunities"]'),'/opportunities');
   await mobilePage.locator('.mobile-nav').waitFor({state:'hidden'});
@@ -448,6 +497,7 @@ async function captureSet(targetPage,directories,viewport,items){
 
 const savedPreferences={stage:['Undergraduate'],undergraduateYears:['Intermediate year'],fields:['Biology'],work:['Discover & Research','Advise & Strategise'],industries:['Biotechnology','Healthcare / MedTech'],locations:['UK','Europe'],opportunityTypes:['Internship','Research placement']};
 const setTrackState=async targetPage=>{await goto(targetPage,'/');await targetPage.evaluate(({preferences,saved})=>{localStorage.setItem('stemtrack-preferences-v1',JSON.stringify(preferences));localStorage.setItem('stemtrack-saved-v1',JSON.stringify(saved))},{preferences:savedPreferences,saved:{version:1,careerIds:['biotech-researcher'],companyIds:['microsoft'],insightIds:['career-experiments']}})};
+const setSavedOnlyState=async targetPage=>{await goto(targetPage,'/');await targetPage.evaluate(()=>{localStorage.clear();localStorage.setItem('stemtrack-saved-v1',JSON.stringify({version:1,careerIds:['biotech-researcher'],companyIds:['microsoft'],insightIds:['career-experiments']}))})};
 const personalisationStep=async(target,step)=>{
   await goto(target,'/');await target.evaluate(()=>localStorage.clear());await goto(target,'/personalise');
   if(step==='education')return;
@@ -466,6 +516,7 @@ await run('Desktop visual regression set captures every required product surface
     ['home','/',async target=>{await target.evaluate(()=>localStorage.clear());await goto(target,'/')}],
     ['careers-neutral','/careers',async target=>{await goto(target,'/');await target.evaluate(()=>localStorage.clear());await goto(target,'/careers')}],
     ['careers-chemistry-work','/careers?field=Chemistry&work=Discover%20%26%20Research',async target=>{await goto(target,'/');await target.evaluate(()=>localStorage.clear());await goto(target,'/careers?field=Chemistry&work=Discover%20%26%20Research')}],
+    ['careers-expanded','/careers',async target=>{await goto(target,'/');await target.evaluate(()=>localStorage.clear());await goto(target,'/careers');await target.getByRole('button',{name:'Show more career directions'}).click()}],
     ['careers-computer-science','/careers?field=Computer%20Science',async target=>{await goto(target,'/');await target.evaluate(()=>localStorage.clear());await goto(target,'/careers?field=Computer%20Science')}],
     ['companies-initial','/companies'],
     ['companies-after-show-more','/companies',async target=>{await goto(target,'/companies');await target.getByRole('button',{name:'Show more employers'}).click()}],
@@ -475,12 +526,14 @@ await run('Desktop visual regression set captures every required product surface
     ['industry-biotechnology','/industries/biotechnology'],
     ['insights','/insights'],
     ['insight-article','/insights/test-a-stem-career-direction-before-committing'],
-    ['my-track-saved','/my-track',async target=>{await setTrackState(target);await goto(target,'/my-track')}],
+    ['my-track-empty','/my-track',async target=>{await goto(target,'/');await target.evaluate(()=>localStorage.clear());await goto(target,'/my-track')}],
+    ['my-track-saved','/my-track',async target=>{await setSavedOnlyState(target);await goto(target,'/my-track')}],
+    ['my-track-populated','/my-track',async target=>{await setTrackState(target);await goto(target,'/my-track')}],
     ['personalisation-undergraduate-year','/personalise',target=>personalisationStep(target,'undergraduate-year')],
     ['personalisation-work','/personalise',target=>personalisationStep(target,'work')],
     ['personalisation-opportunity-priorities','/personalise',target=>personalisationStep(target,'opportunity-priority')],
-    ['career-detail','/careers/materials-scientist'],
-    ['company-detail','/companies/microsoft'],
+    ['career-detail-save','/careers/materials-scientist'],
+    ['company-detail-long-tags-save','/companies/johnson-matthey'],
     ['opportunity-directory','/opportunities'],
     ['opportunity-detail','/opportunities/materials-r-and-d-industrial-placement'],
     ['global-search','/',async target=>{await goto(target,'/');await target.locator('header').getByRole('button',{name:'Open global search'}).click();await target.getByPlaceholder('Try Chemistry, UAE or semiconductors').fill('semiconductor')}],
@@ -492,23 +545,25 @@ await run('Mobile visual regression set captures every required product surface'
   await captureSet(mobilePage,{full:mobileScreens},'390x844',[
     ['home','/',async target=>{await goto(target,'/');await target.evaluate(()=>localStorage.clear());await goto(target,'/')}],
     ['careers-selected','/careers?field=Chemistry&work=Discover%20%26%20Research'],
-    ['companies','/companies'],
-    ['industry-detail','/industries/semiconductors'],
-    ['insights','/insights'],
-    ['personalisation','/personalise',target=>personalisationStep(target,'education')],
-    ['my-track-saved','/my-track',async target=>{await setTrackState(target);await goto(target,'/my-track')}],
-    ['navigation','/',async target=>{await goto(target,'/');await target.getByRole('button',{name:'Open navigation'}).click();await target.locator('[data-slot="sheet-title"]',{hasText:'Explore STEMTRACK'}).waitFor()}],
+    ['careers-expanded','/careers',async target=>{await goto(target,'/');await target.evaluate(()=>localStorage.clear());await goto(target,'/careers');await target.getByRole('button',{name:'Show more career directions'}).click()}],
+    ['industry-semiconductors','/industries/semiconductors'],
+    ['company-detail-save','/companies/johnson-matthey'],
+    ['career-detail-save','/careers/materials-scientist'],
+    ['my-track-empty','/my-track',async target=>{await goto(target,'/');await target.evaluate(()=>localStorage.clear());await goto(target,'/my-track')}],
+    ['my-track-saved-personalised','/my-track',async target=>{await setTrackState(target);await goto(target,'/my-track')}],
+    ['insight-article','/insights/test-a-stem-career-direction-before-committing'],
+    ['navigation','/',async target=>{await goto(target,'/');await target.getByRole('button',{name:'Open navigation'}).click();await target.locator('.mobile-nav').waitFor()}],
     ['opportunity-filter-drawer','/opportunities',async target=>{await goto(target,'/opportunities');await target.getByRole('button',{name:/Filters/}).click()}],
   ]);
   await assertNoDiagnostics(mobileErrors,'mobile screenshot sweep');
 });
 
-await run('Responsive layouts remain usable at tablet and compact desktop sizes',async()=>{
-  for(const viewport of [{width:1024,height:900},{width:768,height:1024}]){
+await run('Responsive layouts remain usable at every required production viewport',async()=>{
+  for(const viewport of [{width:1280,height:800},{width:1024,height:900},{width:768,height:1024},{width:430,height:932},{width:360,height:800}]){
     const context=await browser.newContext({viewport});
     const responsivePage=await context.newPage();
     const responsiveErrors=diagnosticsFor(responsivePage);
-    for(const [name,route] of [['home','/'],['companies','/companies'],['industry','/industries/semiconductors'],['my-track','/my-track']]){
+    for(const [name,route] of [['home','/'],['careers','/careers?field=Chemistry&work=Discover%20%26%20Research'],['company-detail','/companies/johnson-matthey'],['career-detail','/careers/materials-scientist'],['industry','/industries/semiconductors'],['my-track','/my-track']]){
       await goto(responsivePage,route);
       await inventory(responsivePage,`${name}-${viewport.width}`,`${viewport.width}x${viewport.height}`);
       await responsivePage.screenshot({path:path.join(responsiveScreens,`${viewport.width}x${viewport.height}-${name}.png`),fullPage:false});

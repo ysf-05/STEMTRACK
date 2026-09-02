@@ -8,6 +8,7 @@ import { stemFields, workStyles } from '@/data/taxonomies';
 import type { WorkStyle } from '@/data/types';
 import { useStoredPreferences } from '@/hooks/use-preferences';
 import { CareerCard } from './CareerCard';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 export function CareerExplorer() {
   const searchParams = useSearchParams();
@@ -24,6 +25,8 @@ export function CareerExplorer() {
       : null;
   const [fieldChoice, setFieldChoice] = useState<{ set: boolean; value: string }>({ set: false, value: '' });
   const [workChoice, setWorkChoice] = useState<{ set: boolean; value: WorkStyle | null }>({ set: false, value: null });
+  const [expanded, setExpanded] = useState(false);
+  const isMobile = useIsMobile();
   const field = fieldChoice.set ? fieldChoice.value : queryField !== null ? validField : stored?.fields[0] ?? '';
   const work = workChoice.set ? workChoice.value : queryWork !== null ? validWork : stored?.work[0] ?? null;
 
@@ -51,10 +54,10 @@ export function CareerExplorer() {
           kind: fieldMatch ? ('direct' as const) : ('adjacent' as const),
           reason:
             fieldMatch && workMatch
-              ? `${field} background + ${work} work style`
+              ? `${field} is a mapped background, with work that includes ${work}.`
               : fieldMatch
-                ? `Connects directly with a ${field} background`
-                : `Matches your ${work} work style through another STEM route`,
+                ? `${field} is a mapped background for this direction.`
+                : `Matches your interest in ${work}; review the routes into this career.`,
         },
       }));
   }, [field, work]);
@@ -66,7 +69,7 @@ export function CareerExplorer() {
           (path, index, all) =>
             all.findIndex((candidate) => candidate.from === path.from) === index,
         );
-    return contextual.slice(0, 6);
+    return contextual.slice(0, field ? 3 : 4);
   }, [field]);
 
   const updateUrl = (nextField: string, nextWork: WorkStyle | null) => {
@@ -82,16 +85,19 @@ export function CareerExplorer() {
   const chooseField = (value: string) => {
     const next = value === field ? '' : value;
     setFieldChoice({ set: true, value: next });
+    setExpanded(false);
     updateUrl(next, work);
   };
   const chooseWork = (value: WorkStyle) => {
     const next = value === work ? null : value;
     setWorkChoice({ set: true, value: next });
+    setExpanded(false);
     updateUrl(field, next);
   };
   const reset = () => {
     setFieldChoice({ set: true, value: '' });
     setWorkChoice({ set: true, value: null });
+    setExpanded(false);
     window.history.replaceState({}, '', '/careers');
   };
   const personalised =
@@ -103,6 +109,8 @@ export function CareerExplorer() {
   const summary =
     [field, work].filter(Boolean).join(' + ') ||
     'All STEM backgrounds and work styles';
+  const visibleLimit = isMobile ? 6 : 8;
+  const visibleCareers = expanded ? careers : careers.slice(0, visibleLimit);
 
   return (
     <>
@@ -110,8 +118,8 @@ export function CareerExplorer() {
         <p className="eyebrow">STEMTRACK CAREER EXPLORER</p>
         <h1>Explore where STEM can take you.</h1>
         <p>
-          Start with what you study, then add how you like to work. The explorer
-          keeps adjacent directions visible instead of prescribing one answer.
+          Start with what you study, then add how you like to work. See strong
+          matches first, with a few worthwhile routes you may not have considered.
         </p>
       </section>
       <section className="career-explorer" aria-label="Career explorer">
@@ -172,10 +180,17 @@ export function CareerExplorer() {
             )}
           </div>
           <div className="career-grid">
-            {careers.map(({ career, match }) => (
-              <CareerCard key={career.id} career={career} match={match} />
+            {visibleCareers.map(({ career, match }) => (
+              <CareerCard key={career.id} career={career} match={match} preferredField={field || undefined} />
             ))}
           </div>
+          {careers.length > visibleLimit && (
+            <div className="career-disclosure">
+              <button className="btn btn--secondary" type="button" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded}>
+                {expanded ? 'Show fewer directions' : 'Show more career directions'}
+              </button>
+            </div>
+          )}
         </div>
       </section>
       <section className="experience-section crossover-section">

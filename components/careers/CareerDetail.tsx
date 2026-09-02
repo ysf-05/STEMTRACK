@@ -7,7 +7,7 @@ import { opportunitiesV2 } from '@/data/opportunities';
 import { CareerPathway } from './CareerPathway';
 import { CareerCard } from './CareerCard';
 import { OpportunityCard } from '@/components/opportunities/OpportunityCard';
-import { Tag } from '@/components/shared/Tag';
+import { DetailHeroFooter } from '@/components/shared/DetailHeroFooter';
 import { SectionHeading } from '@/components/shared/SectionHeading';
 import { SaveButton } from '@/components/saved/SaveButton';
 
@@ -37,12 +37,9 @@ export function CareerDetail({ career }: { career: Career }) {
         <p className="eyebrow">CAREER PROFILE · {career.workStyles[0]}</p>
         <h1>{career.title}</h1>
         <p>{career.summary}</p>
-        <div className="tag-row">
-          {career.stemFields.map((field) => (
-            <Tag key={field}>{field}</Tag>
-          ))}
-        </div>
-        <SaveButton type="career" id={career.id} title={career.title} />
+        <DetailHeroFooter tags={career.stemFields} label="Relevant STEM backgrounds">
+          <SaveButton type="career" id={career.id} title={career.title} />
+        </DetailHeroFooter>
       </section>
       <section className="career-detail-layout">
         <div className="detail-content">
@@ -118,8 +115,9 @@ export function CareerDetail({ career }: { career: Career }) {
       {employers.length > 0 && (
         <section className="experience-section">
           <SectionHeading
-            eyebrow="EMPLOYER EXAMPLES"
-            title="Companies that hire this kind of talent"
+            eyebrow="EDITORIAL CONNECTIONS"
+            title="Employers to explore"
+            description="Starting points based on related technical work—not evidence of a current vacancy."
           />
           <div className="employer-strip">
             {employers.map((company) => (

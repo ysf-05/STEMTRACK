@@ -9,7 +9,7 @@ import { CareerCard } from '@/components/careers/CareerCard';
 import { OpportunityCard } from '@/components/opportunities/OpportunityCard';
 import { InsightCard } from '@/components/insights/InsightCard';
 import { SectionHeading } from '@/components/shared/SectionHeading';
-import { Tag } from '@/components/shared/Tag';
+import { DetailHeroFooter } from '@/components/shared/DetailHeroFooter';
 
 export function IndustryDetail({ industry }: { industry: Industry }) {
   const careers = careersV2.filter((career) => industry.careerIds.includes(career.id));
@@ -24,7 +24,7 @@ export function IndustryDetail({ industry }: { industry: Industry }) {
         <p className="eyebrow">INDUSTRY LANDSCAPE</p>
         <h1>{industry.name}</h1>
         <p>{industry.summary}</p>
-        <div className="tag-row">{industry.stemFields.map((field) => <Tag key={field}>{field}</Tag>)}</div>
+        <DetailHeroFooter tags={industry.stemFields} label="Relevant STEM backgrounds" />
       </section>
 
       <section className="industry-overview">
@@ -36,11 +36,11 @@ export function IndustryDetail({ industry }: { industry: Industry }) {
         <SectionHeading eyebrow="INSIDE THE INDUSTRY" title="The major subsectors" description="Each part of the sector solves a different set of technical and practical problems." />
         <div className="subsector-grid subsector-grid--detailed">
           {industry.subsectors.map((subsector, index) => (
-            <article key={subsector.name}>
-              <small>{String(index + 1).padStart(2, '0')}</small>
+            <article className="subsector-card" key={subsector.name}>
+              <small className="subsector-card__number">{String(index + 1).padStart(2, '0')}</small>
               <h3>{subsector.name}</h3>
               <p>{subsector.description}</p>
-              <div><span>Example work</span><p>{subsector.exampleWork.join(' · ')}</p></div>
+              <div className="subsector-card__examples"><span>Example work</span><ul>{subsector.exampleWork.map((example) => <li key={example}>{example}</li>)}</ul></div>
             </article>
           ))}
         </div>

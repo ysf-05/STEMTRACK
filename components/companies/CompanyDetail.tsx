@@ -10,6 +10,7 @@ import { CareerCard } from '@/components/careers/CareerCard';
 import { IndustryCard } from '@/components/industries/IndustryCard';
 import { OpportunityCard } from '@/components/opportunities/OpportunityCard';
 import { Tag } from '@/components/shared/Tag';
+import { DetailHeroFooter } from '@/components/shared/DetailHeroFooter';
 import { SectionHeading } from '@/components/shared/SectionHeading';
 import { SaveButton } from '@/components/saved/SaveButton';
 export function CompanyDetail({ company }: { company: Company }) {
@@ -53,12 +54,9 @@ export function CompanyDetail({ company }: { company: Company }) {
             <p>{company.shortDescription}</p>
           </div>
         </div>
-        <div className="tag-row">
-          {company.industries.map((item) => (
-            <Tag key={item}>{item}</Tag>
-          ))}
-        </div>
-        <SaveButton type="company" id={company.id} title={company.name} />
+        <DetailHeroFooter tags={company.industries} label="Related industries">
+          <SaveButton type="company" id={company.id} title={company.name} />
+        </DetailHeroFooter>
       </section>
       <section className="company-profile">
         <div className="detail-content">
@@ -119,8 +117,9 @@ export function CompanyDetail({ company }: { company: Company }) {
       {careers.length > 0 && (
         <section className="experience-section">
           <SectionHeading
-            eyebrow="RELATED CAREERS"
-            title="Ways to contribute"
+            eyebrow="EDITORIAL CONNECTIONS"
+            title="Career directions to explore"
+            description="These directions reflect related STEM work, not verified current hiring."
           />
           <div className="career-grid">
             {careers.map((item) => (
@@ -146,7 +145,8 @@ export function CompanyDetail({ company }: { company: Company }) {
         <section className="experience-section">
           <SectionHeading
             eyebrow="SAMPLE OPPORTUNITIES"
-            title="Programmes connected to this employer"
+            title="Programmes related to this organisation"
+            description="Sample records for exploration; confirm current availability with the provider."
           />
           <div className="stacked-results">
             {opportunities.map((item) => (
