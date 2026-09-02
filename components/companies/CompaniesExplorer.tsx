@@ -5,7 +5,206 @@ import { Search, X } from 'lucide-react';
 import { companies } from '@/data/companies';
 import { industryNames, locations, stemFields } from '@/data/taxonomies';
 import { CompanyCard } from './CompanyCard';
-import { SectionHeading } from '@/components/shared/SectionHeading';
 import { EmptyState } from '@/components/shared/EmptyState';
-type FilterKey='industry'|'location'|'field';type Sort='featured'|'az';
-export function CompaniesExplorer(){const params=useSearchParams(),[query,setQuery]=useState(params.get('q')??''),[filters,setFilters]=useState<Record<FilterKey,string>>({industry:params.get('industry')??'',location:params.get('location')??'',field:params.get('field')??''}),[sort,setSort]=useState<Sort>('featured');const update=(key:FilterKey,value:string)=>{const next={...filters,[key]:filters[key]===value?'':value};setFilters(next);const url=new URLSearchParams();if(query)url.set('q',query);for(const [name,selected] of Object.entries(next))if(selected)url.set(name,selected);window.history.replaceState({},'',url.toString()?`/companies?${url}`:'/companies')};const updateQuery=(value:string)=>{setQuery(value);const url=new URLSearchParams(window.location.search);if(value)url.set('q',value);else url.delete('q');window.history.replaceState({},'',url.toString()?`/companies?${url}`:'/companies')};const result=useMemo(()=>companies.filter(company=>(!query||[company.name,company.shortDescription,...company.tags].join(' ').toLowerCase().includes(query.toLowerCase()))&&(!filters.industry||company.industries.includes(filters.industry))&&(!filters.location||company.locations.includes(filters.location))&&(!filters.field||company.stemFields.includes(filters.field))).sort((a,b)=>sort==='az'?a.name.localeCompare(b.name):Number(b.featured)-Number(a.featured)||a.name.localeCompare(b.name)),[query,filters,sort]);const clear=()=>{setQuery('');setFilters({industry:'',location:'',field:''});window.history.replaceState({},'','/companies')};return <><section className="pagehero companies-hero"><p className="eyebrow">STEMTRACK EMPLOYER DISCOVERY</p><h1>Find companies doing work you care about.</h1><p>Discover recognised employers through sectors, places and STEM backgrounds—then investigate their current opportunities directly.</p></section><section className="experience-section featured-employers"><SectionHeading eyebrow="FEATURED EMPLOYERS" title="A starting shortlist" description="Typographic identity cards only—STEMTRACK does not fabricate employer logos."/><div className="featured-company-rail">{companies.filter(company=>company.featured).slice(0,6).map(company=><CompanyCard key={company.id} company={company} featured/>)}</div></section><section className="browse-companies"><div><p className="eyebrow">BROWSE BY INDUSTRY</p>{industryNames.map(item=><button key={item} className={filters.industry===item?'selected':''} onClick={()=>update('industry',item)}>{item}</button>)}</div><div><p className="eyebrow">BROWSE BY GEOGRAPHY</p>{locations.map(item=><button key={item} className={filters.location===item?'selected':''} onClick={()=>update('location',item)}>{item}</button>)}</div><div><p className="eyebrow">BROWSE BY STEM BACKGROUND</p>{stemFields.map(item=><button key={item} className={filters.field===item?'selected':''} onClick={()=>update('field',item)}>{item}</button>)}</div></section><section className="company-directory"><div className="company-directory__bar"><label><Search/><span className="sr-only">Search companies</span><input value={query} onChange={event=>updateQuery(event.target.value)} placeholder="Search company, sector or function"/></label><b>{result.length} employers</b><label>Order<select value={sort} onChange={event=>setSort(event.target.value as Sort)}><option value="featured">Featured first</option><option value="az">A–Z</option></select></label></div>{(query||Object.values(filters).some(Boolean))&&<div className="active-filter-list">{query&&<button onClick={()=>updateQuery('')}>“{query}”<X/></button>}{Object.entries(filters).filter(([,value])=>value).map(([key,value])=><button key={key} onClick={()=>update(key as FilterKey,value)}>{value}<X/></button>)}<button onClick={clear}>Clear all</button></div>}<div className="company-grid">{result.map(company=><CompanyCard key={company.id} company={company}/>)}</div>{result.length===0&&<EmptyState action={<button className="btn" onClick={clear}>Clear filters</button>}/>}</section></>}
+
+type FilterKey = 'industry' | 'location' | 'field';
+type Sort = 'featured' | 'az';
+
+export function CompaniesExplorer() {
+  const params = useSearchParams();
+  const [query, setQuery] = useState(params.get('q') ?? '');
+  const [filters, setFilters] = useState<Record<FilterKey, string>>({
+    industry: params.get('industry') ?? '',
+    location: params.get('location') ?? '',
+    field: params.get('field') ?? '',
+  });
+  const [sort, setSort] = useState<Sort>(
+    params.get('sort') === 'az' ? 'az' : 'featured',
+  );
+
+  const syncUrl = (
+    nextQuery: string,
+    nextFilters: Record<FilterKey, string>,
+    nextSort: Sort,
+  ) => {
+    const url = new URLSearchParams();
+    if (nextQuery) url.set('q', nextQuery);
+    for (const [name, selected] of Object.entries(nextFilters))
+      if (selected) url.set(name, selected);
+    if (nextSort !== 'featured') url.set('sort', nextSort);
+    window.history.replaceState(
+      {},
+      '',
+      url.toString() ? `/companies?${url}` : '/companies',
+    );
+  };
+  const update = (key: FilterKey, value: string) => {
+    const next = { ...filters, [key]: value };
+    setFilters(next);
+    syncUrl(query, next, sort);
+  };
+  const updateQuery = (value: string) => {
+    setQuery(value);
+    syncUrl(value, filters, sort);
+  };
+  const updateSort = (value: Sort) => {
+    setSort(value);
+    syncUrl(query, filters, value);
+  };
+  const clear = () => {
+    const next = { industry: '', location: '', field: '' };
+    setQuery('');
+    setFilters(next);
+    syncUrl('', next, sort);
+  };
+
+  const result = useMemo(
+    () =>
+      companies
+        .filter(
+          (company) =>
+            (!query ||
+              [company.name, company.shortDescription, ...company.tags]
+                .join(' ')
+                .toLowerCase()
+                .includes(query.toLowerCase())) &&
+            (!filters.industry ||
+              company.industries.includes(filters.industry)) &&
+            (!filters.location ||
+              company.locations.includes(
+                filters.location as (typeof company.locations)[number],
+              )) &&
+            (!filters.field || company.stemFields.includes(filters.field)),
+        )
+        .sort((a, b) =>
+          sort === 'az'
+            ? a.name.localeCompare(b.name)
+            : Number(b.featured) - Number(a.featured) ||
+              a.name.localeCompare(b.name),
+        ),
+    [query, filters, sort],
+  );
+  const active = query || Object.values(filters).some(Boolean);
+
+  return (
+    <>
+      <section className="pagehero companies-hero">
+        <p className="eyebrow">STEMTRACK EMPLOYER DISCOVERY</p>
+        <h1>Find companies doing work you care about.</h1>
+        <p>
+          Explore one employer directory through sector, place and STEM
+          background. Featured organisations are a balanced starting point, not
+          a separate list.
+        </p>
+      </section>
+      <section
+        className="company-directory company-directory--unified"
+        aria-label="Employer directory"
+      >
+        <div className="company-discovery-toolbar">
+          <label className="company-search">
+            <Search />
+            <span className="sr-only">Search companies</span>
+            <input
+              value={query}
+              onChange={(event) => updateQuery(event.target.value)}
+              placeholder="Search company, sector or function"
+            />
+          </label>
+          <div className="company-filter-selects">
+            <label>
+              Industry
+              <select
+                aria-label="Filter companies by industry"
+                value={filters.industry}
+                onChange={(event) => update('industry', event.target.value)}
+              >
+                <option value="">All industries</option>
+                {industryNames.map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Location
+              <select
+                aria-label="Filter companies by location"
+                value={filters.location}
+                onChange={(event) => update('location', event.target.value)}
+              >
+                <option value="">All locations</option>
+                {locations.map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              STEM background
+              <select
+                aria-label="Filter companies by STEM background"
+                value={filters.field}
+                onChange={(event) => update('field', event.target.value)}
+              >
+                <option value="">All backgrounds</option>
+                {stemFields.map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="company-directory__meta">
+            <b>{result.length} employers</b>
+            <label>
+              Order
+              <select
+                aria-label="Order companies"
+                value={sort}
+                onChange={(event) => updateSort(event.target.value as Sort)}
+              >
+                <option value="featured">Featured first</option>
+                <option value="az">A–Z</option>
+              </select>
+            </label>
+          </div>
+          {active && (
+            <div className="active-filter-list">
+              {query && (
+                <button onClick={() => updateQuery('')}>
+                  “{query}”<X />
+                </button>
+              )}
+              {Object.entries(filters)
+                .filter(([, value]) => value)
+                .map(([key, value]) => (
+                  <button
+                    key={key}
+                    onClick={() => update(key as FilterKey, '')}
+                  >
+                    {value}
+                    <X />
+                  </button>
+                ))}
+              <button className="clear-all" onClick={clear}>
+                Clear all
+              </button>
+            </div>
+          )}
+        </div>
+        <div className="company-grid">
+          {result.map((company) => (
+            <CompanyCard key={company.id} company={company} />
+          ))}
+        </div>
+        {result.length === 0 && (
+          <EmptyState
+            action={
+              <button className="btn" onClick={clear}>
+                Clear filters
+              </button>
+            }
+          />
+        )}
+      </section>
+    </>
+  );
+}

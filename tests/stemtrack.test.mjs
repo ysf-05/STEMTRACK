@@ -1,23 +1,169 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { opportunitiesV2 } from '../data/opportunities.ts';
-import { careersV2 } from '../data/careers.ts';
+import { careerCrossovers, careersV2 } from '../data/careers.ts';
 import { industriesV2 } from '../data/industries.ts';
 import { insightsV2 } from '../data/insights.ts';
 import { companies } from '../data/companies.ts';
-import { emptyPreferences, LEGACY_PREFERENCES_KEY, loadPreferences, PREFERENCES_KEY } from '../lib/preferences.ts';
+import { educationStages, industryNames, locations, opportunityPrioritiesFor, opportunityTypes, undergraduateYears, workStyles } from '../data/taxonomies.ts';
+import { emptyPreferences, LEGACY_PREFERENCES_KEY, loadPreferences, PREFERENCES_KEY, sanitisePreferences } from '../lib/preferences.ts';
 import { filterOpportunities, filtersFromSearchParams, filtersToSearchParams, sortOpportunities } from '../lib/filters.ts';
-import { scoreCareer, scoreOpportunity } from '../lib/recommendations.ts';
+import { rankMatches, scoreCareer, scoreCompany, scoreOpportunity } from '../lib/recommendations.ts';
 import { groupSearch } from '../lib/search.ts';
 
-test('recommendation scoring is type-specific and transparent',()=>{const prefs={...emptyPreferences,stage:['Undergraduate'],undergraduateYears:['Penultimate year'],fields:['Chemistry'],work:['Discover & Research'],industries:['Advanced Materials'],locations:['UK'],opportunityTypes:['Internship']};const opportunity=scoreOpportunity(opportunitiesV2[0],prefs),career=scoreCareer(careersV2[0],prefs);assert.equal(opportunity.eligible,true);assert.ok(opportunity.score>=15);assert.ok(opportunity.reasons.includes('Chemistry'));assert.ok(career.score>0);});
+const collections = { careers: careersV2, companies, industries: industriesV2, insights: insightsV2, opportunities: opportunitiesV2 };
+const excludedCompanyIds = ['mubadala', 'adq', 'blackrock', 'goldman-sachs', 'temasek', 'gic', 'boeing', 'bae-systems', 'honeywell'];
 
-test('legacy orbital preferences migrate once to the versioned STEMTRACK key',()=>{const values=new Map([[LEGACY_PREFERENCES_KEY,JSON.stringify([['Undergraduate'],['Chemistry'],['Research & Development'],['Energy'],['UAE'],['Internship']])]]);const storage={getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value),removeItem:key=>values.delete(key)};const migrated=loadPreferences(storage);assert.deepEqual(migrated?.work,['Discover & Research']);assert.equal(values.has(LEGACY_PREFERENCES_KEY),false);assert.equal(values.has(PREFERENCES_KEY),true);});
+test('recommendation scoring keeps stage and year hard while preferences remain soft', () => {
+  const prefs = { ...emptyPreferences, stage: ['Undergraduate'], undergraduateYears: ['Penultimate year'], fields: ['Chemistry'], work: ['Discover & Research'], industries: ['Advanced Materials'], locations: ['UK'], opportunityTypes: ['Industrial placement'] };
+  const opportunity = scoreOpportunity(opportunitiesV2[0], prefs);
+  assert.equal(opportunity.eligible, true);
+  assert.ok(opportunity.score >= 20);
+  assert.ok(opportunity.reasons.includes('Chemistry'));
+  const adjacent = scoreOpportunity(opportunitiesV2.find(item => item.id === 'opp-07'), prefs);
+  assert.equal(adjacent.eligible, true, 'A different STEM field is a soft preference, not an eligibility failure');
+  const wrongYear = scoreOpportunity(opportunitiesV2.find(item => item.id === 'opp-03'), { ...prefs, undergraduateYears: ['First year'] });
+  assert.equal(wrongYear.eligible, false);
+});
 
-test('opportunity filtering applies field, location and type together',()=>{const filters={keyword:'',opportunityType:'Internship',field:'Chemistry',industry:'',stage:'Undergraduate',year:'Penultimate year',location:'UK',status:''};const result=filterOpportunities(opportunitiesV2,filters,new Date('2026-09-02T00:00:00Z'));assert.ok(result.length>0);assert.ok(result.every(item=>item.opportunityType==='Internship'&&item.stemFields.includes('Chemistry')&&item.locations.includes('UK')));});
+test('legacy and current preferences are sanitised into the neutral V1 vocabulary', () => {
+  const values = new Map([[LEGACY_PREFERENCES_KEY, JSON.stringify([['Undergraduate'], ['Chemistry'], ['Research & Development'], ['Energy'], ['Saudi Arabia'], ['Internship']])]]);
+  const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
+  const migrated = loadPreferences(storage);
+  assert.deepEqual(migrated?.work, ['Discover & Research']);
+  assert.deepEqual(migrated?.locations, ['Middle East']);
+  assert.equal(values.has(LEGACY_PREFERENCES_KEY), false);
+  assert.equal(values.has(PREFERENCES_KEY), true);
+  const cleaned = sanitisePreferences({ ...emptyPreferences, stage: ['PhD / Doctoral', 'Master’s'], undergraduateYears: ['Second year'], work: ['Invest & Commercialise'], locations: ['Global'], opportunityTypes: ['Career information'] });
+  assert.deepEqual(cleaned?.stage, ['Master’s / Postgraduate']);
+  assert.deepEqual(cleaned?.undergraduateYears, ['Intermediate year']);
+  assert.deepEqual(cleaned?.work, []);
+  assert.deepEqual(cleaned?.locations, []);
+  assert.deepEqual(cleaned?.opportunityTypes, []);
+});
 
-test('opportunity sorting supports deadline and recently added',()=>{const deadline=sortOpportunities(opportunitiesV2,'deadline'),recent=sortOpportunities(opportunitiesV2,'recent');assert.equal(deadline[0].slug,'materials-r-and-d-industrial-placement');assert.equal(recent[0].slug,'biotech-discovery-summer-internship');});
+test('opportunity filtering, sorting and URL state remain functional', () => {
+  const filters = { keyword: '', opportunityType: 'Industrial placement', field: 'Chemistry', industry: 'Advanced Materials', stage: 'Undergraduate', year: 'Penultimate year', location: 'UK', status: '' };
+  const result = filterOpportunities(opportunitiesV2, filters, new Date('2026-09-02T00:00:00Z'));
+  assert.equal(result.length, 1);
+  assert.equal(result[0].id, 'opp-01');
+  const params = filtersToSearchParams(filters, 'deadline');
+  assert.deepEqual(filtersFromSearchParams(params), filters);
+  assert.equal(params.get('sort'), 'deadline');
+  assert.equal(sortOpportunities(opportunitiesV2, 'recent')[0].id, 'opp-03');
+});
 
-test('URL filter state round-trips through search parameters',()=>{const filters={keyword:'battery',opportunityType:'Internship',field:'Chemistry',industry:'Energy',stage:'Undergraduate',year:'Penultimate year',location:'UAE',status:'Open'};const params=filtersToSearchParams(filters,'deadline'),parsed=filtersFromSearchParams(params);assert.deepEqual(parsed,filters);assert.equal(params.get('sort'),'deadline');});
+test('V1 geography is coherent and Global is not modelled as a place', () => {
+  assert.deepEqual(locations, ['UK', 'USA', 'UAE', 'Europe', 'Middle East']);
+  assert(!locations.includes('Saudi Arabia'));
+  assert(!locations.includes('Global'));
+  assert(!locations.includes('Asia'));
+  assert(companies.every(company => company.locations.every(location => locations.includes(location))));
+  assert(opportunitiesV2.every(item => item.locations.every(location => locations.includes(location))));
+  assert(companies.some(company => company.locationDetails?.some(location => location.region === 'Asia')), 'Underlying geography can retain a region not exposed as a V1 preference');
+});
 
-test('global search groups results by entity type',()=>{const groups=groupSearch('semiconductor',{careers:careersV2,companies,industries:industriesV2,insights:insightsV2,opportunities:opportunitiesV2});assert.ok(groups.Careers.length>0);assert.ok(groups.Companies.length>0);assert.ok(groups.Industries.length>0);assert.ok(groups.Insights.length>0);assert.ok(groups.Opportunities.length>0);});
+test('finance, direct weapons manufacturing and obsolete work-style entities are absent', () => {
+  assert(!industryNames.includes('Finance & Investment'));
+  assert(!industriesV2.some(industry => industry.id === 'finance-investment'));
+  assert(!workStyles.includes('Invest & Commercialise'));
+  assert(workStyles.includes('Commercialise & Grow'));
+  assert(!careersV2.some(career => career.id === 'deep-tech-investor'));
+  assert(careersV2.some(career => career.id === 'technical-product-manager'));
+  assert(excludedCompanyIds.every(id => !companies.some(company => company.id === id)));
+  assert(!companies.some(company => company.companyType === 'Investment firm'));
+});
+
+test('featured employers are explicitly curated, balanced, unique and sort first', () => {
+  const featured = companies.filter(company => company.featured);
+  assert.deepEqual(featured.map(company => company.id).sort(), ['airbus', 'asml', 'astrazeneca', 'climeworks', 'medtronic', 'microsoft', 'siemens-energy', 'thermo-fisher-scientific'].sort());
+  assert.equal(new Set(featured.map(company => company.id)).size, featured.length);
+  const sorted = [...companies].sort((a, b) => Number(b.featured) - Number(a.featured) || a.name.localeCompare(b.name));
+  assert(sorted.slice(0, featured.length).every(company => company.featured));
+  assert(new Set(companies.map(company => company.id)).size === companies.length);
+});
+
+test('company cards and brand render no generated monograms', () => {
+  const brand = readFileSync(new URL('../components/layout/Brand.tsx', import.meta.url), 'utf8');
+  const card = readFileSync(new URL('../components/companies/CompanyCard.tsx', import.meta.url), 'utf8');
+  const detail = readFileSync(new URL('../components/companies/CompanyDetail.tsx', import.meta.url), 'utf8');
+  assert(!brand.includes('<i>ST</i>'));
+  assert(!card.includes('company-monogram'));
+  assert(!detail.includes('company-monogram'));
+});
+
+test('Careers is field-first, data-driven and contains no removed career', () => {
+  const explorer = readFileSync(new URL('../components/careers/CareerExplorer.tsx', import.meta.url), 'utf8');
+  assert(explorer.indexOf('YOUR STEM BACKGROUND') < explorer.indexOf('HOW YOU LIKE TO WORK'));
+  assert.equal(careerCrossovers.length, 6);
+  assert(careerCrossovers.every(path => careersV2.some(career => career.slug === path.careerSlug)));
+  assert(!careerCrossovers.some(path => /invest|trading/i.test(path.to)));
+});
+
+test('Insights is editorially broad without a permanent region category', () => {
+  const categories = new Set(insightsV2.map(item => item.category));
+  assert(!categories.has('The Gulf'));
+  assert.deepEqual([...categories].sort(), ['Applications', 'Careers', 'Industries & Technology', 'Research & Study', 'Skills & Work'].sort());
+  const represented = new Set(insightsV2.flatMap(item => item.tags));
+  for (const field of ['Biology', 'Physics', 'Engineering', 'Computer Science', 'Chemistry', 'Medicine']) assert(represented.has(field));
+  assert.equal(insightsV2.filter(item => item.featured).length, 1);
+});
+
+test('Personalisation exposes stage-aware, data-backed opportunity priorities', () => {
+  assert.deepEqual(educationStages, ['School / Sixth Form', 'Undergraduate', 'Master’s / Postgraduate', 'Graduate / Early Career']);
+  assert.deepEqual(undergraduateYears, ['First year', 'Intermediate year', 'Penultimate year', 'Final year']);
+  assert(!opportunityTypes.includes('Career information'));
+  assert(!educationStages.includes('PhD / Doctoral'));
+  assert(opportunityPrioritiesFor('School / Sixth Form').includes('Insight / spring programme'));
+  assert(!opportunityPrioritiesFor('School / Sixth Form').includes('Graduate role'));
+  assert(opportunityPrioritiesFor('Undergraduate', 'Final year').includes('Graduate role'));
+  assert(opportunityPrioritiesFor('Master’s / Postgraduate').includes('Research placement'));
+  assert(opportunityPrioritiesFor('Graduate / Early Career').includes('Graduate role'));
+  const dataTypes = new Set(opportunitiesV2.map(item => item.opportunityType));
+  assert(opportunityTypes.every(type => dataTypes.has(type)));
+});
+
+test('recommendation pipeline ranks adjacent careers and neutral employers', () => {
+  const prefs = { ...emptyPreferences, stage: ['Undergraduate'], undergraduateYears: ['Intermediate year'], fields: ['Chemistry'], work: ['Advise & Strategise'], industries: ['Energy'], locations: ['UK'], opportunityTypes: ['Internship'] };
+  const careers = rankMatches(careersV2, scoreCareer, prefs);
+  assert(careers.slice(0, 5).some(match => match.item.id === 'strategy-consultant'));
+  const employers = rankMatches(companies, scoreCompany, prefs);
+  assert(employers.every(match => !excludedCompanyIds.includes(match.item.id)));
+});
+
+test('global search returns no excluded career or employer records', () => {
+  for (const query of ['investment banking', 'quant trading', 'asset management', 'weapons']) {
+    const groups = groupSearch(query, collections);
+    assert.equal(Object.values(groups).flat().length, 0, query);
+  }
+  const semiconductor = groupSearch('semiconductor', collections);
+  assert.ok(semiconductor.Careers.length > 0);
+  assert.ok(semiconductor.Companies.length > 0);
+  assert.ok(semiconductor.Industries.length > 0);
+  assert.ok(semiconductor.Insights.length > 0);
+  assert.ok(semiconductor.Opportunities.length > 0);
+});
+
+test('all seeded relationships resolve after removals', () => {
+  const careerIds = new Set(careersV2.map(item => item.id));
+  const companyIds = new Set(companies.map(item => item.id));
+  const industryIds = new Set(industriesV2.map(item => item.id));
+  const insightIds = new Set(insightsV2.map(item => item.id));
+  const opportunityIds = new Set(opportunitiesV2.map(item => item.id));
+  for (const career of careersV2) {
+    career.exampleCompanyIds.forEach(id => assert(companyIds.has(id), `Missing company ${id} from ${career.id}`));
+    career.relatedCareerIds.forEach(id => assert(careerIds.has(id), `Missing career ${id} from ${career.id}`));
+  }
+  for (const industry of industriesV2) {
+    industry.careerIds.forEach(id => assert(careerIds.has(id), `Missing career ${id} from ${industry.id}`));
+    industry.companyIds.forEach(id => assert(companyIds.has(id), `Missing company ${id} from ${industry.id}`));
+    industry.relatedInsightIds.forEach(id => assert(insightIds.has(id), `Missing insight ${id} from ${industry.id}`));
+  }
+  for (const insight of insightsV2) {
+    insight.relatedCareerIds.forEach(id => assert(careerIds.has(id), `Missing career ${id} from ${insight.id}`));
+    insight.relatedIndustryIds.forEach(id => assert(industryIds.has(id), `Missing industry ${id} from ${insight.id}`));
+    insight.relatedCompanyIds.forEach(id => assert(companyIds.has(id), `Missing company ${id} from ${insight.id}`));
+    insight.relatedOpportunityIds.forEach(id => assert(opportunityIds.has(id), `Missing opportunity ${id} from ${insight.id}`));
+  }
+});

@@ -46,13 +46,6 @@ export function CompanyDetail({ company }: { company: Company }) {
           Back to companies
         </Link>
         <div className="company-detail-heading">
-          <div className="company-monogram company-monogram--large">
-            {company.name
-              .split(/\s+/)
-              .slice(0, 2)
-              .map((word) => word[0])
-              .join('')}
-          </div>
           <div>
             <p className="eyebrow">{company.companyType}</p>
             <h1>{company.name}</h1>
@@ -70,11 +63,7 @@ export function CompanyDetail({ company }: { company: Company }) {
           <section>
             <p className="eyebrow">OVERVIEW</p>
             <h2>What the organisation does</h2>
-            <p>
-              {company.shortDescription} STEMTRACK provides general employer
-              context and does not claim a current hiring policy or open
-              vacancy.
-            </p>
+            <p>{company.shortDescription}</p>
           </section>
           <section>
             <p className="eyebrow">STEM RELEVANCE</p>
@@ -121,10 +110,6 @@ export function CompanyDetail({ company }: { company: Company }) {
               <ExternalLink />
             </a>
           )}
-          <small>
-            No external website is shown unless STEMTRACK has stored an
-            explicitly verified URL.
-          </small>
         </aside>
       </section>
       {careers.length > 0 && (

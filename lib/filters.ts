@@ -13,7 +13,7 @@ export function opportunityStatus(opportunity:Opportunity, now=new Date()):Oppor
 
 export function filterOpportunities(items:Opportunity[],filters:OpportunityFilters,now=new Date()):Opportunity[]{
   const q=filters.keyword.trim().toLowerCase();
-  return items.filter(item=>(!q||[item.title,item.companyName,item.summary,...item.tags].join(' ').toLowerCase().includes(q))&&(!filters.opportunityType||item.opportunityType===filters.opportunityType)&&(!filters.field||item.stemFields.includes(filters.field))&&(!filters.industry||item.industries.includes(filters.industry))&&(!filters.stage||item.educationStages.includes(filters.stage as Opportunity['educationStages'][number]))&&(!filters.year||item.undergraduateYears.includes(filters.year as Opportunity['undergraduateYears'][number]))&&(!filters.location||item.locations.includes(filters.location))&&(!filters.status||opportunityStatus(item,now)===filters.status));
+  return items.filter(item=>(!q||[item.title,item.companyName,item.summary,...item.tags].join(' ').toLowerCase().includes(q))&&(!filters.opportunityType||item.opportunityType===filters.opportunityType)&&(!filters.field||item.stemFields.includes(filters.field))&&(!filters.industry||item.industries.includes(filters.industry))&&(!filters.stage||item.educationStages.includes(filters.stage as Opportunity['educationStages'][number]))&&(!filters.year||item.undergraduateYears.includes(filters.year as Opportunity['undergraduateYears'][number]))&&(!filters.location||item.locations.includes(filters.location as Opportunity['locations'][number]))&&(!filters.status||opportunityStatus(item,now)===filters.status));
 }
 
 function relevance(item:Opportunity,prefs?:Preferences):number{
