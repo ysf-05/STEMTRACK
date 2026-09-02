@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { AppLink as Link } from '@/components/shared/AppLink';
 import { ArrowRight, Pencil, RotateCcw } from 'lucide-react';
 import type { Preferences } from '@/data/types';
 import { opportunitiesV2 } from '@/data/opportunities';

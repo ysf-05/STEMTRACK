@@ -1,7 +1,7 @@
 'use client';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import Link from 'next/link';
+import { AppLink as Link } from '@/components/shared/AppLink';
 import { ArrowRight } from 'lucide-react';
 import { careersV2 } from '@/data/careers';
 import { stemFields, workStyles } from '@/data/taxonomies';

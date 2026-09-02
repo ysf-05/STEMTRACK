@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { AppLink as Link } from '@/components/shared/AppLink';
 import { ArrowRight, MapPin } from 'lucide-react';
 import type { Company } from '@/data/types';
 import { Tag } from '@/components/shared/Tag';

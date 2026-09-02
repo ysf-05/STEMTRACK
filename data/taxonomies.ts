@@ -6,4 +6,4 @@ export const educationStages:EducationStage[]=['School / Sixth Form','Undergradu
 export const undergraduateYears:UndergraduateYear[]=['First year','Second year','Penultimate year','Final year'];
 export const industryNames=['Advanced Materials','Semiconductors','Energy','Pharmaceuticals','Biotechnology','Consulting','Technology','Healthcare / MedTech','Aerospace','Climate & Sustainability','Chemicals','Finance & Investment'];
 export const locations=['UK','UAE','Saudi Arabia','Europe','USA','Global'];
-export const opportunityTypes=['Internship','Research placement','Graduate role','Insight programme','Scholarship','Fellowship'];
+export const opportunityTypes=['Internship','Research placement','Graduate role','Insight programme','Career information','Scholarship','Fellowship'];

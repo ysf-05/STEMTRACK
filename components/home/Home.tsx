@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { AppLink as Link } from '@/components/shared/AppLink';
 import { ArrowRight } from 'lucide-react';
 import { careersV2 } from '@/data/careers';
 import { companies } from '@/data/companies';

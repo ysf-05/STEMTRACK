@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { AppLink as Link } from '@/components/shared/AppLink';
 import { ArrowRight, Clock3, MapPin } from 'lucide-react';
 import type { Opportunity } from '@/data/types';
 import { opportunityStatus } from '@/lib/filters';

@@ -1,1 +1,3 @@
-import Site from '@/components/site'; export default function Page(){return <Site/>}
+import Site from '@/components/site';
+
+export default function Page(){return <Site pathname="/"/>}

@@ -20,4 +20,7 @@ export async function generateMetadata({params}:{params:Promise<{path:string[]}>
   return {title:fullTitle,description,openGraph:{title:fullTitle,description,images:[]},twitter:{title:fullTitle,description,images:[]}};
 }
 
-export default function Page(){return <Site/>}
+export default async function Page({params}:{params:Promise<{path:string[]}>}){
+  const {path}=await params;
+  return <Site pathname={`/${path.join('/')}`}/>;
+}

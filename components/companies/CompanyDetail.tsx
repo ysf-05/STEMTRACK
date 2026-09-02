@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { AppLink as Link } from '@/components/shared/AppLink';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
 import type { Company } from '@/data/types';
 import { companies } from '@/data/companies';
@@ -11,4 +11,172 @@ import { IndustryCard } from '@/components/industries/IndustryCard';
 import { OpportunityCard } from '@/components/opportunities/OpportunityCard';
 import { Tag } from '@/components/shared/Tag';
 import { SectionHeading } from '@/components/shared/SectionHeading';
-export function CompanyDetail({company}:{company:Company}){const careers=careersV2.filter(c=>c.exampleCompanyIds.includes(company.id)||c.industries.some(industry=>company.industries.includes(industry))).slice(0,3),industries=industriesV2.filter(i=>company.industries.includes(i.name)).slice(0,3),opportunities=opportunitiesV2.filter(o=>o.companyId===company.id||o.industries.some(i=>company.industries.includes(i))).slice(0,3),similar=companies.filter(c=>c.id!==company.id&&c.industries.some(i=>company.industries.includes(i))).slice(0,3);return <><section className="detail-hero company-detail-hero"><Link href="/companies"><ArrowLeft/>Back to companies</Link><div className="company-detail-heading"><div className="company-monogram company-monogram--large">{company.name.split(/\s+/).slice(0,2).map(word=>word[0]).join('')}</div><div><p className="eyebrow">{company.companyType}</p><h1>{company.name}</h1><p>{company.shortDescription}</p></div></div><div className="tag-row">{company.industries.map(item=><Tag key={item}>{item}</Tag>)}</div></section><section className="company-profile"><main><section><p className="eyebrow">OVERVIEW</p><h2>What the organisation does</h2><p>{company.shortDescription} STEMTRACK provides general employer context and does not claim a current hiring policy or open vacancy.</p></section><section><p className="eyebrow">STEM RELEVANCE</p><h2>Where your background may connect</h2><div className="profile-columns"><div><h3>STEM fields</h3>{company.stemFields.map(item=><Tag key={item}>{item}</Tag>)}</div><div><h3>Career functions</h3>{company.careerFunctions.map(item=><Tag key={item}>{item}</Tag>)}</div></div></section><section><p className="eyebrow">FOOTPRINT</p><h2>Major locations</h2><p>{company.locations.join(' · ')}</p></section></main><aside className="detail-aside"><p className="eyebrow">EMPLOYER PROFILE</p><dl><dt>Headquarters</dt><dd>{company.headquarters}</dd><dt>Organisation type</dt><dd>{company.companyType}</dd><dt>Student pathways</dt><dd>Confirm directly with the employer</dd></dl>{company.website&&company.websiteVerified&&<a className="btn" href={company.website} target="_blank" rel="noreferrer">Company website<ExternalLink/></a>}<small>No external website is shown unless STEMTRACK has stored an explicitly verified URL.</small></aside></section>{careers.length>0&&<section className="experience-section"><SectionHeading eyebrow="RELATED CAREERS" title="Ways to contribute"/><div className="career-grid">{careers.map(item=><CareerCard key={item.id} career={item}/>)}</div></section>}{industries.length>0&&<section className="experience-section"><SectionHeading eyebrow="RELATED INDUSTRIES" title="The wider landscape"/><div className="industry-mini-grid">{industries.map((item,index)=><IndustryCard key={item.id} industry={item} index={index}/>)}</div></section>}{opportunities.length>0&&<section className="experience-section"><SectionHeading eyebrow="DEMO DATA" title="Potential opportunity matches"/><div className="stacked-results">{opportunities.map(item=><OpportunityCard key={item.id} opportunity={item}/>)}</div></section>}<section className="experience-section"><SectionHeading eyebrow="SIMILAR EMPLOYERS" title="Keep investigating"/><div className="company-grid">{similar.map(item=><CompanyCard key={item.id} company={item}/>)}</div></section></>}
+export function CompanyDetail({ company }: { company: Company }) {
+  const careers = careersV2
+      .filter(
+        (c) =>
+          c.exampleCompanyIds.includes(company.id) ||
+          c.industries.some((industry) =>
+            company.industries.includes(industry),
+          ),
+      )
+      .slice(0, 3),
+    industries = industriesV2
+      .filter((i) => company.industries.includes(i.name))
+      .slice(0, 3),
+    opportunities = opportunitiesV2
+      .filter(
+        (o) =>
+          o.companyId === company.id ||
+          o.industries.some((i) => company.industries.includes(i)),
+      )
+      .slice(0, 3),
+    similar = companies
+      .filter(
+        (c) =>
+          c.id !== company.id &&
+          c.industries.some((i) => company.industries.includes(i)),
+      )
+      .slice(0, 3);
+  return (
+    <>
+      <section className="detail-hero company-detail-hero">
+        <Link href="/companies">
+          <ArrowLeft />
+          Back to companies
+        </Link>
+        <div className="company-detail-heading">
+          <div className="company-monogram company-monogram--large">
+            {company.name
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((word) => word[0])
+              .join('')}
+          </div>
+          <div>
+            <p className="eyebrow">{company.companyType}</p>
+            <h1>{company.name}</h1>
+            <p>{company.shortDescription}</p>
+          </div>
+        </div>
+        <div className="tag-row">
+          {company.industries.map((item) => (
+            <Tag key={item}>{item}</Tag>
+          ))}
+        </div>
+      </section>
+      <section className="company-profile">
+        <div className="detail-content">
+          <section>
+            <p className="eyebrow">OVERVIEW</p>
+            <h2>What the organisation does</h2>
+            <p>
+              {company.shortDescription} STEMTRACK provides general employer
+              context and does not claim a current hiring policy or open
+              vacancy.
+            </p>
+          </section>
+          <section>
+            <p className="eyebrow">STEM RELEVANCE</p>
+            <h2>Where your background may connect</h2>
+            <div className="profile-columns">
+              <div>
+                <h3>STEM fields</h3>
+                {company.stemFields.map((item) => (
+                  <Tag key={item}>{item}</Tag>
+                ))}
+              </div>
+              <div>
+                <h3>Career functions</h3>
+                {company.careerFunctions.map((item) => (
+                  <Tag key={item}>{item}</Tag>
+                ))}
+              </div>
+            </div>
+          </section>
+          <section>
+            <p className="eyebrow">FOOTPRINT</p>
+            <h2>Major locations</h2>
+            <p>{company.locations.join(' · ')}</p>
+          </section>
+        </div>
+        <aside className="detail-aside">
+          <p className="eyebrow">EMPLOYER PROFILE</p>
+          <dl>
+            <dt>Headquarters</dt>
+            <dd>{company.headquarters}</dd>
+            <dt>Organisation type</dt>
+            <dd>{company.companyType}</dd>
+            <dt>Student pathways</dt>
+            <dd>Confirm directly with the employer</dd>
+          </dl>
+          {company.website && company.websiteVerified && (
+            <a
+              className="btn"
+              href={company.website}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Company website
+              <ExternalLink />
+            </a>
+          )}
+          <small>
+            No external website is shown unless STEMTRACK has stored an
+            explicitly verified URL.
+          </small>
+        </aside>
+      </section>
+      {careers.length > 0 && (
+        <section className="experience-section">
+          <SectionHeading
+            eyebrow="RELATED CAREERS"
+            title="Ways to contribute"
+          />
+          <div className="career-grid">
+            {careers.map((item) => (
+              <CareerCard key={item.id} career={item} />
+            ))}
+          </div>
+        </section>
+      )}
+      {industries.length > 0 && (
+        <section className="experience-section">
+          <SectionHeading
+            eyebrow="RELATED INDUSTRIES"
+            title="The wider landscape"
+          />
+          <div className="industry-mini-grid">
+            {industries.map((item, index) => (
+              <IndustryCard key={item.id} industry={item} index={index} />
+            ))}
+          </div>
+        </section>
+      )}
+      {opportunities.length > 0 && (
+        <section className="experience-section">
+          <SectionHeading
+            eyebrow="DEMO DATA"
+            title="Potential opportunity matches"
+          />
+          <div className="stacked-results">
+            {opportunities.map((item) => (
+              <OpportunityCard key={item.id} opportunity={item} />
+            ))}
+          </div>
+        </section>
+      )}
+      <section className="experience-section">
+        <SectionHeading
+          eyebrow="SIMILAR EMPLOYERS"
+          title="Keep investigating"
+        />
+        <div className="company-grid">
+          {similar.map((item) => (
+            <CompanyCard key={item.id} company={item} />
+          ))}
+        </div>
+      </section>
+    </>
+  );
+}
