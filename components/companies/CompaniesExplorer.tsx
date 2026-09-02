@@ -9,6 +9,7 @@ import { EmptyState } from '@/components/shared/EmptyState';
 
 type FilterKey = 'industry' | 'location' | 'field';
 type Sort = 'featured' | 'az';
+const COMPANY_BATCH_SIZE = 21;
 
 export function CompaniesExplorer() {
   const params = useSearchParams();
@@ -21,6 +22,7 @@ export function CompaniesExplorer() {
   const [sort, setSort] = useState<Sort>(
     params.get('sort') === 'az' ? 'az' : 'featured',
   );
+  const [visibleCount, setVisibleCount] = useState(COMPANY_BATCH_SIZE);
 
   const syncUrl = (
     nextQuery: string,
@@ -41,20 +43,24 @@ export function CompaniesExplorer() {
   const update = (key: FilterKey, value: string) => {
     const next = { ...filters, [key]: value };
     setFilters(next);
+    setVisibleCount(COMPANY_BATCH_SIZE);
     syncUrl(query, next, sort);
   };
   const updateQuery = (value: string) => {
     setQuery(value);
+    setVisibleCount(COMPANY_BATCH_SIZE);
     syncUrl(value, filters, sort);
   };
   const updateSort = (value: Sort) => {
     setSort(value);
+    setVisibleCount(COMPANY_BATCH_SIZE);
     syncUrl(query, filters, value);
   };
   const clear = () => {
     const next = { industry: '', location: '', field: '' };
     setQuery('');
     setFilters(next);
+    setVisibleCount(COMPANY_BATCH_SIZE);
     syncUrl('', next, sort);
   };
 
@@ -85,6 +91,7 @@ export function CompaniesExplorer() {
     [query, filters, sort],
   );
   const active = query || Object.values(filters).some(Boolean);
+  const visibleCompanies = result.slice(0, visibleCount);
 
   return (
     <>
@@ -92,9 +99,8 @@ export function CompaniesExplorer() {
         <p className="eyebrow">STEMTRACK EMPLOYER DISCOVERY</p>
         <h1>Find companies doing work you care about.</h1>
         <p>
-          Explore one employer directory through sector, place and STEM
-          background. Featured organisations are a balanced starting point, not
-          a separate list.
+          Search by sector, place or STEM background, then open a profile to see
+          the kinds of work each employer does.
         </p>
       </section>
       <section
@@ -153,7 +159,10 @@ export function CompaniesExplorer() {
             </label>
           </div>
           <div className="company-directory__meta">
-            <b>{result.length} employers</b>
+            <b>
+              Showing {Math.min(visibleCount, result.length)} of {result.length}{' '}
+              employers
+            </b>
             <label>
               Order
               <select
@@ -191,10 +200,21 @@ export function CompaniesExplorer() {
           )}
         </div>
         <div className="company-grid">
-          {result.map((company) => (
+          {visibleCompanies.map((company) => (
             <CompanyCard key={company.id} company={company} />
           ))}
         </div>
+        {visibleCount < result.length && (
+          <div className="company-show-more">
+            <button
+              className="btn"
+              onClick={() => setVisibleCount((count) => count + COMPANY_BATCH_SIZE)}
+            >
+              Show more employers
+            </button>
+            <span>{result.length - visibleCount} remaining</span>
+          </div>
+        )}
         {result.length === 0 && (
           <EmptyState
             action={

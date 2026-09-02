@@ -8,7 +8,7 @@ import type {
   WorkStyle,
 } from '@/data/types';
 
-export type MatchLabel = 'Excellent match' | 'Strong match' | 'Worth exploring';
+export type MatchLabel = 'Excellent match' | 'Strong match' | 'Relevant match' | 'Explore further';
 export interface Match<T> {
   item: T;
   score: number;
@@ -24,7 +24,9 @@ const label = (score: number): MatchLabel =>
     ? 'Excellent match'
     : score >= 7
       ? 'Strong match'
-      : 'Worth exploring';
+      : score > 0
+        ? 'Relevant match'
+        : 'Explore further';
 const uniqueReasons = (...groups: string[][]) =>
   [...new Set(groups.flat())].slice(0, 4);
 
@@ -120,7 +122,7 @@ export function scoreIndustry(
   const work = prefs.work.filter((style) =>
     companyFunctions[style].some((value) =>
       item.careerFunctions.some(
-        (fn) => fn.includes(value) || value.includes(fn),
+        (fn) => fn.name.includes(value) || value.includes(fn.name),
       ),
     ),
   );

@@ -2,6 +2,7 @@ import { AppLink as Link } from '@/components/shared/AppLink';
 import { ArrowRight, MapPin } from 'lucide-react';
 import type { Company } from '@/data/types';
 import { Tag } from '@/components/shared/Tag';
+import { SaveButton } from '@/components/saved/SaveButton';
 
 export function CompanyCard({
   company,
@@ -19,8 +20,10 @@ export function CompanyCard({
       data-company-id={company.id}
     >
       <div className="company-card__heading">
-        {isFeatured && <span className="featured-label">Featured</span>}
-        <p className="eyebrow">{company.companyType}</p>
+        <div className="company-card__meta">
+          <p className="eyebrow">{company.companyType}</p>
+          {isFeatured && <span className="featured-label">Featured</span>}
+        </div>
         <h3>{company.name}</h3>
       </div>
       <p>{company.shortDescription}</p>
@@ -42,10 +45,10 @@ export function CompanyCard({
           </dd>
         </div>
       </dl>
-      <Link href={`/companies/${company.slug}`}>
-        Explore employer
-        <ArrowRight />
-      </Link>
+      <div className="entity-card-actions">
+        <SaveButton type="company" id={company.id} title={company.name} />
+        <Link href={`/companies/${company.slug}`}>Explore employer<ArrowRight /></Link>
+      </div>
     </article>
   );
 }

@@ -9,6 +9,7 @@ import { CareerCard } from './CareerCard';
 import { OpportunityCard } from '@/components/opportunities/OpportunityCard';
 import { Tag } from '@/components/shared/Tag';
 import { SectionHeading } from '@/components/shared/SectionHeading';
+import { SaveButton } from '@/components/saved/SaveButton';
 
 export function CareerDetail({ career }: { career: Career }) {
   const employers = companies.filter((company) =>
@@ -41,6 +42,7 @@ export function CareerDetail({ career }: { career: Career }) {
             <Tag key={field}>{field}</Tag>
           ))}
         </div>
+        <SaveButton type="career" id={career.id} title={career.title} />
       </section>
       <section className="career-detail-layout">
         <div className="detail-content">

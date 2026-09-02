@@ -28,21 +28,46 @@ export function CareerExplorer() {
   const work = workChoice.set ? workChoice.value : queryWork !== null ? validWork : stored?.work[0] ?? null;
 
   const careers = useMemo(() => {
-    if (!field && !work) return careersV2;
+    if (!field && !work)
+      return careersV2.map((career) => ({ career, match: undefined }));
     return careersV2
       .map((career) => ({
         career,
-        score:
-          (field && career.stemFields.includes(field) ? 5 : 0) +
-          (work && career.workStyles.includes(work) ? 4 : 0),
+        fieldMatch: Boolean(field && career.stemFields.includes(field)),
+        workMatch: Boolean(work && career.workStyles.includes(work)),
       }))
-      .filter((match) => match.score > 0)
+      .filter((match) => match.fieldMatch || match.workMatch)
       .sort(
         (a, b) =>
-          b.score - a.score || a.career.title.localeCompare(b.career.title),
+          Number(b.fieldMatch && b.workMatch) -
+            Number(a.fieldMatch && a.workMatch) ||
+          Number(b.fieldMatch) - Number(a.fieldMatch) ||
+          Number(b.workMatch) - Number(a.workMatch) ||
+          a.career.title.localeCompare(b.career.title),
       )
-      .map((match) => match.career);
+      .map(({ career, fieldMatch, workMatch }) => ({
+        career,
+        match: {
+          kind: fieldMatch ? ('direct' as const) : ('adjacent' as const),
+          reason:
+            fieldMatch && workMatch
+              ? `${field} background + ${work} work style`
+              : fieldMatch
+                ? `Connects directly with a ${field} background`
+                : `Matches your ${work} work style through another STEM route`,
+        },
+      }));
   }, [field, work]);
+
+  const crossovers = useMemo(() => {
+    const contextual = field
+      ? careerCrossovers.filter((path) => path.from === field)
+      : careerCrossovers.filter(
+          (path, index, all) =>
+            all.findIndex((candidate) => candidate.from === path.from) === index,
+        );
+    return contextual.slice(0, 6);
+  }, [field]);
 
   const updateUrl = (nextField: string, nextWork: WorkStyle | null) => {
     const params = new URLSearchParams();
@@ -147,8 +172,8 @@ export function CareerExplorer() {
             )}
           </div>
           <div className="career-grid">
-            {careers.map((career) => (
-              <CareerCard key={career.id} career={career} />
+            {careers.map(({ career, match }) => (
+              <CareerCard key={career.id} career={career} match={match} />
             ))}
           </div>
         </div>
@@ -157,7 +182,11 @@ export function CareerExplorer() {
         <div className="section-heading">
           <div>
             <p className="eyebrow">UNEXPECTED DIRECTIONS</p>
-            <h2>Your degree can travel further than you think.</h2>
+            <h2>
+              {field
+                ? `Unexpected directions from ${field}`
+                : 'Your degree can travel further than you think.'}
+            </h2>
             <p>
               These crossover paths connect familiar STEM capabilities to work
               students may not meet in the classroom.
@@ -165,7 +194,7 @@ export function CareerExplorer() {
           </div>
         </div>
         <div className="crossover-grid">
-          {careerCrossovers.map((path) => (
+          {crossovers.map((path) => (
             <Link
               key={`${path.from}-${path.to}`}
               href={`/careers/${path.careerSlug}`}

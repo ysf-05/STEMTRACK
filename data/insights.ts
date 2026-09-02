@@ -1,6 +1,6 @@
-import type { Insight } from './types';
+import type { ArticleSection, Insight } from './types';
 
-export const insightsV2: Insight[] = [
+const insightSeeds: Insight[] = [
   {
     id: 'career-experiments',
     slug: 'test-a-stem-career-direction-before-committing',
@@ -443,3 +443,47 @@ export const insightsV2: Insight[] = [
     ],
   },
 ];
+
+const insightExpansions: Record<string, ArticleSection[]> = {
+  'career-experiments': [
+    { heading: 'Compare the reality with your assumptions', paragraphs: ['Before the experiment, write down what you expect to enjoy, what you think will be difficult and what a normal week might contain. Afterwards, compare those assumptions with what you observed. A useful test can make a direction more attractive, less attractive or simply more specific.', 'Talk to someone doing the work and ask about recent tasks rather than a general job description. Questions about decisions, collaborators, deadlines and trade-offs reveal far more than asking whether they enjoy their career.'] },
+    { heading: 'Turn the result into a next step', paragraphs: ['If the work still interests you, increase the realism gradually: move from reading to a short project, from a project to shadowing, and from shadowing to a placement or research experience. If it does not, name the part that failed the test and carry the useful evidence into your next exploration.', 'The goal is not certainty. It is a better-informed decision and a clearer idea of what to test next.'], callout: 'A good career experiment produces evidence, even when the answer is “not this.”' },
+  ],
+  'life-science-beyond-lab': [
+    { heading: 'See how the roles connect', paragraphs: ['A therapy, diagnostic or research tool moves through discovery, evidence generation, quality, regulation, manufacturing, adoption and communication. Each stage needs people who can interpret biological evidence while working with different constraints.', 'For example, a regulatory role may compare evidence with formal requirements, a product role may translate clinical needs into priorities, and a scientific editor may test whether a claim is supported. The scientific foundation remains useful even when experiments are no longer the daily activity.'] },
+    { heading: 'Test a route without abandoning science', paragraphs: ['Choose one adjacent function and complete a small piece of representative work: critique a public clinical paper, draft a plain-language evidence summary, map the stakeholders for a diagnostic product or analyse how a laboratory process scales. Ask a practitioner to comment on your reasoning.', 'Describe the transition through transferable evidence—careful interpretation, uncertainty, documentation and communication—rather than presenting it as an escape from the laboratory.'] },
+  ],
+  'semiconductor-engineering': [
+    { heading: 'Understand the manufacturing loop', paragraphs: ['Semiconductor teams repeatedly move between a target, a process step, measurements and a decision. A yield engineer may trace why devices fail, while an equipment engineer improves the stability of the tool that performs the process. Design, manufacturing and test exchange evidence continuously.', 'That loop explains why statistics, materials behaviour, electronics, software and precise documentation all matter. Few early-career engineers own an entire chip; they improve one part of a tightly connected system.'] },
+    { heading: 'Build relevant evidence at university', paragraphs: ['A fabrication facility is not required for a credible starting portfolio. You can analyse noisy measurement data, automate a repeatable test, model heat or transport, document a controlled experiment or investigate the causes of variation in a process.', 'Make the constraints visible in your write-up: what could be measured, what changed, how you checked the result and what you would do next. That discipline resembles the work more closely than a polished result without a traceable method.'] },
+  ],
+  'technical-product': [
+    { heading: 'Practise at the boundary between people and systems', paragraphs: ['Technical product work sits between user needs, engineering constraints and organisational goals. The strongest candidates can follow a technical discussion, identify the decision it affects and explain the consequence to people with different expertise.', 'Look for chances to clarify requirements, define success measures or coordinate a small release in a student team. The role is not simply presenting ideas; it is helping a group make and revisit informed choices.'] },
+    { heading: 'Show judgement, not a list of features', paragraphs: ['For a portfolio case study, choose a technical product you understand and state the user problem, constraints and competing options. Explain what you would prioritise now, what evidence would change your mind and which risks need specialist input.', 'Engineers moving into product do not need to hide their technical background. They need to show that they can use it selectively while giving design, commercial, safety and accessibility questions proper weight.'] },
+  ],
+  'data-across-sectors': [
+    { heading: 'Notice the operating context', paragraphs: ['A model used to prioritise maintenance has different consequences from one used to support a clinical decision or explore a scientific hypothesis. Data quality, acceptable error, review processes and the people affected all change with the setting.', 'When comparing roles, ask where data comes from, who acts on the output, how performance is monitored and what happens when the system is uncertain. Those questions reveal both the technical challenge and the responsibility attached to it.'] },
+    { heading: 'Choose projects that expose trade-offs', paragraphs: ['Use a public dataset to answer a defined domain question, then document missing values, bias, alternative explanations and how the result would be validated. Add a simple baseline before a complex model and explain whether the extra complexity earns its place.', 'A strong portfolio makes your decisions inspectable. Clear framing, careful evaluation and honest limits often say more about readiness than another tool added to a skills list.'] },
+  ],
+  'medtech-careers': [
+    { heading: 'Trace a product from need to use', paragraphs: ['Take one device or digital health tool and follow its path: the unmet need, early design, verification, clinical evidence, approval, manufacturing, training and use in care. This exposes roles that a list of job titles can hide.', 'An engineer may work on sensing or reliability, a scientist on assay performance, a clinician on workflow and risk, and a quality specialist on evidence that the process remains controlled. Progress depends on those viewpoints meeting.'] },
+    { heading: 'Explore with safety in mind', paragraphs: ['Student projects can demonstrate relevant thinking without making medical claims. Define the intended user, identify plausible failure modes, test accessibility, document assumptions and explain what evidence would be required before real-world use.', 'When speaking to employers, ask how junior staff learn the quality system, how user feedback reaches technical teams and where clinical expertise enters a decision. The answers help distinguish superficial health branding from substantive MedTech work.'] },
+  ],
+  'first-research-placement': [
+    { heading: 'Read before you write', paragraphs: ['Identify a small set of groups whose recent questions genuinely interest you. Read a project page and one accessible paper or talk from each. You do not need to master the field; you do need enough context to explain why their work, rather than research in general, caught your attention.', 'A concise message can name that connection, state the skills you already bring and ask about a bounded contribution. Make your availability and any funding constraints clear so the recipient can judge what is realistic.'] },
+    { heading: 'Prepare for more than one outcome', paragraphs: ['A declined request may reflect timing, supervision or funding rather than your potential. Contact several suitable groups, speak with teaching staff, check formal schemes and consider data, literature or technical-support projects alongside bench work.', 'Once you begin, agree what success looks like and keep a weekly record of questions, methods, setbacks and decisions. That record will later help you describe the experience with substance rather than relying on the laboratory name.'] },
+  ],
+  'climate-entry': [
+    { heading: 'Connect technology to deployment', paragraphs: ['Climate impact depends on more than whether a technology works in isolation. Infrastructure, materials, permitting, finance, community needs, regulation and maintenance shape whether it can operate at meaningful scale.', 'A physicist might improve sensing, a chemist might work on catalysis, an engineer might design a system, and a data scientist might evaluate performance across sites. Each contribution becomes more valuable when its connection to the wider deployment problem is understood.'] },
+    { heading: 'Choose a problem with a measurable boundary', paragraphs: ['Avoid trying to solve climate change in one portfolio project. Estimate heat loss in a building, compare storage options for a stated use case, analyse public air-quality measurements or map the lifecycle questions around a material.', 'State the system boundary, units, assumptions and trade-offs. This makes the work easier to evaluate and shows employers that you can move from a broad mission to a defensible technical question.'] },
+  ],
+  'industrial-placement': [
+    { heading: 'Learn how decisions travel', paragraphs: ['Pay attention to how work moves from an initial request to a reviewed result. Notice who defines requirements, where evidence is recorded, how safety or quality enters the process and which decisions require another discipline.', 'Ask for context when appropriate and keep a private learning log that excludes confidential details. Mapping these connections helps you understand the organisation and gives you better questions for future roles.'] },
+    { heading: 'Leave with portable evidence', paragraphs: ['At the end of each project, capture the situation, your responsibility, the judgement you exercised and the result. Include collaboration and changes of direction, not only the final technical output.', 'Seek feedback before the placement ends and identify one capability to strengthen next. The most useful outcome is not a claim that you have “industry experience”; it is a precise account of how you worked under real constraints and what you learned.'] },
+  ],
+};
+
+export const insightsV2: Insight[] = insightSeeds.map((insight) => ({
+  ...insight,
+  bodySections: [...insight.bodySections, ...(insightExpansions[insight.id] ?? [])],
+}));

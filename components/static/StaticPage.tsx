@@ -1,5 +1,49 @@
 import { AppLink as Link } from '@/components/shared/AppLink';
 import { ArrowRight } from 'lucide-react';
-const content={about:{eyebrow:'OUR PURPOSE',title:'Better maps make better careers.',intro:'STEMTRACK connects careers, employers, industries and potential opportunities so STEM students can explore more deliberately.',sections:[['What we are building','A career-intelligence product that starts with how people think and the sectors they could influence—not a list of generic job titles.'],['What we are not','STEMTRACK does not promise eligibility, fabricate vacancies or replace direct employer research. The current product remains an editorial prototype with local personalisation.']]},methodology:{eyebrow:'METHODOLOGY / DATA',title:'Clear about what the data can support.',intro:'Trust begins by distinguishing structured demonstration data from verified external opportunities.',sections:[['Opportunity records','All opportunities currently shown are demo records designed to test information architecture, filtering and recommendations. They are labelled clearly and do not include fake application buttons.'],['Verification pattern','A live record can carry its source, last-reviewed date, deadline and status. STEMTRACK does not claim continuous monitoring or automated scraping. Always confirm details with the employer.'],['Recommendations','Matches are transparent weighted comparisons against structured preferences. They are navigation aids, not guarantees of eligibility or hiring outcomes.']]},privacy:{eyebrow:'PRIVACY',title:'Local preferences, minimal data.',intro:'This version of STEMTRACK does not require an account and does not send your career preferences to a backend.',sections:[['On this device','My Track preferences are stored in your browser under a versioned STEMTRACK key. You can edit or reset them from My Track.'],['What is not collected','The reviewed prototype has no application tracking, payments, uploaded documents or authentication. This placeholder will be replaced before a public data-collecting service launches.']]},contact:{eyebrow:'CONTACT',title:'STEMTRACK is still taking shape.',intro:'Use this placeholder page as the future home for product feedback, data corrections and partnership enquiries.',sections:[['Data corrections','A production contact route should let employers and users report outdated or inaccurate information.'],['Product feedback','Future contact details should be added only when a monitored channel is ready.']]}} as const;
-export type StaticPageKind=keyof typeof content;
-export function StaticPage({kind}:{kind:StaticPageKind}){const page=content[kind];return <><section className="pagehero static-hero"><p className="eyebrow">{page.eyebrow}</p><h1>{page.title}</h1><p>{page.intro}</p></section><section className="static-content">{page.sections.map(([title,text],index)=><section key={title}><span>{String(index+1).padStart(2,'0')}</span><div><h2>{title}</h2><p>{text}</p></div></section>)}<Link href="/">Return to STEMTRACK<ArrowRight/></Link></section></>}
+
+const content = {
+  about: {
+    eyebrow: 'OUR PURPOSE',
+    title: 'Better maps make better careers.',
+    intro: 'STEMTRACK connects careers, employers, industries and possible next steps so STEM students can explore with greater clarity.',
+    sections: [
+      ['A wider view', 'Start with your subject or the way you like to work, then follow the connections between roles, sectors and employers. The aim is to reveal credible directions without narrowing you to one prescribed answer.'],
+      ['Useful limits', 'STEMTRACK does not promise eligibility, present sample programmes as live vacancies or replace direct employer research. Use it to form better questions, then verify important details at the source.'],
+    ],
+  },
+  methodology: {
+    eyebrow: 'METHODOLOGY / DATA',
+    title: 'Clear about what the data can support.',
+    intro: 'Trust begins by distinguishing structured examples from verified external opportunities.',
+    sections: [
+      ['Opportunity records', 'The opportunities currently shown are demonstration records used to explain programme types, eligibility and filters. They are labelled clearly and do not include invented application routes.'],
+      ['Verification pattern', 'A live record can carry its original source, last-reviewed date, deadline and status. STEMTRACK does not claim continuous monitoring or automated collection. Always confirm details with the employer.'],
+      ['Recommendations', 'Matches use transparent weighted comparisons against the preferences stored on your device. They are navigation aids, not guarantees of eligibility, suitability or hiring outcomes.'],
+    ],
+  },
+  privacy: {
+    eyebrow: 'PRIVACY',
+    title: 'Local preferences, minimal data.',
+    intro: 'You can use STEMTRACK without an account, and your career preferences are not sent to a remote account service.',
+    sections: [
+      ['On this device', 'My Track preferences and saved items are stored in your browser. You can edit preferences, reset your profile or remove individual saved items at any time.'],
+      ['What is not collected', 'STEMTRACK does not currently collect applications, payments, uploaded documents or account credentials. If those capabilities are ever introduced, this notice must be updated before they are used.'],
+    ],
+  },
+  contact: {
+    eyebrow: 'CONTACT',
+    title: 'Help improve the map.',
+    intro: 'Thoughtful feedback can make career information clearer, more useful and more accurate.',
+    sections: [
+      ['Data corrections', 'If you spot information that may be outdated or inaccurate, keep a note of the page, the issue and a reliable source that supports the correction.'],
+      ['Product feedback', 'The most useful feedback describes what you were trying to understand, where the journey became unclear and what information would have helped you decide. A monitored contact channel will be listed here when available.'],
+    ],
+  },
+} as const;
+
+export type StaticPageKind = keyof typeof content;
+
+export function StaticPage({ kind }: { kind: StaticPageKind }) {
+  const page = content[kind];
+  return <><section className="pagehero static-hero"><p className="eyebrow">{page.eyebrow}</p><h1>{page.title}</h1><p>{page.intro}</p></section><section className="static-content">{page.sections.map(([title, text], index) => <section key={title}><span>{String(index + 1).padStart(2, '0')}</span><div><h2>{title}</h2><p>{text}</p></div></section>)}<Link href="/">Return to STEMTRACK <ArrowRight /></Link></section></>;
+}

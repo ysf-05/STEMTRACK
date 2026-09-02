@@ -80,9 +80,9 @@ export function OpportunityDetail({
             <div>
               <b>This is demo data</b>
               <p>
-                This record demonstrates STEMTRACK’s data model. It is not
-                presented as a live vacancy; confirm any real programme directly
-                with the employer.
+                This example helps you explore the information a programme may
+                provide. It is not a live vacancy; confirm any real programme
+                directly with the employer.
               </p>
               <Link href="/methodology">
                 How STEMTRACK handles opportunity data

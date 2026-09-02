@@ -16,6 +16,11 @@ export function InsightsLanding() {
   const secondary = insightsV2
     .filter((item) => item.id !== featured.id)
     .slice(0, 3);
+  const practicalGuides = insightsV2.filter(
+    (item) =>
+      insightsV2.filter((candidate) => candidate.category === item.category)
+        .length < 2,
+  );
   return (
     <>
       <section className="publication-masthead">
@@ -47,7 +52,7 @@ export function InsightsLanding() {
       {categories.map((category) => {
         const items = insightsV2.filter((item) => item.category === category);
         return (
-          items.length > 0 && (
+          items.length >= 2 && (
             <section className="editorial-rail" key={category}>
               <SectionHeading
                 eyebrow={category.toUpperCase()}
@@ -62,6 +67,19 @@ export function InsightsLanding() {
           )
         );
       })}
+      {practicalGuides.length >= 2 && (
+        <section className="editorial-rail">
+          <SectionHeading
+            eyebrow="PRACTICAL GUIDES"
+            title="Put ideas into practice"
+          />
+          <div>
+            {practicalGuides.map((item) => (
+              <InsightCard key={item.id} insight={item} compact />
+            ))}
+          </div>
+        </section>
+      )}
     </>
   );
 }

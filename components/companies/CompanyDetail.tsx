@@ -11,6 +11,7 @@ import { IndustryCard } from '@/components/industries/IndustryCard';
 import { OpportunityCard } from '@/components/opportunities/OpportunityCard';
 import { Tag } from '@/components/shared/Tag';
 import { SectionHeading } from '@/components/shared/SectionHeading';
+import { SaveButton } from '@/components/saved/SaveButton';
 export function CompanyDetail({ company }: { company: Company }) {
   const careers = careersV2
       .filter(
@@ -57,6 +58,7 @@ export function CompanyDetail({ company }: { company: Company }) {
             <Tag key={item}>{item}</Tag>
           ))}
         </div>
+        <SaveButton type="company" id={company.id} title={company.name} />
       </section>
       <section className="company-profile">
         <div className="detail-content">
@@ -64,6 +66,7 @@ export function CompanyDetail({ company }: { company: Company }) {
             <p className="eyebrow">OVERVIEW</p>
             <h2>What the organisation does</h2>
             <p>{company.shortDescription}</p>
+            <p>Relevant work spans {company.careerFunctions.slice(0, 4).join(', ')} across {company.industries.join(', ')}.</p>
           </section>
           <section>
             <p className="eyebrow">STEM RELEVANCE</p>
@@ -85,8 +88,9 @@ export function CompanyDetail({ company }: { company: Company }) {
           </section>
           <section>
             <p className="eyebrow">FOOTPRINT</p>
-            <h2>Major locations</h2>
+            <h2>Where it operates</h2>
             <p>{company.locations.join(' · ')}</p>
+            {company.locationDetails?.length ? <ul className="compact-location-list">{company.locationDetails.map((location) => <li key={`${location.city}-${location.country}`}>{[location.city, location.country].filter(Boolean).join(', ')}</li>)}</ul> : null}
           </section>
         </div>
         <aside className="detail-aside">
@@ -141,8 +145,8 @@ export function CompanyDetail({ company }: { company: Company }) {
       {opportunities.length > 0 && (
         <section className="experience-section">
           <SectionHeading
-            eyebrow="DEMO DATA"
-            title="Potential opportunity matches"
+            eyebrow="SAMPLE OPPORTUNITIES"
+            title="Programmes connected to this employer"
           />
           <div className="stacked-results">
             {opportunities.map((item) => (

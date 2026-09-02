@@ -52,8 +52,8 @@ export function Home() {
           <p className="eyebrow">PERSONALISE STEMTRACK</p>
           <h2>Build a track around how you think.</h2>
           <p>
-            Tell us your stage, field, preferred work, industries and locations.
-            Get transparent matches saved only on this device.
+            Tell us what you study, how you like to work and what interests you.
+            Your choices stay on this device.
           </p>
         </div>
         <Link className="btn btn--lime" href="/personalise">
@@ -81,9 +81,9 @@ export function Home() {
       </section>
       <section className="experience-section home-opportunities">
         <SectionHeading
-          eyebrow="DEMO OPPORTUNITIES"
-          title="Structured opportunities to inspect"
-          description="Every current record is clearly marked as sample data."
+          eyebrow="SAMPLE OPPORTUNITIES"
+          title="Explore possible next steps"
+          description="Use these clearly labelled examples to learn what to look for in a real programme."
           href="/opportunities"
         />
         <div className="stacked-results">

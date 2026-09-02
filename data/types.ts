@@ -100,6 +100,31 @@ export interface CareerCrossover {
   reason: string;
 }
 
+export interface IndustrySubsector {
+  name: string;
+  description: string;
+  exampleWork: string[];
+  relevantCareerIds?: string[];
+}
+
+export interface IndustryTechnology {
+  name: string;
+  description: string;
+  whyItMatters: string;
+}
+
+export interface IndustryCareerFunction {
+  name: string;
+  description: string;
+  exampleTasks: string[];
+  relevantFields: string[];
+}
+
+export interface IndustryBackgroundFit {
+  field: string;
+  directions: string[];
+}
+
 export interface Industry {
   id: string;
   slug: string;
@@ -110,9 +135,12 @@ export interface Industry {
   stemFields: string[];
   careerIds: string[];
   companyIds: string[];
-  subsectors: string[];
-  keyTechnologies: string[];
-  careerFunctions: string[];
+  subsectors: IndustrySubsector[];
+  keyTechnologies: IndustryTechnology[];
+  careerFunctions: IndustryCareerFunction[];
+  backgroundFits: IndustryBackgroundFit[];
+  exampleProjects: string[];
+  studentEntryPoints: string[];
   relatedInsightIds: string[];
   tags: string[];
 }
@@ -172,4 +200,13 @@ export interface Preferences {
   industries: string[];
   locations: GeographyPreference[];
   opportunityTypes: string[];
+}
+
+export type SavedEntityType = 'career' | 'company' | 'insight';
+
+export interface SavedItems {
+  version: 1;
+  careerIds: string[];
+  companyIds: string[];
+  insightIds: string[];
 }

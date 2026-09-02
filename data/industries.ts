@@ -1,6 +1,21 @@
 import type { Industry } from './types';
+import { industryDepth } from './industry-depth.ts';
 
-export const industriesV2: Industry[] = [
+type IndustrySeed = Omit<
+  Industry,
+  | 'subsectors'
+  | 'keyTechnologies'
+  | 'careerFunctions'
+  | 'backgroundFits'
+  | 'exampleProjects'
+  | 'studentEntryPoints'
+> & {
+  subsectors: string[];
+  keyTechnologies: string[];
+  careerFunctions: string[];
+};
+
+const industrySeeds: IndustrySeed[] = [
   {
     id: 'advanced-materials',
     slug: 'advanced-materials',
@@ -508,3 +523,10 @@ export const industriesV2: Industry[] = [
     tags: ['Technology', 'Computer Science', 'Data'],
   },
 ];
+
+export const industriesV2: Industry[] = industrySeeds.map(
+  ({ subsectors: _subsectors, keyTechnologies: _technologies, careerFunctions: _functions, ...industry }) => ({
+    ...industry,
+    ...industryDepth[industry.id],
+  }),
+);

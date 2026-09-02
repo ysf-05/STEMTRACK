@@ -24,7 +24,7 @@ interface Step {
   single?: boolean;
 }
 
-export function PersonalisationFlow() {
+export function PersonalisationFlow({ trackMode = false }: { trackMode?: boolean }) {
   const stored = useStoredPreferences();
   const [sessionSaved, setSessionSaved] = useState<Preferences | null>(null);
   const saved = sessionSaved ?? stored;
@@ -48,8 +48,7 @@ export function PersonalisationFlow() {
       list.push({
         key: 'undergraduateYears',
         question: 'Where are you in your undergraduate degree?',
-        description:
-          'Use the stage of your course rather than assuming every degree has the same length.',
+        description: 'Choose the point that best reflects where you are now.',
         options: undergraduateYears,
         single: true,
       });
@@ -58,15 +57,13 @@ export function PersonalisationFlow() {
       {
         key: 'fields',
         question: 'What do you study?',
-        description:
-          'Choose the STEM backgrounds you want STEMTRACK to use as strong preference signals.',
+        description: 'Choose one or more subjects that shape your current strengths.',
         options: stemFields,
       },
       {
         key: 'work',
         question: 'How do you like to work?',
-        description:
-          'These working styles shape career, employer and industry ranking.',
+        description: 'Choose the kinds of activity you would like more of in your work.',
         options: workStyles,
       },
       {
@@ -78,25 +75,25 @@ export function PersonalisationFlow() {
       {
         key: 'locations',
         question: 'Where would you like to work?',
-        description: 'Choose from the current V1 destination model.',
+        description: 'Choose any broad regions you would be open to exploring.',
         options: locations,
       },
       {
         key: 'opportunityTypes',
         question: 'Which opportunities should STEMTRACK prioritise for you?',
-        description:
-          'Options reflect your current stage and the demonstration data available today.',
+        description: 'Choose the programmes that would be most useful at your stage.',
         options: opportunityPrioritiesFor(stage, undergraduateYear),
       },
     ];
   }, [stage, undergraduateYear]);
 
-  if (saved && !editing)
+  if ((saved || trackMode) && !editing)
     return (
       <PersonalisationResults
-        preferences={saved}
+        preferences={saved ?? emptyPreferences}
+        hasProfile={Boolean(saved)}
         onEdit={() => {
-          setPreferences(saved);
+          setPreferences(saved ?? emptyPreferences);
           setIndex(0);
           setEditing(true);
         }}
