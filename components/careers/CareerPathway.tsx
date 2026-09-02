@@ -1,0 +1,2 @@
+import type { CareerPathwayRoute } from '@/data/types';
+export function CareerPathway({routes,career}:{routes:CareerPathwayRoute[];career:string}){return <div className="career-pathway">{routes.map(route=><div key={route.title} className="pathway-route"><p className="eyebrow">{route.title}</p>{route.steps.map((step,index)=><div key={step} className="pathway-step"><span>{String(index+1).padStart(2,'0')}</span><b>{step}</b></div>)}<div className="pathway-destination">{career}</div></div>)}</div>}

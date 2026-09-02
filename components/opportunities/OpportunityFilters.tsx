@@ -1,0 +1,15 @@
+import type { Opportunity } from '@/data/types';
+import type { OpportunityFilters as FilterState } from '@/lib/filters';
+import { X } from 'lucide-react';
+
+const unique=(values:string[])=>[...new Set(values)].sort();
+export function OpportunityFilters({items,filters,onChange,onClear,className=''}:{items:Opportunity[];filters:FilterState;onChange:(key:keyof FilterState,value:string)=>void;onClear:()=>void;className?:string}){
+  const options={opportunityType:unique(items.map(x=>x.opportunityType)),field:unique(items.flatMap(x=>x.stemFields)),industry:unique(items.flatMap(x=>x.industries)),stage:unique(items.flatMap(x=>x.educationStages)),year:unique(items.flatMap(x=>x.undergraduateYears)),location:unique(items.flatMap(x=>x.locations)),status:['Open','Closing soon','Rolling','Closed']};
+  const labels={opportunityType:'Opportunity type',field:'STEM field',industry:'Industry',stage:'Education stage',year:'Undergraduate year',location:'Location',status:'Deadline / status'};
+  const active=Object.values(filters).some(Boolean);
+  return <aside className={`opportunity-filters ${className}`} aria-label="Opportunity filters">
+    <div className="filter-heading"><div><p className="eyebrow">REFINE</p><h2>Filter opportunities</h2></div>{active&&<button className="text-button" onClick={onClear}>Clear all</button>}</div>
+    {(Object.keys(labels) as (keyof typeof labels)[]).map(key=><label key={key}>{labels[key]}<select value={filters[key]} onChange={event=>onChange(key,event.target.value)}><option value="">All</option>{options[key].map(value=><option key={value} value={value}>{value}</option>)}</select></label>)}
+    {active&&<div className="active-filter-list">{Object.entries(filters).filter(([,value])=>value).map(([key,value])=><button key={key} onClick={()=>onChange(key as keyof FilterState,'')}>{value}<X/></button>)}</div>}
+  </aside>;
+}
