@@ -391,6 +391,7 @@ test('unknown routes use the polished not-found boundary', () => {
 
 test('SEO metadata, canonicals, robots and sitemap are route-aware', () => {
   const metadata = readFileSync(new URL('../lib/site-metadata.ts', import.meta.url), 'utf8');
+  const layout = readFileSync(new URL('../app/layout.tsx', import.meta.url), 'utf8');
   const catchall = readFileSync(new URL('../app/[...path]/page.tsx', import.meta.url), 'utf8');
   const robots = readFileSync(new URL('../app/robots.ts', import.meta.url), 'utf8');
   const sitemap = readFileSync(new URL('../app/sitemap.ts', import.meta.url), 'utf8');
@@ -398,13 +399,27 @@ test('SEO metadata, canonicals, robots and sitemap are route-aware', () => {
   assert(metadata.includes('alternates: { canonical: canonicalUrl }'));
   assert(metadata.includes('!isProductionDeployment'));
   assert(metadata.includes('!isVerifiedOpportunity(item)'));
-  assert(metadata.includes("title: 'STEM career explorer'"));
+  assert(metadata.includes("title: 'STEM Career Paths'"));
+  assert(metadata.includes("title: 'STEM Employers & Companies'"));
+  assert(metadata.includes('opportunityMetadataTitle(item)'));
+  assert(layout.includes('template: siteConfig.titleTemplate'));
+  assert(layout.includes("{ url: '/favicon.svg', type: 'image/svg+xml' }"));
   assert(catchall.includes('metadataForPath'));
   assert(robots.includes("disallow: ['/my-track', '/personalise']"));
   assert(robots.includes("disallow: '/'"));
   assert(sitemap.includes('filter(isVerifiedOpportunity)'));
   assert(config.includes("url: 'https://stemtrack.org'"));
   assert(!metadata.includes('chatgpt.site'));
+});
+
+test('Contact page uses a distinct, natural mail action', () => {
+  const page = readFileSync(new URL('../components/static/StaticPage.tsx', import.meta.url), 'utf8');
+  const styles = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+  assert(page.includes('Questions, feedback or data corrections?'));
+  assert(page.includes('Email us at {siteConfig.contactEmail}'));
+  assert(page.includes('mailto:${siteConfig.contactEmail}'));
+  assert(!page.includes('contact <a'));
+  assert(styles.includes('.contact-callout'));
 });
 
 test('external URLs are explicit HTTPS destinations and never placeholders', () => {

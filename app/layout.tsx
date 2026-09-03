@@ -14,13 +14,22 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase:new URL(siteConfig.url),
-  icons:{icon:'/favicon.svg'},
-  title:'STEM career intelligence | STEMTRACK',
-  description:'Explore STEM careers, companies and opportunities matched to your background and interests.',
+  metadataBase: new URL(siteConfig.url),
+  icons: {
+    icon: [
+      { url: '/favicon.svg', type: 'image/svg+xml' },
+      { url: '/favicon-16x16.png', type: 'image/png', sizes: '16x16' },
+      { url: '/favicon-32x32.png', type: 'image/png', sizes: '32x32' },
+      { url: '/favicon-48x48.png', type: 'image/png', sizes: '48x48' },
+    ],
+    shortcut: [{ url: '/favicon.ico', type: 'image/x-icon' }],
+    apple: [{ url: '/apple-touch-icon.png', type: 'image/png', sizes: '180x180' }],
+  },
+  title: { default: siteConfig.homepageTitle, template: siteConfig.titleTemplate },
+  description: 'Explore credible STEM careers, internships, employers and industries, with practical guidance for choosing your next step.',
   robots:isProductionDeployment?{index:true,follow:true}:{index:false,follow:true},
-  openGraph:{title:'STEM career intelligence | STEMTRACK',description:'Explore STEM careers, companies and opportunities matched to your background and interests.',siteName:siteConfig.name,type:'website',url:absoluteSiteUrl('/'),images:[{url:absoluteSiteUrl('/og.png'),width:1729,height:910,alt:'STEMTRACK — Discover where STEM can take you.'}]},
-  twitter:{card:'summary_large_image',title:'STEM career intelligence | STEMTRACK',description:'Explore STEM careers, companies and opportunities matched to your background and interests.',images:[absoluteSiteUrl('/og.png')]}
+  openGraph:{title:siteConfig.homepageTitle,description:'Explore credible STEM careers, internships, employers and industries, with practical guidance for choosing your next step.',siteName:siteConfig.name,type:'website',url:absoluteSiteUrl('/'),images:[{url:absoluteSiteUrl('/og.png'),width:1729,height:910,alt:'STEMTRACK — Discover where STEM can take you.'}]},
+  twitter:{card:'summary_large_image',title:siteConfig.homepageTitle,description:'Explore credible STEM careers, internships, employers and industries, with practical guidance for choosing your next step.',images:[absoluteSiteUrl('/og.png')]}
 };
 
 const structuredData = {

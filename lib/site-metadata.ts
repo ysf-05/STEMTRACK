@@ -4,30 +4,31 @@ import { companies } from '@/data/companies';
 import { industriesV2 } from '@/data/industries';
 import { insightsV2 } from '@/data/insights';
 import { opportunitiesV2 } from '@/data/opportunities';
+import type { PublicOpportunity } from '@/data/types';
 import { isVerifiedOpportunity } from '@/lib/opportunity-presentation';
 import { absoluteSiteUrl, isProductionDeployment, siteConfig } from '@/lib/site-config';
 
-const routeCopy: Record<string, { title: string; description: string; noindex?: boolean }> = {
-  '/': { title: 'STEM career intelligence', description: 'Explore STEM careers, employers, industries and opportunities through the background and work that matter to you.' },
-  '/opportunities': { title: 'STEM opportunities', description: 'Explore structured STEM opportunity records by field, study stage, industry and location.' },
-  '/careers': { title: 'STEM career explorer', description: 'Explore STEM career directions by your subject background and the way you like to work.' },
-  '/industries': { title: 'STEM industries', description: 'Understand the industries, technologies and problems where STEM graduates contribute.' },
-  '/companies': { title: 'STEM employers', description: 'Explore employers by industry, technical focus and location without treating editorial connections as vacancy claims.' },
-  '/insights': { title: 'STEM career insights', description: 'Read practical editorial guidance for exploring STEM careers, employers and industries.' },
+const routeCopy: Record<string, { title: string; description: string; noindex?: boolean; absoluteTitle?: boolean }> = {
+  '/': { title: siteConfig.homepageTitle, description: 'Explore credible STEM careers, internships, employers and industries, with practical guidance for choosing your next step.', absoluteTitle: true },
+  '/opportunities': { title: 'STEM Opportunities', description: 'Find verified STEM internships, placements and graduate opportunities by field, study stage, industry and location.' },
+  '/careers': { title: 'STEM Career Paths', description: 'Explore STEM career paths by subject background, interests and the kind of work you want to do.' },
+  '/industries': { title: 'STEM Industries', description: 'Discover the industries, technologies and real-world problems where STEM skills make an impact.' },
+  '/companies': { title: 'STEM Employers & Companies', description: 'Explore STEM employers by industry, technical focus and location, and understand where your background could fit.' },
+  '/insights': { title: 'STEM Career Insights', description: 'Read practical guidance for comparing STEM careers, understanding employers and testing possible directions.' },
   '/my-track': { title: 'My Track', description: 'Review your locally saved STEM career profile, shortlist and recommendations.', noindex: true },
   '/personalise': { title: 'Find my STEM path', description: 'Build a local STEMTRACK profile around your studies, work preferences and interests.', noindex: true },
-  '/about': { title: 'About STEMTRACK', description: 'Learn how STEMTRACK helps students explore credible connections between STEM backgrounds, careers, industries and employers.' },
+  '/about': { title: 'About STEMTRACK', description: 'Learn how STEMTRACK helps students connect their studies and interests with credible careers, industries, employers and opportunities.', absoluteTitle: true },
   '/methodology': { title: 'Methodology and data', description: 'Understand how STEMTRACK distinguishes factual opportunity data, editorial exploration links and personalised recommendations.' },
   '/privacy': { title: 'Privacy', description: 'Learn how STEMTRACK stores personalisation preferences and saved items locally in your browser.' },
   '/contact': { title: 'Contact', description: 'Learn how to prepare useful corrections and product feedback for STEMTRACK.' },
 };
 
-function buildMetadata(title: string, description: string, pathname: string, noindex = false, article = false): Metadata {
-  const fullTitle = `${title} | STEMTRACK`;
+function buildMetadata(title: string, description: string, pathname: string, noindex = false, article = false, absoluteTitle = false): Metadata {
+  const fullTitle = absoluteTitle ? title : `${title} | ${siteConfig.name}`;
   const canonicalUrl = absoluteSiteUrl(pathname);
   const shouldNoindex = noindex || !isProductionDeployment;
   return {
-    title: fullTitle,
+    title: absoluteTitle ? { absolute: title } : title,
     description,
     alternates: { canonical: canonicalUrl },
     robots: shouldNoindex ? { index: false, follow: true } : { index: true, follow: true },
@@ -36,9 +37,31 @@ function buildMetadata(title: string, description: string, pathname: string, noi
   };
 }
 
+function cleanOpportunityRole(title: string) {
+  return title
+    .replace(/\s+[–—-]\s+(?:spring|summer|autumn|fall|winter)\s+\d{4}\s*$/i, '')
+    .replace(/\s+[–—-]\s+\d{4}\s*$/, '')
+    .trim();
+}
+
+function opportunityMetadataTitle(item: PublicOpportunity) {
+  const role = cleanOpportunityRole(item.title);
+  const naturalTitle = `${role} – ${item.companyName}`;
+  if (naturalTitle.length <= 70) return naturalTitle;
+
+  const roleFamily = item.roleFamily?.trim();
+  if (roleFamily) {
+    const includesType = roleFamily.toLowerCase().includes(item.opportunityType.toLowerCase());
+    const structuredRole = includesType ? roleFamily : `${roleFamily} ${item.opportunityType}`;
+    return `${structuredRole} – ${item.companyName}`;
+  }
+
+  return `${item.opportunityType} – ${item.companyName}`;
+}
+
 export function metadataForPath(pathname: string): Metadata {
   const fixed = routeCopy[pathname];
-  if (fixed) return buildMetadata(fixed.title, fixed.description, pathname, fixed.noindex);
+  if (fixed) return buildMetadata(fixed.title, fixed.description, pathname, fixed.noindex, false, fixed.absoluteTitle);
 
   const [, section, slug] = pathname.split('/');
   if (section === 'careers') {
@@ -47,7 +70,7 @@ export function metadataForPath(pathname: string): Metadata {
   }
   if (section === 'companies') {
     const item = companies.find((value) => value.slug === slug);
-    if (item) return buildMetadata(item.name, item.shortDescription, pathname);
+    if (item) return buildMetadata(`${item.name} Careers & Opportunities`, item.shortDescription, pathname);
   }
   if (section === 'industries') {
     const item = industriesV2.find((value) => value.slug === slug);
@@ -59,7 +82,7 @@ export function metadataForPath(pathname: string): Metadata {
   }
   if (section === 'opportunities') {
     const item = opportunitiesV2.find((value) => value.slug === slug);
-    if (item) return buildMetadata(item.title, item.summary, pathname, !isVerifiedOpportunity(item));
+    if (item) return buildMetadata(opportunityMetadataTitle(item), item.summary, pathname, !isVerifiedOpportunity(item));
   }
   return buildMetadata('Page not found', 'The requested STEMTRACK page could not be found.', pathname, true);
 }
