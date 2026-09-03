@@ -5,8 +5,7 @@ import { industriesV2 } from '@/data/industries';
 import { insightsV2 } from '@/data/insights';
 import { opportunitiesV2 } from '@/data/opportunities';
 import { isVerifiedOpportunity } from '@/lib/opportunity-presentation';
-
-export const SITE_URL = 'https://stemtrack-careers.yusuf-sami2015.chatgpt.site';
+import { absoluteSiteUrl, isProductionDeployment, siteConfig } from '@/lib/site-config';
 
 const routeCopy: Record<string, { title: string; description: string; noindex?: boolean }> = {
   '/': { title: 'STEM career intelligence', description: 'Explore STEM careers, employers, industries and opportunities through the background and work that matter to you.' },
@@ -25,13 +24,15 @@ const routeCopy: Record<string, { title: string; description: string; noindex?: 
 
 function buildMetadata(title: string, description: string, pathname: string, noindex = false, article = false): Metadata {
   const fullTitle = `${title} | STEMTRACK`;
+  const canonicalUrl = absoluteSiteUrl(pathname);
+  const shouldNoindex = noindex || !isProductionDeployment;
   return {
     title: fullTitle,
     description,
-    alternates: { canonical: pathname },
-    robots: noindex ? { index: false, follow: true } : { index: true, follow: true },
-    openGraph: { title: fullTitle, description, siteName: 'STEMTRACK', type: article ? 'article' : 'website', url: pathname, images: [{ url: '/og.png', width: 1729, height: 910, alt: 'STEMTRACK — Discover where STEM can take you.' }] },
-    twitter: { card: 'summary_large_image', title: fullTitle, description, images: ['/og.png'] },
+    alternates: { canonical: canonicalUrl },
+    robots: shouldNoindex ? { index: false, follow: true } : { index: true, follow: true },
+    openGraph: { title: fullTitle, description, siteName: siteConfig.name, type: article ? 'article' : 'website', url: canonicalUrl, images: [{ url: absoluteSiteUrl('/og.png'), width: 1729, height: 910, alt: 'STEMTRACK — Discover where STEM can take you.' }] },
+    twitter: { card: 'summary_large_image', title: fullTitle, description, images: [absoluteSiteUrl('/og.png')] },
   };
 }
 

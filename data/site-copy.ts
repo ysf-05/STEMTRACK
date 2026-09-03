@@ -34,7 +34,7 @@ export const staticPageCopy = {
     intro: 'Thoughtful feedback can make career information clearer, more useful and more accurate.',
     sections: [
       ['Data corrections', 'If you spot information that may be outdated or inaccurate, keep a note of the page, the issue and a reliable source that supports the correction.'],
-      ['Product feedback', 'The most useful feedback describes what you were trying to understand, where the journey became unclear and what information would have helped you decide. A monitored contact channel is not yet available and will be added here before public feedback is invited.'],
+      ['Product feedback', 'The most useful feedback describes what you were trying to understand, where the journey became unclear and what information would have helped you decide.'],
     ],
   },
 } as const;

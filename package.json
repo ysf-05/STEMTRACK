@@ -2,13 +2,19 @@
   "name": "sites-project",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@11.19.0",
   "engines": {
     "node": ">=22.13.0"
   },
   "scripts": {
     "dev": "vinext dev",
     "build": "vinext build",
-    "start": "wrangler dev --config dist/server/wrangler.json",
+    "build:cloudflare": "vinext build",
+    "deploy:cloudflare": "vinext-cloudflare deploy --skip-build",
+    "deploy:cloudflare:preview": "vinext-cloudflare deploy --preview --skip-build",
+    "deploy:cloudflare:dry-run": "vinext-cloudflare deploy --dry-run",
+    "preview:production": "STEMTRACK_DEPLOYMENT_ENV=production vinext build && wrangler dev --config dist/server/wrangler.json",
+    "start": "pnpm run preview:production",
     "lint": "oxlint",
     "format": "oxfmt",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
@@ -47,6 +53,7 @@
     "@types/node": "22.19.19",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
+    "@vinext/cloudflare": "1.0.0-beta.5",
     "@vitejs/plugin-react": "6.0.2",
     "@vitejs/plugin-rsc": "0.5.26",
     "oxfmt": "0.61.0",

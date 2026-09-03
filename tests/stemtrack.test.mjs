@@ -13,6 +13,7 @@ import { canApplyToOpportunity, formatOpportunityLocations, isVerifiedOpportunit
 import { rankMatches, scoreCareer, scoreCompany, scoreOpportunity } from '../lib/recommendations.ts';
 import { groupSearch } from '../lib/search.ts';
 import { emptySavedItems, parseSavedItems, SAVED_ITEMS_KEY, toggleSavedItem } from '../lib/saved.ts';
+import { selectHomepageOpportunities } from '../lib/home-opportunities.ts';
 
 const collections = { careers: careersV2, companies, industries: industriesV2, insights: insightsV2, opportunities: opportunitiesV2 };
 const excludedCompanyIds = ['mubadala', 'adq', 'blackrock', 'goldman-sachs', 'temasek', 'gic', 'boeing', 'bae-systems', 'honeywell'];
@@ -86,6 +87,17 @@ test('featured employers are explicitly curated, balanced, unique and sort first
   const sorted = [...companies].sort((a, b) => Number(b.featured) - Number(a.featured) || a.name.localeCompare(b.name));
   assert(sorted.slice(0, featured.length).every(company => company.featured));
   assert(new Set(companies.map(company => company.id)).size === companies.length);
+});
+
+test('homepage fallback selects a deterministic, employer-diverse opportunity set', () => {
+  assert.equal(opportunitiesV2.some(item => item.featured), false);
+  const first = selectHomepageOpportunities(opportunitiesV2);
+  const second = selectHomepageOpportunities(opportunitiesV2);
+  assert.equal(first.length, 3);
+  assert.deepEqual(first.map(item => item.id), second.map(item => item.id));
+  assert.equal(new Set(first.map(item => item.companyName)).size, 3);
+  assert(new Set(first.flatMap(item => item.educationStages)).size >= 3);
+  assert(new Set(first.flatMap(item => item.industries)).size >= 4);
 });
 
 test('company cards and brand render no generated monograms', () => {
@@ -382,12 +394,17 @@ test('SEO metadata, canonicals, robots and sitemap are route-aware', () => {
   const catchall = readFileSync(new URL('../app/[...path]/page.tsx', import.meta.url), 'utf8');
   const robots = readFileSync(new URL('../app/robots.ts', import.meta.url), 'utf8');
   const sitemap = readFileSync(new URL('../app/sitemap.ts', import.meta.url), 'utf8');
-  assert(metadata.includes("alternates: { canonical: pathname }"));
+  const config = readFileSync(new URL('../lib/site-config.ts', import.meta.url), 'utf8');
+  assert(metadata.includes('alternates: { canonical: canonicalUrl }'));
+  assert(metadata.includes('!isProductionDeployment'));
   assert(metadata.includes('!isVerifiedOpportunity(item)'));
   assert(metadata.includes("title: 'STEM career explorer'"));
   assert(catchall.includes('metadataForPath'));
   assert(robots.includes("disallow: ['/my-track', '/personalise']"));
+  assert(robots.includes("disallow: '/'"));
   assert(sitemap.includes('filter(isVerifiedOpportunity)'));
+  assert(config.includes("url: 'https://stemtrack.org'"));
+  assert(!metadata.includes('chatgpt.site'));
 });
 
 test('external URLs are explicit HTTPS destinations and never placeholders', () => {

@@ -1,9 +1,9 @@
 import type { MetadataRoute } from 'next';
-import { SITE_URL } from '@/lib/site-metadata';
+import { absoluteSiteUrl, isProductionDeployment } from '@/lib/site-config';
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: { userAgent: '*', allow: '/', disallow: ['/my-track', '/personalise'] },
-    sitemap: `${SITE_URL}/sitemap.xml`,
+    rules: isProductionDeployment ? { userAgent: '*', allow: '/', disallow: ['/my-track', '/personalise'] } : { userAgent: '*', disallow: '/' },
+    sitemap: absoluteSiteUrl('/sitemap.xml'),
   };
 }

@@ -125,6 +125,31 @@ await run('Homepage: every visible CTA and card link navigates to its declared d
   await assertNoDiagnostics(desktopErrors,'homepage interactions');
 });
 
+await run('Production launch: homepage opportunities, canonical SEO and contact channel are correct',async()=>{
+  const launchPage=await desktop.newPage();
+  const launchErrors=diagnosticsFor(launchPage);
+  try{
+    await goto(launchPage,'/');
+    const employers=await launchPage.locator('.home-opportunities .company-line').allTextContents();
+    assert.equal(employers.length,3);
+    assert.equal(new Set(employers).size,3);
+    assert.equal(await launchPage.locator('link[rel="canonical"]').getAttribute('href'),'https://stemtrack.org');
+    assert((await launchPage.locator('meta[name="robots"]').getAttribute('content'))?.toLowerCase().startsWith('index'));
+    const structuredData=JSON.parse(await launchPage.locator('script[type="application/ld+json"]').textContent());
+    assert.equal(structuredData['@graph'][1].url,'https://stemtrack.org/');
+    await goto(launchPage,'/contact');
+    const contact=launchPage.locator('a[href="mailto:contact@stemtrack.org"]');
+    assert.equal(await contact.textContent(),'contact@stemtrack.org');
+    assert(await contact.isVisible());
+    const robotsResponse=await launchPage.request.get(new URL('/robots.txt',baseURL).href);
+    assert(robotsResponse.ok());
+    assert((await robotsResponse.text()).includes('Sitemap: https://stemtrack.org/sitemap.xml'));
+    await assertNoDiagnostics(launchErrors,'production launch surfaces');
+  }finally{
+    await launchPage.close();
+  }
+});
+
 await run('Homepage: every STEM field carries and applies its own Careers filter',async()=>{
   await goto(page,'/');
   const fields=await page.locator('.home-field-grid a').evaluateAll(elements=>elements.map(element=>({href:element.getAttribute('href'),label:element.querySelector('b')?.textContent?.trim()})));
