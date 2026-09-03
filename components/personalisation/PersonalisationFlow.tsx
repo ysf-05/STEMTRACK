@@ -2,10 +2,186 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import type { Preferences } from '@/data/types';
-import { educationStages, industryNames, locations, opportunityTypes, stemFields, undergraduateYears, workStyles } from '@/data/taxonomies';
+import {
+  educationStages,
+  industryNames,
+  locations,
+  opportunityPrioritiesFor,
+  stemFields,
+  undergraduateYears,
+  workStyles,
+} from '@/data/taxonomies';
 import { emptyPreferences, savePreferences } from '@/lib/preferences';
 import { useStoredPreferences } from '@/hooks/use-preferences';
 import { PersonalisationResults } from './PersonalisationResults';
-type PreferenceKey=keyof Preferences;
-interface Step{key:PreferenceKey;question:string;description:string;options:readonly string[]}
-export function PersonalisationFlow(){const stored=useStoredPreferences(),[sessionSaved,setSessionSaved]=useState<Preferences|null>(null),saved=sessionSaved??stored,[editing,setEditing]=useState(false),[preferences,setPreferences]=useState<Preferences>(emptyPreferences),[index,setIndex]=useState(0);const steps=useMemo<Step[]>(()=>{const list:Step[]=[{key:'stage',question:'What stage are you at?',description:'Choose the level that best describes you now.',options:educationStages}];if(preferences.stage.includes('Undergraduate'))list.push({key:'undergraduateYears',question:'Which year are you in?',description:'Opportunity eligibility often depends on your current undergraduate year.',options:undergraduateYears});return [...list,{key:'fields',question:'What do you study?',description:'Choose the STEM backgrounds you want STEMTRACK to use.',options:stemFields},{key:'work',question:'How do you like to work?',description:'Select the styles of problem-solving that sound most like you.',options:workStyles},{key:'industries',question:'Which industries interest you?',description:'You can choose more than one landscape.',options:industryNames},{key:'locations',question:'Where would you like to work?',description:'Use broad regions for this local-first prototype.',options:locations},{key:'opportunityTypes',question:'What are you looking for?',description:'These choices shape your opportunity matches.',options:opportunityTypes}];},[preferences.stage]);if(saved&&!editing)return <PersonalisationResults preferences={saved} onEdit={()=>{setPreferences(saved);setIndex(0);setEditing(true)}} onReset={()=>{setSessionSaved(null);setPreferences(emptyPreferences);setIndex(0);setEditing(true)}}/>;const step=steps[index],selected=preferences[step.key] as string[];const toggle=(value:string)=>setPreferences(current=>{const values=current[step.key] as string[],next=values.includes(value)?values.filter(item=>item!==value):[...values,value];const updated={...current,[step.key]:next} as Preferences;if(step.key==='stage'&&!next.includes('Undergraduate'))updated.undergraduateYears=[];return updated});const complete=()=>{savePreferences(preferences);setSessionSaved(preferences);setEditing(false)};return <section className="personalisation-flow"><div className="personalisation-progress"><span style={{width:`${((index+1)/steps.length)*100}%`}}/></div><p className="eyebrow">STEMTRACK PERSONALISE · {index+1} OF {steps.length}</p><h1>{step.question}</h1><p>{step.description}</p><div className="preference-choices">{step.options.map(option=><button key={option} className={selected.includes(option)?'selected':''} onClick={()=>toggle(option)}>{option}<span>{selected.includes(option)?'✓':'+'}</span></button>)}</div><div className="personalisation-nav"><button disabled={index===0} onClick={()=>setIndex(value=>value-1)}>Back</button>{index<steps.length-1?<button className="btn" disabled={selected.length===0} onClick={()=>setIndex(value=>value+1)}>Continue<ArrowRight/></button>:<button className="btn" disabled={selected.length===0} onClick={complete}>Build My Track<ArrowRight/></button>}</div></section>}
+
+type PreferenceKey = keyof Preferences;
+interface Step {
+  key: PreferenceKey;
+  question: string;
+  description: string;
+  options: readonly string[];
+  single?: boolean;
+}
+
+export function PersonalisationFlow({ trackMode = false }: { trackMode?: boolean }) {
+  const stored = useStoredPreferences();
+  const [sessionSaved, setSessionSaved] = useState<Preferences | null>(null);
+  const saved = sessionSaved ?? stored;
+  const [editing, setEditing] = useState(false);
+  const [preferences, setPreferences] = useState<Preferences>(emptyPreferences);
+  const [index, setIndex] = useState(0);
+  const stage = preferences.stage[0];
+  const undergraduateYear = preferences.undergraduateYears[0];
+
+  const steps = useMemo<Step[]>(() => {
+    const list: Step[] = [
+      {
+        key: 'stage',
+        question: 'What stage are you at?',
+        description: 'Choose the stage that best describes you now.',
+        options: educationStages,
+        single: true,
+      },
+    ];
+    if (stage === 'Undergraduate')
+      list.push({
+        key: 'undergraduateYears',
+        question: 'Where are you in your undergraduate degree?',
+        description: 'Choose the point that best reflects where you are now.',
+        options: undergraduateYears,
+        single: true,
+      });
+    return [
+      ...list,
+      {
+        key: 'fields',
+        question: 'What do you study?',
+        description: 'Choose one or more subjects that shape your current strengths.',
+        options: stemFields,
+      },
+      {
+        key: 'work',
+        question: 'How do you like to work?',
+        description: 'Choose the kinds of activity you would like more of in your work.',
+        options: workStyles,
+      },
+      {
+        key: 'industries',
+        question: 'Which industries interest you?',
+        description: 'Choose any landscapes you want to see more often.',
+        options: industryNames,
+      },
+      {
+        key: 'locations',
+        question: 'Where would you like to work?',
+        description: 'Choose any broad regions you would be open to exploring.',
+        options: locations,
+      },
+      {
+        key: 'opportunityTypes',
+        question: 'Which opportunities should STEMTRACK prioritise for you?',
+        description: 'Choose the programmes that would be most useful at your stage.',
+        options: opportunityPrioritiesFor(stage, undergraduateYear),
+      },
+    ];
+  }, [stage, undergraduateYear]);
+
+  if ((saved || trackMode) && !editing)
+    return (
+      <PersonalisationResults
+        preferences={saved ?? emptyPreferences}
+        hasProfile={Boolean(saved)}
+        onEdit={() => {
+          setPreferences(saved ?? emptyPreferences);
+          setIndex(0);
+          setEditing(true);
+        }}
+        onReset={() => {
+          setSessionSaved(null);
+          setPreferences(emptyPreferences);
+          setIndex(0);
+          setEditing(true);
+        }}
+      />
+    );
+
+  const step = steps[Math.min(index, steps.length - 1)];
+  const selected = preferences[step.key] as string[];
+  const toggle = (value: string) =>
+    setPreferences((current) => {
+      const values = current[step.key] as string[];
+      const next = step.single
+        ? values.includes(value)
+          ? []
+          : [value]
+        : values.includes(value)
+          ? values.filter((item) => item !== value)
+          : [...values, value];
+      const updated = { ...current, [step.key]: next } as Preferences;
+      if (step.key === 'stage') {
+        if (value !== 'Undergraduate') updated.undergraduateYears = [];
+        updated.opportunityTypes = [];
+      }
+      if (step.key === 'undergraduateYears') updated.opportunityTypes = [];
+      return updated;
+    });
+  const complete = () => {
+    savePreferences(preferences);
+    setSessionSaved(preferences);
+    setEditing(false);
+  };
+
+  return (
+    <section className="personalisation-flow" data-step={step.key}>
+      <div className="personalisation-progress">
+        <span style={{ width: `${((index + 1) / steps.length) * 100}%` }} />
+      </div>
+      <p className="eyebrow">
+        STEMTRACK PERSONALISE · {index + 1} OF {steps.length}
+      </p>
+      <h1>{step.question}</h1>
+      <p>{step.description}</p>
+      <div className="preference-choices">
+        {step.options.map((option) => (
+          <button
+            key={option}
+            className={selected.includes(option) ? 'selected' : ''}
+            aria-pressed={selected.includes(option)}
+            onClick={() => toggle(option)}
+          >
+            {option}
+            <span>{selected.includes(option) ? '✓' : '+'}</span>
+          </button>
+        ))}
+      </div>
+      <div className="personalisation-nav">
+        <button
+          disabled={index === 0}
+          onClick={() => setIndex((value) => value - 1)}
+        >
+          Back
+        </button>
+        {index < steps.length - 1 ? (
+          <button
+            className="btn"
+            disabled={selected.length === 0}
+            onClick={() => setIndex((value) => value + 1)}
+          >
+            Continue
+            <ArrowRight />
+          </button>
+        ) : (
+          <button
+            className="btn"
+            disabled={selected.length === 0}
+            onClick={complete}
+          >
+            Build My Track
+            <ArrowRight />
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}

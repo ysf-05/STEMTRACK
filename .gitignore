@@ -10,6 +10,8 @@
 
 # testing
 /coverage
+/artifacts/
+*.tsbuildinfo
 
 # next.js
 /.next/
@@ -36,3 +38,5 @@ next-env.d.ts
 /.wrangler/
 /outputs/
 /work/
+/reports/pre-supabase-hardening/
+/*.zip

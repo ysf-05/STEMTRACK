@@ -1,0 +1,2370 @@
+{
+  "generatedFile": true,
+  "warning": "Generated public projection. Do not edit by hand.",
+  "schemaVersion": 1,
+  "sourceFile": "STEMTRACK_Real_Opportunities_Seed_v1.xlsx",
+  "sourceSha256": "100e4c444ea98a0a7b81beec323a5d297ec316447a41722409e79b74426412b8",
+  "records": [
+    {
+      "id": "opp-564462c0f396610f",
+      "slug": "johnson-matthey-engineering-apprentice-mech-564462c0",
+      "companyId": "johnson-matthey",
+      "companyName": "Johnson Matthey",
+      "title": "Engineering Apprentice (Mech)",
+      "sourceOpportunityLabel": "Apprenticeship",
+      "opportunityType": "Apprenticeship",
+      "summary": "Mechanical engineering apprenticeship focused on plant maintenance, reliability and engineering support.",
+      "description": "A hands-on engineering apprenticeship supporting plant maintenance, instrumentation, failure investigation and engineering improvement work in an industrial materials and chemicals environment.",
+      "industries": [
+        "Advanced Materials",
+        "Chemicals"
+      ],
+      "stemFields": [
+        "Engineering"
+      ],
+      "educationStages": [
+        "School / Sixth Form"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "UK"
+      ],
+      "locationDetails": [
+        {
+          "city": "Royston",
+          "country": "United Kingdom",
+          "region": "Europe"
+        }
+      ],
+      "locationScope": "single-location",
+      "locationDisplayText": "Royston, United Kingdom",
+      "deadlineType": "Not stated",
+      "paidStatus": "Paid",
+      "programmeDetails": [
+        "Plant maintenance",
+        "Instrumentation maintenance",
+        "Failure investigation",
+        "Report writing and data",
+        "Formal training"
+      ],
+      "eligibilityNotes": [
+        "Minimum four GCSEs at grades A*–C including English, Maths and Science",
+        "Practical interest in engineering expected."
+      ],
+      "languageRequirements": [],
+      "applicationUrl": "https://matthey.wd3.myworkdayjobs.com/en-US/Ext_Career_Site/job/Engineering-Apprentice--Mech-_R-014878-1",
+      "sourceUrl": "https://matthey.wd3.myworkdayjobs.com/en-US/Ext_Career_Site/job/Engineering-Apprentice--Mech-_R-014878-1",
+      "roleFamily": "Mechanical Engineering",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Engineering",
+        "Advanced Materials",
+        "Chemicals",
+        "School / Sixth Form",
+        "UK",
+        "Apprenticeship",
+        "Johnson Matthey",
+        "Mechanical Engineering"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-3094203eb5ca9164",
+      "slug": "johnson-matthey-operator-i-entry-level-operator-3094203e",
+      "companyId": "johnson-matthey",
+      "companyName": "Johnson Matthey",
+      "title": "Operator I: Entry Level Operator",
+      "sourceOpportunityLabel": "Entry-level operator",
+      "opportunityType": "School-leaver / entry-level role",
+      "summary": "Entry-level industrial operations role providing hands-on exposure to chemical and manufacturing processes.",
+      "description": "An entry-level operations position supporting industrial production and process activities in Johnson Matthey's Royston operations, with practical exposure to chemical and manufacturing environments.",
+      "industries": [
+        "Advanced Materials",
+        "Chemicals"
+      ],
+      "stemFields": [
+        "Chemistry",
+        "Engineering"
+      ],
+      "educationStages": [
+        "School / Sixth Form",
+        "Graduate / Early Career"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "UK"
+      ],
+      "locationDetails": [
+        {
+          "city": "Royston",
+          "country": "United Kingdom",
+          "region": "Europe"
+        }
+      ],
+      "locationScope": "single-location",
+      "locationDisplayText": "Royston, United Kingdom",
+      "deadlineType": "Not stated",
+      "durationText": "12-month fixed-term contract",
+      "paidStatus": "Paid",
+      "programmeDetails": [
+        "Industrial operations",
+        "Process monitoring",
+        "Manufacturing support",
+        "Hands-on production work"
+      ],
+      "eligibilityNotes": [
+        "Applicants must be 18+",
+        "Minimum four GCSEs including English, Maths and Science",
+        "Science or engineering A-levels beneficial but not required",
+        "Applicants must meet the employer’s nicotine-free requirement."
+      ],
+      "languageRequirements": [],
+      "applicationUrl": "https://matthey.wd3.myworkdayjobs.com/en-US/Ext_Career_Site/job/Operator-I--Entry-Level-Operator_R-014872-1",
+      "sourceUrl": "https://matthey.wd3.myworkdayjobs.com/en-US/Ext_Career_Site/job/Operator-I--Entry-Level-Operator_R-014872-1",
+      "roleFamily": "Industrial Operations",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Chemistry",
+        "Engineering",
+        "Advanced Materials",
+        "Chemicals",
+        "School / Sixth Form",
+        "Graduate / Early Career",
+        "UK",
+        "School-leaver / entry-level role",
+        "Johnson Matthey",
+        "Industrial Operations"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-f58bd11ce2b9273a",
+      "slug": "johnson-matthey-flex-operator-f58bd11c",
+      "companyId": "johnson-matthey",
+      "companyName": "Johnson Matthey",
+      "title": "Flex Operator",
+      "sourceOpportunityLabel": "Entry-level operator",
+      "opportunityType": "School-leaver / entry-level role",
+      "summary": "Hands-on manufacturing role working with precious metals and industrial fabrication equipment.",
+      "description": "An entry-level manufacturing role supporting precious-metal fabrication and industrial production equipment, including wire-rod mills and drawing processes.",
+      "industries": [
+        "Advanced Materials",
+        "Chemicals"
+      ],
+      "stemFields": [
+        "Materials Science",
+        "Engineering"
+      ],
+      "educationStages": [
+        "School / Sixth Form",
+        "Graduate / Early Career"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "USA"
+      ],
+      "locationDetails": [
+        {
+          "city": "West Chester, Pennsylvania",
+          "country": "United States",
+          "region": "North America"
+        }
+      ],
+      "locationScope": "single-location",
+      "locationDisplayText": "West Chester, Pennsylvania, USA",
+      "deadlineType": "Not stated",
+      "paidStatus": "Paid",
+      "programmeDetails": [
+        "Precious-metal fabrication",
+        "Wire-rod mills",
+        "Drawing processes",
+        "Manufacturing equipment"
+      ],
+      "eligibilityNotes": [
+        "High-school diploma or equivalent required",
+        "Previous manufacturing experience preferred."
+      ],
+      "languageRequirements": [],
+      "applicationUrl": "https://matthey.wd3.myworkdayjobs.com/es/Ext_Career_Site/job/Flex-Operator_R-015207",
+      "sourceUrl": "https://matthey.wd3.myworkdayjobs.com/es/Ext_Career_Site/job/Flex-Operator_R-015207",
+      "roleFamily": "Manufacturing Operations",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Materials Science",
+        "Engineering",
+        "Advanced Materials",
+        "Chemicals",
+        "School / Sixth Form",
+        "Graduate / Early Career",
+        "USA",
+        "School-leaver / entry-level role",
+        "Johnson Matthey",
+        "Manufacturing Operations"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-731a6eb1301bc880",
+      "slug": "johnson-matthey-chemical-operator-731a6eb1",
+      "companyId": "johnson-matthey",
+      "companyName": "Johnson Matthey",
+      "title": "Chemical Operator",
+      "sourceOpportunityLabel": "Entry-level operator",
+      "opportunityType": "School-leaver / entry-level role",
+      "summary": "Entry-level chemical-processing role involving production, process monitoring and routine testing.",
+      "description": "A chemical-operations role supporting precious-metal refining and manufacturing through process monitoring, routine testing and production traceability.",
+      "industries": [
+        "Chemicals",
+        "Advanced Materials"
+      ],
+      "stemFields": [
+        "Chemistry",
+        "Engineering"
+      ],
+      "educationStages": [
+        "School / Sixth Form",
+        "Graduate / Early Career"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "USA"
+      ],
+      "locationDetails": [
+        {
+          "city": "West Deptford, New Jersey",
+          "country": "United States",
+          "region": "North America"
+        }
+      ],
+      "locationScope": "single-location",
+      "locationDisplayText": "West Deptford, New Jersey, USA",
+      "deadlineType": "Not stated",
+      "paidStatus": "Paid",
+      "programmeDetails": [
+        "Precious-metal refining",
+        "Chemical processing",
+        "Process monitoring",
+        "Routine testing",
+        "Production traceability"
+      ],
+      "eligibilityNotes": [
+        "High-school diploma or equivalent required."
+      ],
+      "languageRequirements": [],
+      "applicationUrl": "https://matthey.wd3.myworkdayjobs.com/en-US/Ext_Career_Site/job/West-Deptford-NJ---US/Chemical-Operator_R-015150",
+      "sourceUrl": "https://matthey.wd3.myworkdayjobs.com/en-US/Ext_Career_Site/job/West-Deptford-NJ---US/Chemical-Operator_R-015150",
+      "roleFamily": "Chemical Operations",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Chemistry",
+        "Engineering",
+        "Chemicals",
+        "Advanced Materials",
+        "School / Sixth Form",
+        "Graduate / Early Career",
+        "USA",
+        "School-leaver / entry-level role",
+        "Johnson Matthey",
+        "Chemical Operations"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-a55f8c7a7f6a14a8",
+      "slug": "airbus-aggp2027-plant-industrialisation-and-business-management-a55f8c7a",
+      "companyId": "airbus",
+      "companyName": "Airbus",
+      "title": "#AGGP2027 Plant Industrialisation & Business Management",
+      "sourceOpportunityLabel": "Airbus Global Graduate Programme",
+      "opportunityType": "Graduate role",
+      "summary": "Two-year Airbus graduate programme combining industrialisation, manufacturing and business-management development at the Broughton commercial-aircraft site.",
+      "description": "A structured graduate role at Airbus Operations in Broughton, where the site manufactures wings for Airbus Commercial Aircraft. The programme combines real industrialisation work with a two-year development journey and cross-functional exposure.",
+      "industries": [
+        "Aerospace",
+        "Technology"
+      ],
+      "stemFields": [
+        "Engineering"
+      ],
+      "educationStages": [
+        "Graduate / Early Career"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "UK"
+      ],
+      "locationDetails": [
+        {
+          "city": "Broughton",
+          "country": "United Kingdom",
+          "region": "Europe"
+        }
+      ],
+      "locationScope": "single-location",
+      "locationDisplayText": "Broughton, United Kingdom",
+      "workFormat": "Varies",
+      "deadlineType": "Fixed",
+      "deadline": "2026-09-30",
+      "startDateText": "September 2027",
+      "durationText": "Two-year graduate programme",
+      "paidStatus": "Paid",
+      "programmeDetails": [
+        "Industrialisation",
+        "Manufacturing operations",
+        "Business management",
+        "Cross-functional graduate development"
+      ],
+      "eligibilityNotes": [
+        "University graduate",
+        "Relevant engineering and related technical backgrounds accepted."
+      ],
+      "languageRequirements": [],
+      "visaNotes": "No Skilled Worker sponsorship for this role; applicants must already have an appropriate right-to-work route. Security-clearance requirements apply.",
+      "applicationUrl": "https://ag.wd3.myworkdayjobs.com/en-US/Airbus/job/Broughton/XMLNAME--AGGP2027-Plant-Industrialisation---Business-Management_JR10428411?locations=f5811cef9cb5018eff602f694c0af044",
+      "sourceUrl": "https://ag.wd3.myworkdayjobs.com/en-US/Airbus/job/Broughton/XMLNAME--AGGP2027-Plant-Industrialisation---Business-Management_JR10428411?locations=f5811cef9cb5018eff602f694c0af044",
+      "businessUnit": "Airbus Operations Ltd",
+      "roleFamily": "Industrialisation / Manufacturing",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Engineering",
+        "Aerospace",
+        "Technology",
+        "Graduate / Early Career",
+        "UK",
+        "Graduate role",
+        "Airbus",
+        "Industrialisation / Manufacturing"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-b4089c40806078f0",
+      "slug": "airbus-aggp2027-graduate-industrial-engineer-i-b4089c40",
+      "companyId": "airbus",
+      "companyName": "Airbus",
+      "title": "AGGP2027 – Graduate Industrial Engineer I",
+      "sourceOpportunityLabel": "Airbus Global Graduate Programme",
+      "opportunityType": "Graduate role",
+      "summary": "US graduate industrial-engineering programme developing manufacturing and production expertise in Airbus operations.",
+      "description": "A two-year Airbus Global Graduate role in Kinston, North Carolina, focused on industrial engineering and operational improvement within aerospace manufacturing.",
+      "industries": [
+        "Aerospace",
+        "Technology"
+      ],
+      "stemFields": [
+        "Engineering"
+      ],
+      "educationStages": [
+        "Graduate / Early Career"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "USA"
+      ],
+      "locationDetails": [
+        {
+          "city": "Kinston, North Carolina",
+          "country": "United States",
+          "region": "North America"
+        }
+      ],
+      "locationScope": "single-location",
+      "locationDisplayText": "Kinston, North Carolina, USA",
+      "workFormat": "On-site",
+      "deadlineType": "Fixed",
+      "deadline": "2026-10-01",
+      "startDateText": "June 2027",
+      "durationText": "Two-year graduate programme",
+      "paidStatus": "Paid",
+      "programmeDetails": [
+        "Industrial engineering",
+        "Manufacturing",
+        "Production improvement",
+        "Structured graduate development"
+      ],
+      "eligibilityNotes": [
+        "Relevant industrial, aerospace, mechanical engineering or related degree required"
+      ],
+      "languageRequirements": [],
+      "visaNotes": "US work authorisation required; sponsorship is not provided for this role.",
+      "applicationUrl": "https://ag.wd3.myworkdayjobs.com/en-US/Airbus/job/Kinston-NC/AGGP2027---Graduate-Industrial-Engineer-I_JR10435313",
+      "sourceUrl": "https://ag.wd3.myworkdayjobs.com/en-US/Airbus/job/Kinston-NC/AGGP2027---Graduate-Industrial-Engineer-I_JR10435313",
+      "roleFamily": "Industrial Engineering",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Engineering",
+        "Aerospace",
+        "Technology",
+        "Graduate / Early Career",
+        "USA",
+        "Graduate role",
+        "Airbus",
+        "Industrial Engineering"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-80a78980e1320017",
+      "slug": "airbus-summer-internship-customer-line-operations-and-shop-floor-control-80a78980",
+      "companyId": "airbus",
+      "companyName": "Airbus",
+      "title": "Summer Internship - Customer Line Operations & Shop Floor Control",
+      "sourceOpportunityLabel": "Summer Internship",
+      "opportunityType": "Internship",
+      "summary": "Summer internship supporting aircraft customer-line operations, shop-floor control and industrial integration at Airbus in Mobile.",
+      "description": "A 10–12 week internship at Airbus's Mobile commercial-aircraft operation, working with teams coordinating customer-line and shop-floor activities across aircraft production.",
+      "industries": [
+        "Aerospace",
+        "Technology"
+      ],
+      "stemFields": [
+        "Engineering"
+      ],
+      "educationStages": [
+        "Undergraduate"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "USA"
+      ],
+      "locationDetails": [
+        {
+          "city": "Mobile, Alabama",
+          "country": "United States",
+          "region": "North America"
+        }
+      ],
+      "locationScope": "single-location",
+      "locationDisplayText": "Mobile, Alabama, USA",
+      "workFormat": "On-site",
+      "deadlineType": "Not stated",
+      "startDateText": "Summer 2027",
+      "durationText": "10–12 weeks",
+      "paidStatus": "Unknown",
+      "programmeDetails": [
+        "Customer-line operations",
+        "Shop-floor control",
+        "Industrial integration",
+        "Commercial-aircraft production"
+      ],
+      "eligibilityNotes": [
+        "Must be enrolled at least at undergraduate level"
+      ],
+      "languageRequirements": [],
+      "visaNotes": "US work authorisation required; sponsorship is not provided for the internship.",
+      "applicationUrl": "https://ag.wd3.myworkdayjobs.com/en-US/Airbus/job/Summer-Internship---Customer-Line-Operations---Shop-Floor-Control_JR10436232",
+      "sourceUrl": "https://ag.wd3.myworkdayjobs.com/en-US/Airbus/job/Summer-Internship---Customer-Line-Operations---Shop-Floor-Control_JR10436232",
+      "businessUnit": "Airbus U.S.",
+      "roleFamily": "Industrial Operations",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Engineering",
+        "Aerospace",
+        "Technology",
+        "Undergraduate",
+        "USA",
+        "Internship",
+        "Airbus",
+        "Industrial Operations"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-436b2648ea5a5095",
+      "slug": "airbus-summer-internship-engineering-2027-436b2648",
+      "companyId": "airbus",
+      "companyName": "Airbus",
+      "title": "Summer Internship - Engineering 2027",
+      "sourceOpportunityLabel": "Summer Internship",
+      "opportunityType": "Internship",
+      "summary": "Commercial-aircraft engineering internship covering structural design, analysis and metallic/composite components.",
+      "description": "A Summer 2027 engineering internship in Wichita supporting commercial-aircraft structural design and analysis, including static, fatigue and damage-tolerance work on metallic and composite structures.",
+      "industries": [
+        "Aerospace"
+      ],
+      "stemFields": [
+        "Engineering"
+      ],
+      "educationStages": [
+        "Undergraduate"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "USA"
+      ],
+      "locationDetails": [
+        {
+          "city": "Wichita, Kansas",
+          "country": "United States",
+          "region": "North America"
+        }
+      ],
+      "locationScope": "single-location",
+      "locationDisplayText": "Wichita, Kansas, USA",
+      "deadlineType": "Not stated",
+      "startDateText": "Summer 2027",
+      "paidStatus": "Unknown",
+      "programmeDetails": [
+        "Aircraft structural design",
+        "Static analysis",
+        "Fatigue and damage tolerance",
+        "Metallic and composite structures"
+      ],
+      "eligibilityNotes": [
+        "Undergraduate engineering eligibility applies"
+      ],
+      "languageRequirements": [],
+      "applicationUrl": "https://ag.wd3.myworkdayjobs.com/airbus/job/Wichita-KS/Summer-Internship---Engineering-2027_JR10432902",
+      "sourceUrl": "https://ag.wd3.myworkdayjobs.com/airbus/job/Wichita-KS/Summer-Internship---Engineering-2027_JR10432902",
+      "businessUnit": "Airbus Commercial Aircraft",
+      "roleFamily": "Structural Engineering",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Engineering",
+        "Aerospace",
+        "Undergraduate",
+        "USA",
+        "Internship",
+        "Airbus",
+        "Structural Engineering"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-01de3e3494c22f7a",
+      "slug": "astrazeneca-clinical-study-administrator-01de3e34",
+      "companyId": "astrazeneca",
+      "companyName": "AstraZeneca",
+      "title": "Clinical Study Administrator",
+      "sourceOpportunityLabel": "Clinical operations",
+      "opportunityType": "School-leaver / entry-level role",
+      "summary": "Early-career clinical-operations role supporting study start-up, document tracking and site activation.",
+      "description": "Supports clinical-study start-up administration from site selection through activation, including tracking study documentation, regulatory records and progress against study-team requirements.",
+      "industries": [
+        "Pharmaceuticals",
+        "Biotechnology"
+      ],
+      "stemFields": [
+        "Biology",
+        "Medicine"
+      ],
+      "educationStages": [
+        "Graduate / Early Career"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "USA"
+      ],
+      "locationDetails": [
+        {
+          "city": "Wilmington, Delaware",
+          "country": "United States",
+          "region": "North America"
+        }
+      ],
+      "locationScope": "single-location",
+      "locationDisplayText": "Wilmington, Delaware, USA",
+      "deadlineType": "Fixed",
+      "deadline": "2026-09-12",
+      "sourcePostedDate": "2026-08-25",
+      "paidStatus": "Paid",
+      "salaryText": "$93,249.60–$139,874.40 USD annual base pay range",
+      "programmeDetails": [
+        "Clinical-study start-up",
+        "Site activation",
+        "Regulatory document tracking",
+        "ICH/GCP processes"
+      ],
+      "eligibilityNotes": [
+        "High-school diploma or GED required",
+        "Bachelor's degree in life sciences, health, pharmacy, nursing or similar preferred",
+        "The employer asks for relevant clinical-research/administrative experience."
+      ],
+      "languageRequirements": [
+        "English proficiency required for the role."
+      ],
+      "applicationUrl": "https://astrazeneca.eightfold.ai/careers/job/563877691376637?domain=astrazeneca.com",
+      "sourceUrl": "https://careers.astrazeneca.com/job/wilmington/clinical-study-administrator/7684/99729736048",
+      "businessUnit": "Clinical Operations",
+      "roleFamily": "Clinical Study Administration",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Biology",
+        "Medicine",
+        "Pharmaceuticals",
+        "Biotechnology",
+        "Graduate / Early Career",
+        "USA",
+        "School-leaver / entry-level role",
+        "AstraZeneca",
+        "Clinical Study Administration"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-d2450bdedb82309e",
+      "slug": "siemens-energy-electrical-engineering-internship-d2450bde",
+      "companyId": "siemens-energy",
+      "companyName": "Siemens Energy",
+      "title": "Electrical Engineering Internship",
+      "sourceOpportunityLabel": "Student / Intern / Apprentice",
+      "opportunityType": "Internship",
+      "summary": "Part-time engineering internship supporting substation calculations, CAD drawings and technical analysis across UAE grid projects.",
+      "description": "An internship in Siemens Energy Grid Technologies' Substations unit, working with senior engineers on calculations, technical documentation, CAD drawings and infrastructure-delivery support in Dubai.",
+      "industries": [
+        "Energy",
+        "Technology"
+      ],
+      "stemFields": [
+        "Engineering"
+      ],
+      "educationStages": [
+        "Undergraduate",
+        "Graduate / Early Career"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "UAE"
+      ],
+      "locationDetails": [
+        {
+          "city": "Dubai",
+          "country": "United Arab Emirates",
+          "region": "Middle East"
+        }
+      ],
+      "locationScope": "single-location",
+      "locationDisplayText": "Dubai, UAE",
+      "deadlineType": "Not stated",
+      "paidStatus": "Unknown",
+      "programmeDetails": [
+        "Engineering calculations",
+        "CAD drawings",
+        "Technical schematics",
+        "Data collection",
+        "Substation project support"
+      ],
+      "eligibilityNotes": [
+        "Current student or fresh graduate profile accepted"
+      ],
+      "languageRequirements": [],
+      "applicationUrl": "https://jobs.siemens-energy.com/en_US/CareersMarketplace/FolderDetail/Electrical-Engineering-Internship/300251",
+      "sourceUrl": "https://jobs.siemens-energy.com/en_US/CareersMarketplace/FolderDetail/Electrical-Engineering-Internship/300251",
+      "businessUnit": "Grid Technologies / Substations",
+      "roleFamily": "Electrical Engineering",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Engineering",
+        "Energy",
+        "Technology",
+        "Undergraduate",
+        "Graduate / Early Career",
+        "UAE",
+        "Internship",
+        "Siemens Energy",
+        "Electrical Engineering"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-270330067320cb29",
+      "slug": "siemens-energy-pflichtpraktikant-w-m-d-im-ingenieurbereich-27033006",
+      "companyId": "siemens-energy",
+      "companyName": "Siemens Energy",
+      "title": "Pflichtpraktikant (w/m/d) im Ingenieurbereich",
+      "sourceOpportunityLabel": "Student / Intern / Apprentice",
+      "opportunityType": "Internship",
+      "summary": "Mandatory engineering internship spanning turbine/generator development, manufacturing and project work in Mülheim.",
+      "description": "A full-time fixed-term engineering internship in Siemens Energy Gas Services, with possible assignments across design, work preparation, R&D, manufacturing and project management for turbines and generators.",
+      "industries": [
+        "Energy",
+        "Technology",
+        "Advanced Materials"
+      ],
+      "stemFields": [
+        "Engineering",
+        "Materials Science"
+      ],
+      "educationStages": [
+        "Undergraduate",
+        "Master’s / Postgraduate"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "Europe"
+      ],
+      "locationDetails": [
+        {
+          "city": "Muelheim an der Ruhr",
+          "country": "Germany",
+          "region": "Europe"
+        }
+      ],
+      "locationScope": "single-location",
+      "locationDisplayText": "Muelheim an der Ruhr, Germany",
+      "workFormat": "Hybrid",
+      "deadlineType": "Not stated",
+      "durationText": "Fixed-term mandatory internship",
+      "paidStatus": "Unknown",
+      "programmeDetails": [
+        "Turbine and generator engineering",
+        "Research and development",
+        "Manufacturing",
+        "Project management",
+        "Work preparation"
+      ],
+      "eligibilityNotes": [
+        "Mandatory internship linked to an engineering degree",
+        "Exact placement area depends on business need, interests and study focus."
+      ],
+      "languageRequirements": [
+        "Fluent German and good English required."
+      ],
+      "applicationUrl": "https://jobs.siemens-energy.com/en_US/CareersMarketplace/FolderDetail/Pflichtpraktikant-w-m-d-im-Ingenieurbereich/288229",
+      "sourceUrl": "https://jobs.siemens-energy.com/en_US/CareersMarketplace/FolderDetail/Pflichtpraktikant-w-m-d-im-Ingenieurbereich/288229",
+      "businessUnit": "Gas Services / Central",
+      "roleFamily": "Engineering Internship",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Engineering",
+        "Materials Science",
+        "Energy",
+        "Technology",
+        "Advanced Materials",
+        "Undergraduate",
+        "Master’s / Postgraduate",
+        "Europe",
+        "Internship",
+        "Siemens Energy",
+        "Engineering Internship"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-2e31b6f5877a3d2e",
+      "slug": "siemens-energy-graduate-engineer-2e31b6f5",
+      "companyId": "siemens-energy",
+      "companyName": "Siemens Energy",
+      "title": "Graduate Engineer",
+      "sourceOpportunityLabel": "Entry-Level / Graduate",
+      "opportunityType": "Graduate role",
+      "summary": "Engineering graduate programme with placements across Siemens Energy Gas Services in Newcastle.",
+      "description": "A graduate programme based in Newcastle that rotates through departments in Siemens Energy Gas Services, building practical engineering and critical-thinking skills through structured placements and an individual training plan.",
+      "industries": [
+        "Energy",
+        "Technology"
+      ],
+      "stemFields": [
+        "Engineering"
+      ],
+      "educationStages": [
+        "Graduate / Early Career"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "UK"
+      ],
+      "locationDetails": [
+        {
+          "city": "Newcastle upon Tyne",
+          "country": "United Kingdom",
+          "region": "Europe"
+        }
+      ],
+      "locationScope": "single-location",
+      "locationDisplayText": "Newcastle upon Tyne, United Kingdom",
+      "deadlineType": "Not stated",
+      "paidStatus": "Paid",
+      "programmeDetails": [
+        "Departmental placements",
+        "Engineering development",
+        "Gas Services exposure",
+        "Individual training plan"
+      ],
+      "eligibilityNotes": [
+        "Graduate engineering role"
+      ],
+      "languageRequirements": [],
+      "applicationUrl": "https://jobs.siemens-energy.com/en_US/jobs/FolderDetailApplied?folderId=255830",
+      "sourceUrl": "https://jobs.siemens-energy.com/en_US/jobs/FolderDetailApplied?folderId=255830",
+      "businessUnit": "Gas Services / Service Europe & Africa",
+      "roleFamily": "Graduate Engineering",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Engineering",
+        "Energy",
+        "Technology",
+        "Graduate / Early Career",
+        "UK",
+        "Graduate role",
+        "Siemens Energy",
+        "Graduate Engineering"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-e65fdb376640cb14",
+      "slug": "siemens-energy-mechanical-engineering-graduate-e65fdb37",
+      "companyId": "siemens-energy",
+      "companyName": "Siemens Energy",
+      "title": "Mechanical Engineering Graduate",
+      "sourceOpportunityLabel": "Graduate Engineering",
+      "opportunityType": "Graduate role",
+      "summary": "Mechanical-engineering graduate role working on gas-turbine and sustainable-energy projects in Lincoln.",
+      "description": "A graduate mechanical-engineering position developing design solutions, analyses and manufacturing support for complex energy systems, with exposure to efficiency, performance and continuous-improvement projects.",
+      "industries": [
+        "Energy",
+        "Technology"
+      ],
+      "stemFields": [
+        "Engineering"
+      ],
+      "educationStages": [
+        "Graduate / Early Career"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "UK"
+      ],
+      "locationDetails": [
+        {
+          "city": "Lincoln",
+          "country": "United Kingdom",
+          "region": "Europe"
+        }
+      ],
+      "locationScope": "single-location",
+      "locationDisplayText": "Lincoln, United Kingdom",
+      "workFormat": "Hybrid",
+      "deadlineType": "Not stated",
+      "paidStatus": "Paid",
+      "salaryText": "£36,000 starting salary",
+      "programmeDetails": [
+        "Mechanical design",
+        "Engineering analysis and simulation",
+        "Manufacturing support",
+        "Sustainable-energy projects",
+        "Continuous improvement"
+      ],
+      "eligibilityNotes": [
+        "Currently studying toward or already graduated with a Mechanical Engineering degree at 2:2 or above."
+      ],
+      "languageRequirements": [],
+      "applicationUrl": "https://jobs.siemens-energy.com/en_US/jobs/FolderDetailApplied?folderId=273162",
+      "sourceUrl": "https://jobs.siemens-energy.com/en_US/jobs/FolderDetailApplied?folderId=273162",
+      "businessUnit": "Gas Services / Distributed",
+      "roleFamily": "Mechanical Engineering",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Engineering",
+        "Energy",
+        "Technology",
+        "Graduate / Early Career",
+        "UK",
+        "Graduate role",
+        "Siemens Energy",
+        "Mechanical Engineering"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-7af3c6dc7f8f2690",
+      "slug": "siemens-energy-siemens-energy-graduate-program-hot-gas-path-repair-enginee-7af3c6dc",
+      "companyId": "siemens-energy",
+      "companyName": "Siemens Energy",
+      "title": "Siemens Energy Graduate Program - Hot Gas Path Repair Engineer",
+      "sourceOpportunityLabel": "Entry-Level / Graduate",
+      "opportunityType": "Graduate role",
+      "summary": "Two-year graduate programme developing repair-engineering expertise for gas-turbine hot-gas-path components in Dammam.",
+      "description": "A Siemens Energy Graduate Program role in Dammam focused on repair engineering for turbine blades and vanes, including repair-process development, welding/brazing/coating methods, machining, quality and root-cause work.",
+      "industries": [
+        "Energy",
+        "Advanced Materials",
+        "Technology"
+      ],
+      "stemFields": [
+        "Engineering",
+        "Materials Science"
+      ],
+      "educationStages": [
+        "Master’s / Postgraduate",
+        "Graduate / Early Career"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "Middle East"
+      ],
+      "locationDetails": [
+        {
+          "city": "Dammam",
+          "country": "Saudi Arabia",
+          "region": "Middle East"
+        }
+      ],
+      "locationScope": "single-location",
+      "locationDisplayText": "Dammam, Saudi Arabia",
+      "deadlineType": "Not stated",
+      "durationText": "Two years; three assignments including an eight-month international placement",
+      "paidStatus": "Paid",
+      "programmeDetails": [
+        "Gas-turbine repair engineering",
+        "Welding and brazing",
+        "Coatings",
+        "Machining",
+        "Root-cause analysis",
+        "International assignment"
+      ],
+      "eligibilityNotes": [
+        "Master's degree or higher in Mechanical Engineering, Materials Science or related field",
+        "Up to three years of industry experience",
+        "At least three months of international exposure expected."
+      ],
+      "languageRequirements": [],
+      "applicationUrl": "https://jobs.siemens-energy.com/en_US/jobs/FolderDetailApplied?folderId=295603",
+      "sourceUrl": "https://jobs.siemens-energy.com/en_US/jobs/FolderDetailApplied?folderId=295603",
+      "businessUnit": "Gas Services / Central",
+      "roleFamily": "Repair Engineering / Materials",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Engineering",
+        "Materials Science",
+        "Energy",
+        "Advanced Materials",
+        "Technology",
+        "Master’s / Postgraduate",
+        "Graduate / Early Career",
+        "Middle East",
+        "Graduate role",
+        "Siemens Energy",
+        "Repair Engineering / Materials"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-f80041bbe17a700d",
+      "slug": "asml-physics-optics-photonics-internship-investigation-of-optical-systems-f80041bb",
+      "companyId": "asml",
+      "companyName": "ASML",
+      "title": "Physics | Optics | Photonics internship: investigation of optical systems",
+      "sourceOpportunityLabel": "Interns and Trainees",
+      "opportunityType": "Internship",
+      "summary": "Master's internship researching advanced optical systems, light sources, metrology and photonics for semiconductor lithography.",
+      "description": "A research internship in ASML Research exploring advanced optical systems through modelling, experiments, metrology concepts, light sources, detectors and photonic-device design.",
+      "industries": [
+        "Semiconductors",
+        "Technology"
+      ],
+      "stemFields": [
+        "Physics"
+      ],
+      "educationStages": [
+        "Master’s / Postgraduate"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "Europe"
+      ],
+      "locationDetails": [
+        {
+          "city": "Veldhoven",
+          "country": "Netherlands",
+          "region": "Europe"
+        }
+      ],
+      "locationScope": "single-location",
+      "locationDisplayText": "Veldhoven, Netherlands",
+      "workFormat": "Hybrid",
+      "deadlineType": "Not stated",
+      "startDateText": "Discussed during interview",
+      "durationText": "5–12 months; 4–5 days per week",
+      "paidStatus": "Paid",
+      "salaryText": "Internship compensation provided; amount confirmed at offer stage",
+      "programmeDetails": [
+        "Optical modelling",
+        "Optical metrology",
+        "Light sources and detectors",
+        "Experiments",
+        "Integrated photonics",
+        "Measurement automation"
+      ],
+      "eligibilityNotes": [
+        "Current Master's student in Physics, Optics, Photonics or related field",
+        "Must remain enrolled throughout",
+        "Internship performed in the Netherlands",
+        "Non-EU students in the Netherlands may require university Nuffic documentation."
+      ],
+      "languageRequirements": [
+        "Advanced spoken and written English."
+      ],
+      "visaNotes": "Role requires legal authorisation to access US export-controlled technology before starting.",
+      "applicationUrl": "https://www.asml.com/en/careers/find-your-job/physics--optics-internship-investigation-of-optical-systems-j00277833",
+      "sourceUrl": "https://www.asml.com/en/careers/find-your-job/physics--optics-internship-investigation-of-optical-systems-j00277833",
+      "businessUnit": "ASML Research",
+      "roleFamily": "Optics / Photonics Research",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Physics",
+        "Semiconductors",
+        "Technology",
+        "Master’s / Postgraduate",
+        "Europe",
+        "Internship",
+        "ASML",
+        "Optics / Photonics Research"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-abc8e6a09f314a4d",
+      "slug": "asml-environmental-sciences-sustainability-internship-supply-chain-sustain-abc8e6a0",
+      "companyId": "asml",
+      "companyName": "ASML",
+      "title": "Environmental Sciences | Sustainability internship: Supply chain sustainability",
+      "sourceOpportunityLabel": "Interns and Trainees",
+      "opportunityType": "Internship",
+      "summary": "Master's sustainability internship supporting supplier ESG, climate, materials and circularity initiatives in ASML's supply chain.",
+      "description": "An internship in ASML Strategic Sourcing & Procurement's ESG team, combining research, analysis and stakeholder work across supply-chain climate impact, sustainable materials, circularity and responsible sourcing.",
+      "industries": [
+        "Semiconductors",
+        "Climate & Sustainability",
+        "Technology"
+      ],
+      "stemFields": [
+        "Environmental / Earth Science",
+        "Engineering"
+      ],
+      "educationStages": [
+        "Master’s / Postgraduate"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "Europe"
+      ],
+      "locationDetails": [
+        {
+          "city": "Veldhoven",
+          "country": "Netherlands",
+          "region": "Europe"
+        }
+      ],
+      "locationScope": "single-location",
+      "locationDisplayText": "Veldhoven, Netherlands",
+      "workFormat": "Hybrid",
+      "deadlineType": "Not stated",
+      "startDateText": "February 2027 or earlier",
+      "durationText": "Minimum six months; minimum four days per week",
+      "paidStatus": "Unknown",
+      "programmeDetails": [
+        "Supply-chain ESG",
+        "Climate impact",
+        "Sustainable materials",
+        "Circularity",
+        "Responsible sourcing",
+        "Stakeholder analysis"
+      ],
+      "eligibilityNotes": [
+        "Master's student in Environmental Science, Sustainability, Industrial Ecology, Environmental Engineering, Supply Chain, Circular Economy or related area",
+        "Internship requires regular on-site presence."
+      ],
+      "languageRequirements": [],
+      "visaNotes": "Standard ASML internship relocation/Nuffic conditions may apply depending on citizenship and study location.",
+      "applicationUrl": "https://www.asml.com/en/careers/find-your-job/environmental-sciences--sustainability-internship-supply-chain-sustainability-j00350483",
+      "sourceUrl": "https://www.asml.com/en/careers/find-your-job/environmental-sciences--sustainability-internship-supply-chain-sustainability-j00350483",
+      "businessUnit": "Strategic Sourcing & Procurement / ESG",
+      "roleFamily": "Sustainability / Supply Chain",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Environmental / Earth Science",
+        "Engineering",
+        "Semiconductors",
+        "Climate & Sustainability",
+        "Technology",
+        "Master’s / Postgraduate",
+        "Europe",
+        "Internship",
+        "ASML",
+        "Sustainability / Supply Chain"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-80685c76313e43de",
+      "slug": "asml-physics-data-science-internship-predictive-imaging-diagnostics-80685c76",
+      "companyId": "asml",
+      "companyName": "ASML",
+      "title": "Physics | Data Science internship: predictive imaging diagnostics",
+      "sourceOpportunityLabel": "Interns and Trainees",
+      "opportunityType": "Internship",
+      "summary": "Master's internship applying data analysis, statistics and imaging physics to diagnose lithography-system performance.",
+      "description": "A master's-level internship building automated dashboards and statistical methods to identify lithography scanner deviations and connect system performance data with expected on-product imaging impact.",
+      "industries": [
+        "Semiconductors",
+        "Technology"
+      ],
+      "stemFields": [
+        "Physics",
+        "Engineering",
+        "Computer Science",
+        "Mathematics"
+      ],
+      "educationStages": [
+        "Master’s / Postgraduate"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "Europe"
+      ],
+      "locationDetails": [
+        {
+          "city": "Veldhoven",
+          "country": "Netherlands",
+          "region": "Europe"
+        }
+      ],
+      "locationScope": "single-location",
+      "locationDisplayText": "Veldhoven, Netherlands",
+      "workFormat": "Hybrid",
+      "deadlineType": "Not stated",
+      "startDateText": "Preferred October 2026; flexible",
+      "durationText": "Minimum five months; minimum 24 hours / 3 days per week",
+      "paidStatus": "Unknown",
+      "programmeDetails": [
+        "Automated performance dashboards",
+        "Statistical outlier detection",
+        "Imaging physics",
+        "Scanner diagnostics",
+        "Data visualisation"
+      ],
+      "eligibilityNotes": [
+        "Master's student in Physics, Data Science, Electrical/Mechanical/Aerospace Engineering or related technical field",
+        "Data-analysis and programming/scripting experience expected."
+      ],
+      "languageRequirements": [
+        "English C1."
+      ],
+      "visaNotes": "Role requires legal authorisation to access US export-controlled technology before starting.",
+      "applicationUrl": "https://www.asml.com/en/careers/find-your-job/physics--engineering-internship-imaging-data-analysis-j00340848",
+      "sourceUrl": "https://www.asml.com/en/careers/find-your-job/physics--engineering-internship-imaging-data-analysis-j00340848",
+      "businessUnit": "Customer Support Applications Business Support",
+      "roleFamily": "Imaging Data Analysis",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Physics",
+        "Engineering",
+        "Computer Science",
+        "Mathematics",
+        "Semiconductors",
+        "Technology",
+        "Master’s / Postgraduate",
+        "Europe",
+        "Internship",
+        "ASML",
+        "Imaging Data Analysis"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-8fe05237a30cc94d",
+      "slug": "asml-applied-physics-mechanical-engineering-internship-acoustic-source-mod-8fe05237",
+      "companyId": "asml",
+      "companyName": "ASML",
+      "title": "Applied Physics | Mechanical Engineering internship: acoustic source modeling",
+      "sourceOpportunityLabel": "Interns and Trainees",
+      "opportunityType": "Internship",
+      "summary": "Master's thesis internship modelling stochastic acoustic disturbances in precision semiconductor-lithography systems.",
+      "description": "A computational and experimental internship extending acoustic modelling methods used to understand disturbance sources in highly precise lithography equipment.",
+      "industries": [
+        "Semiconductors",
+        "Technology"
+      ],
+      "stemFields": [
+        "Engineering",
+        "Physics",
+        "Mathematics"
+      ],
+      "educationStages": [
+        "Master’s / Postgraduate"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "Europe"
+      ],
+      "locationDetails": [
+        {
+          "city": "Eindhoven",
+          "country": "Netherlands",
+          "region": "Europe"
+        }
+      ],
+      "locationScope": "single-location",
+      "locationDisplayText": "Eindhoven, Netherlands",
+      "workFormat": "On-site",
+      "deadlineType": "Not stated",
+      "startDateText": "October 2026 onwards; flexible",
+      "durationText": "Minimum nine months; five days per week",
+      "paidStatus": "Unknown",
+      "programmeDetails": [
+        "Computational acoustics",
+        "Stochastic source modelling",
+        "Numerical methods",
+        "Signal processing",
+        "Model validation"
+      ],
+      "eligibilityNotes": [
+        "Master's-level thesis internship in Mechanical Engineering, Applied Physics, Mechatronics or related field",
+        "Must remain enrolled where required by ASML internship rules."
+      ],
+      "languageRequirements": [],
+      "visaNotes": "Export-control eligibility requirements may apply.",
+      "applicationUrl": "https://www.asml.com/en/careers/find-your-job/applied-physics--mechanical-engineering-internship-acoustic-source-modeling-j00341326",
+      "sourceUrl": "https://www.asml.com/en/careers/find-your-job/applied-physics--mechanical-engineering-internship-acoustic-source-modeling-j00341326",
+      "businessUnit": "Mechanical Development and System Dynamics",
+      "roleFamily": "Acoustic Modelling",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Engineering",
+        "Physics",
+        "Mathematics",
+        "Semiconductors",
+        "Technology",
+        "Master’s / Postgraduate",
+        "Europe",
+        "Internship",
+        "ASML",
+        "Acoustic Modelling"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-d0edc9a26146abe8",
+      "slug": "basf-internship-predictive-maintenance-m-f-d-d0edc9a2",
+      "companyId": "basf",
+      "companyName": "BASF",
+      "title": "Internship Predictive Maintenance (m/f/d)",
+      "sourceOpportunityLabel": "Internship",
+      "opportunityType": "Internship",
+      "summary": "Engineering internship applying predictive-maintenance, data and digital tools to improve industrial-plant reliability.",
+      "description": "A mandatory internship in BASF Asset Monitoring Solutions & Services integrating process/mechanical engineering with data science and IT to monitor industrial equipment and reduce unplanned downtime.",
+      "industries": [
+        "Chemicals",
+        "Advanced Materials",
+        "Technology"
+      ],
+      "stemFields": [
+        "Engineering",
+        "Physics",
+        "Mathematics",
+        "Computer Science"
+      ],
+      "educationStages": [
+        "Undergraduate",
+        "Master’s / Postgraduate"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "Europe"
+      ],
+      "locationDetails": [
+        {
+          "city": "Ludwigshafen am Rhein",
+          "country": "Germany",
+          "region": "Europe"
+        }
+      ],
+      "locationScope": "single-location",
+      "locationDisplayText": "Ludwigshafen am Rhein, Germany",
+      "workFormat": "On-site",
+      "deadlineType": "Not stated",
+      "startDateText": "January 2027",
+      "durationText": "Mandatory internship of 3–6 months; voluntary extension possible",
+      "paidStatus": "Paid",
+      "salaryText": "Internship remuneration provided",
+      "programmeDetails": [
+        "Predictive maintenance",
+        "Condition monitoring",
+        "Process equipment",
+        "Data-based diagnostics",
+        "Industrial IT systems"
+      ],
+      "eligibilityNotes": [
+        "Enrolled Bachelor's or Master's student in a technical field such as engineering or physics",
+        "Mandatory-internship requirement applies."
+      ],
+      "languageRequirements": [
+        "Excellent English and good German."
+      ],
+      "applicationUrl": "https://basf.jobs/dark_blue_EMEA/job/Ludwigshafen-am-Rhein-Internship-Predictive-Maintenance-%28mfd%29/106019-en_US/",
+      "sourceUrl": "https://basf.jobs/dark_blue_EMEA/job/Ludwigshafen-am-Rhein-Internship-Predictive-Maintenance-%28mfd%29/106019-en_US/",
+      "businessUnit": "Global Engineering Services / Asset Monitoring",
+      "roleFamily": "Predictive Maintenance",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Engineering",
+        "Physics",
+        "Mathematics",
+        "Computer Science",
+        "Chemicals",
+        "Advanced Materials",
+        "Technology",
+        "Undergraduate",
+        "Master’s / Postgraduate",
+        "Europe",
+        "Internship",
+        "BASF",
+        "Predictive Maintenance"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-24b922116d812ee0",
+      "slug": "basf-praktikum-im-bereich-anlagenbau-m-w-d-24b92211",
+      "companyId": "basf",
+      "companyName": "BASF",
+      "title": "Praktikum im Bereich Anlagenbau (m/w/d)",
+      "sourceOpportunityLabel": "Internship",
+      "opportunityType": "Internship",
+      "summary": "Six-month plant-engineering internship supporting technical project work at BASF's Ludwigshafen site.",
+      "description": "A BASF plant-engineering internship providing practical exposure to engineering design and project activities within the company's large chemical-production and engineering environment.",
+      "industries": [
+        "Chemicals",
+        "Advanced Materials"
+      ],
+      "stemFields": [
+        "Engineering"
+      ],
+      "educationStages": [
+        "Undergraduate",
+        "Master’s / Postgraduate"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "Europe"
+      ],
+      "locationDetails": [
+        {
+          "city": "Ludwigshafen am Rhein",
+          "country": "Germany",
+          "region": "Europe"
+        }
+      ],
+      "locationScope": "single-location",
+      "locationDisplayText": "Ludwigshafen am Rhein, Germany",
+      "workFormat": "Hybrid",
+      "deadlineType": "Not stated",
+      "startDateText": "March 2027",
+      "durationText": "Six months",
+      "paidStatus": "Paid",
+      "salaryText": "Internship remuneration provided",
+      "programmeDetails": [
+        "Plant engineering",
+        "Engineering project work",
+        "Industrial production environment"
+      ],
+      "eligibilityNotes": [
+        "Mandatory internship as part of a technical degree programme"
+      ],
+      "languageRequirements": [
+        "German and English required."
+      ],
+      "applicationUrl": "https://basf.jobs/dark_blue_EMEA/job/Ludwigshafen-am-Rhein-Praktikum-im-Bereich-Anlagenbau-%28mwd%29/87118-de_DE/",
+      "sourceUrl": "https://basf.jobs/dark_blue_EMEA/job/Ludwigshafen-am-Rhein-Praktikum-im-Bereich-Anlagenbau-%28mwd%29/87118-de_DE/",
+      "businessUnit": "Global Engineering Services",
+      "roleFamily": "Plant Engineering",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Engineering",
+        "Chemicals",
+        "Advanced Materials",
+        "Undergraduate",
+        "Master’s / Postgraduate",
+        "Europe",
+        "Internship",
+        "BASF",
+        "Plant Engineering"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-49c258e1c71db765",
+      "slug": "basf-praktikum-informatik-softwaretechnik-in-der-automatisierungstechnik-m-49c258e1",
+      "companyId": "basf",
+      "companyName": "BASF",
+      "title": "Praktikum Informatik / Softwaretechnik in der Automatisierungstechnik (m/w/d)",
+      "sourceOpportunityLabel": "Internship",
+      "opportunityType": "Internship",
+      "summary": "Software and automation internship supporting manufacturing-execution and industrial automation systems at BASF.",
+      "description": "An internship in BASF automation engineering contributing to software solutions for Manufacturing Execution Systems and production automation, with potential work in C/C++ and industrial software development.",
+      "industries": [
+        "Chemicals",
+        "Technology"
+      ],
+      "stemFields": [
+        "Computer Science",
+        "Engineering"
+      ],
+      "educationStages": [
+        "Undergraduate",
+        "Master’s / Postgraduate"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "Europe"
+      ],
+      "locationDetails": [
+        {
+          "city": "Ludwigshafen am Rhein",
+          "country": "Germany",
+          "region": "Europe"
+        }
+      ],
+      "locationScope": "single-location",
+      "locationDisplayText": "Ludwigshafen am Rhein, Germany",
+      "workFormat": "On-site",
+      "deadlineType": "Not stated",
+      "paidStatus": "Paid",
+      "salaryText": "Internship remuneration provided",
+      "programmeDetails": [
+        "Manufacturing Execution Systems",
+        "Industrial automation",
+        "Software development",
+        "C/C++",
+        "Production digitalisation"
+      ],
+      "eligibilityNotes": [
+        "Student in Computer Science, Software Engineering or a related technical programme",
+        "Optional thesis may be possible."
+      ],
+      "languageRequirements": [
+        "German and English required."
+      ],
+      "applicationUrl": "https://basf.jobs/dark_blue_EMEA/job/Praktikum-Informatik-Softwaretechnik-in-der-Automatisierungstechnik-%28mwd%29/87688-de_DE/",
+      "sourceUrl": "https://basf.jobs/dark_blue_EMEA/job/Praktikum-Informatik-Softwaretechnik-in-der-Automatisierungstechnik-%28mwd%29/87688-de_DE/",
+      "businessUnit": "Global Engineering Services / Automation",
+      "roleFamily": "Industrial Software / Automation",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Computer Science",
+        "Engineering",
+        "Chemicals",
+        "Technology",
+        "Undergraduate",
+        "Master’s / Postgraduate",
+        "Europe",
+        "Internship",
+        "BASF",
+        "Industrial Software / Automation"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-7ea72fdd3ddc0297",
+      "slug": "medtronic-engineering-intern-summer-2027-7ea72fdd",
+      "companyId": "medtronic",
+      "companyName": "Medtronic",
+      "title": "Engineering Intern – Summer 2027",
+      "sourceOpportunityLabel": "Summer Internship",
+      "opportunityType": "Internship",
+      "summary": "Paid Summer 2027 engineering internship across medical-device R&D, manufacturing, quality and product-development teams.",
+      "description": "A multi-location Medtronic engineering internship where students may contribute to medical-device design, testing, systems integration, manufacturing, quality, reliability and data-driven engineering work.",
+      "industries": [
+        "Healthcare / MedTech",
+        "Technology"
+      ],
+      "stemFields": [
+        "Engineering",
+        "Materials Science",
+        "Computer Science"
+      ],
+      "educationStages": [
+        "Undergraduate",
+        "Master’s / Postgraduate"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "USA"
+      ],
+      "locationDetails": [
+        {
+          "city": "Fridley, Minnesota",
+          "country": "United States",
+          "region": "North America"
+        },
+        {
+          "city": "Tempe, Arizona",
+          "country": "United States",
+          "region": "North America"
+        },
+        {
+          "city": "Eatontown, New Jersey",
+          "country": "United States",
+          "region": "North America"
+        },
+        {
+          "city": "Santa Rosa, California",
+          "country": "United States",
+          "region": "North America"
+        },
+        {
+          "city": "Lafayette, Colorado",
+          "country": "United States",
+          "region": "North America"
+        }
+      ],
+      "locationScope": "multi-location",
+      "locationDisplayText": "21 US locations",
+      "workFormat": "On-site",
+      "deadlineType": "Fixed",
+      "deadline": "2026-10-16",
+      "startDateText": "1 June 2027 (semester) or 14 June 2027 (quarter)",
+      "durationText": "10–11 weeks",
+      "paidStatus": "Paid",
+      "salaryText": "$26.50–$45.25 per hour (US internship range)",
+      "programmeDetails": [
+        "R&D engineering",
+        "Product development",
+        "Manufacturing",
+        "Quality and reliability",
+        "Testing",
+        "Data analysis"
+      ],
+      "eligibilityNotes": [
+        "Bachelor's or Master's student in Biomedical, Mechanical, Electrical, Industrial, Materials, Computer Engineering or related field",
+        "Anticipated graduation Winter 2027 through Spring 2029",
+        "40 hours/week required."
+      ],
+      "languageRequirements": [],
+      "visaNotes": "Must already be authorised to work in the US; Medtronic does not sponsor internship work authorisation and temporary visa holders including F-1 CPT/OPT are not eligible.",
+      "applicationUrl": "https://medtronic.wd1.myworkdayjobs.com/MedtronicCareers/job/Engineering-Intern---Summer-2027_R73623-1",
+      "sourceUrl": "https://medtronic.wd1.myworkdayjobs.com/MedtronicCareers/job/Engineering-Intern---Summer-2027_R73623-1",
+      "roleFamily": "Engineering Internship",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Engineering",
+        "Materials Science",
+        "Computer Science",
+        "Healthcare / MedTech",
+        "Technology",
+        "Undergraduate",
+        "Master’s / Postgraduate",
+        "USA",
+        "Internship",
+        "Medtronic",
+        "Engineering Internship"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-e255b345f5a7498d",
+      "slug": "medtronic-software-engineering-intern-summer-2027-e255b345",
+      "companyId": "medtronic",
+      "companyName": "Medtronic",
+      "title": "Software Engineering Intern – Summer 2027",
+      "sourceOpportunityLabel": "Summer Internship",
+      "opportunityType": "Internship",
+      "summary": "Paid software-engineering internship across medical-device software, AI/data science, cloud, DevOps, systems and firmware teams.",
+      "description": "A multi-location Medtronic software internship supporting healthcare-technology teams in software development, cloud engineering, AI/data science, DevOps, systems, testing and firmware.",
+      "industries": [
+        "Healthcare / MedTech",
+        "Technology"
+      ],
+      "stemFields": [
+        "Computer Science",
+        "Engineering"
+      ],
+      "educationStages": [
+        "Undergraduate",
+        "Master’s / Postgraduate"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "USA"
+      ],
+      "locationDetails": [
+        {
+          "city": "Fridley, Minnesota",
+          "country": "United States",
+          "region": "North America"
+        },
+        {
+          "city": "Tempe, Arizona",
+          "country": "United States",
+          "region": "North America"
+        },
+        {
+          "city": "Eatontown, New Jersey",
+          "country": "United States",
+          "region": "North America"
+        },
+        {
+          "city": "Santa Rosa, California",
+          "country": "United States",
+          "region": "North America"
+        },
+        {
+          "city": "Lafayette, Colorado",
+          "country": "United States",
+          "region": "North America"
+        }
+      ],
+      "locationScope": "multi-location",
+      "locationDisplayText": "21 US locations",
+      "workFormat": "On-site",
+      "deadlineType": "Fixed",
+      "deadline": "2026-10-16",
+      "startDateText": "1 June 2027 (semester) or 14 June 2027 (quarter)",
+      "durationText": "10–11 weeks",
+      "paidStatus": "Paid",
+      "programmeDetails": [
+        "Software engineering",
+        "AI/data science",
+        "Cloud",
+        "DevOps",
+        "Systems",
+        "Testing",
+        "Firmware"
+      ],
+      "eligibilityNotes": [
+        "Bachelor's or Master's student in Computer Engineering, Software Engineering, Computer Science or related engineering field",
+        "Anticipated graduation Winter 2027 through Spring 2029",
+        "40 hours/week required."
+      ],
+      "languageRequirements": [],
+      "visaNotes": "Must already be authorised to work in the US; no internship sponsorship; temporary visa classifications including F-1 CPT/OPT are not eligible.",
+      "applicationUrl": "https://medtronic.wd1.myworkdayjobs.com/en-US/MedtronicCareers/job/Software-Engineering-Intern---Summer-2027_R73630-1",
+      "sourceUrl": "https://medtronic.wd1.myworkdayjobs.com/en-US/MedtronicCareers/job/Software-Engineering-Intern---Summer-2027_R73630-1",
+      "roleFamily": "Software Engineering",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Computer Science",
+        "Engineering",
+        "Healthcare / MedTech",
+        "Technology",
+        "Undergraduate",
+        "Master’s / Postgraduate",
+        "USA",
+        "Internship",
+        "Medtronic",
+        "Software Engineering"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-aa6034d454a8e31c",
+      "slug": "medtronic-it-intern-summer-2027-aa6034d4",
+      "companyId": "medtronic",
+      "companyName": "Medtronic",
+      "title": "IT Intern - Summer 2027",
+      "sourceOpportunityLabel": "Summer Internship",
+      "opportunityType": "Internship",
+      "summary": "Paid Summer 2027 IT internship in Minneapolis for students in information systems, analytics and related technology degrees.",
+      "description": "A full-time Medtronic summer internship offering practical information-technology experience within a global healthcare-technology organisation.",
+      "industries": [
+        "Healthcare / MedTech",
+        "Technology"
+      ],
+      "stemFields": [
+        "Computer Science",
+        "Mathematics"
+      ],
+      "educationStages": [
+        "Undergraduate"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "USA"
+      ],
+      "locationDetails": [
+        {
+          "city": "Minneapolis, Minnesota",
+          "country": "United States",
+          "region": "North America"
+        }
+      ],
+      "locationScope": "single-location",
+      "locationDisplayText": "Minneapolis, Minnesota, USA",
+      "workFormat": "On-site",
+      "deadlineType": "Fixed",
+      "deadline": "2026-10-16",
+      "startDateText": "Summer 2027",
+      "durationText": "10–11 weeks; 40 hours/week",
+      "paidStatus": "Paid",
+      "programmeDetails": [
+        "Information technology",
+        "Business systems",
+        "Analytics",
+        "Digital operations"
+      ],
+      "eligibilityNotes": [
+        "Bachelor's student in MIS, CIS, Business Information Systems, Business Analytics or related field",
+        "Anticipated graduation Winter 2027 or Spring 2028."
+      ],
+      "languageRequirements": [],
+      "visaNotes": "Must already be authorised to work in the US; no internship sponsorship.",
+      "applicationUrl": "https://medtronic.wd1.myworkdayjobs.com/en-US/MedtronicCareers/job/IT-Intern---Summer-2027_R73625-1",
+      "sourceUrl": "https://medtronic.wd1.myworkdayjobs.com/en-US/MedtronicCareers/job/IT-Intern---Summer-2027_R73625-1",
+      "roleFamily": "Information Technology",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Computer Science",
+        "Mathematics",
+        "Healthcare / MedTech",
+        "Technology",
+        "Undergraduate",
+        "USA",
+        "Internship",
+        "Medtronic",
+        "Information Technology"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-c2626b45ddc17bc7",
+      "slug": "accenture-data-and-ai-intern-accenture-internship-program-athens-c2626b45",
+      "companyId": "accenture",
+      "companyName": "Accenture",
+      "title": "Data & AI Intern - Accenture Internship Program - Athens",
+      "sourceOpportunityLabel": "Early Career / Internship",
+      "opportunityType": "Internship",
+      "summary": "Data and AI consulting internship spanning generative AI, analytics and data-engineering work in Athens.",
+      "description": "An Accenture Strategy & Consulting Data & AI internship supporting teams using generative AI, data analysis and data engineering to build data-powered solutions for clients.",
+      "industries": [
+        "Consulting",
+        "Technology"
+      ],
+      "stemFields": [
+        "Computer Science",
+        "Engineering",
+        "Mathematics"
+      ],
+      "educationStages": [
+        "Undergraduate",
+        "Master’s / Postgraduate"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "Europe"
+      ],
+      "locationDetails": [
+        {
+          "city": "Athens",
+          "country": "Greece",
+          "region": "Europe"
+        }
+      ],
+      "locationScope": "single-location",
+      "locationDisplayText": "Athens, Greece",
+      "deadlineType": "Not stated",
+      "paidStatus": "Paid",
+      "programmeDetails": [
+        "Generative AI",
+        "Data analysis",
+        "Data engineering",
+        "Machine learning",
+        "Client problem solving"
+      ],
+      "eligibilityNotes": [
+        "BSc and/or MSc studies in Computer Science, Engineering, Technology, Statistics or related quantitative field."
+      ],
+      "languageRequirements": [],
+      "applicationUrl": "https://accenture.wd103.myworkdayjobs.com/AccentureCareers/job/Athens-Arcadias/Global-S-C-Networks-Internship-Program---Athens_R00284676/apply",
+      "sourceUrl": "https://www.accenture.com/gr-en/careers/jobdetails?id=R00284676_en",
+      "businessUnit": "Strategy & Consulting / Data & AI",
+      "roleFamily": "Data & AI Consulting",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Computer Science",
+        "Engineering",
+        "Mathematics",
+        "Consulting",
+        "Technology",
+        "Undergraduate",
+        "Master’s / Postgraduate",
+        "Europe",
+        "Internship",
+        "Accenture",
+        "Data & AI Consulting"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-87edc925a124e121",
+      "slug": "arm-intern-program-engineering-pathways-87edc925",
+      "companyId": "arm",
+      "companyName": "Arm",
+      "title": "Intern Program - Engineering Pathways",
+      "sourceOpportunityLabel": "Intern Program",
+      "opportunityType": "Internship",
+      "summary": "Multi-location US engineering internship spanning chip design, hardware, software, validation and semiconductor technology.",
+      "description": "Arm's engineering internship programme places students across hardware, chip design, software, tools, testing and semiconductor projects depending on skills, interests and team needs.",
+      "industries": [
+        "Semiconductors",
+        "Technology"
+      ],
+      "stemFields": [
+        "Engineering",
+        "Computer Science",
+        "Mathematics"
+      ],
+      "educationStages": [
+        "Undergraduate",
+        "Master’s / Postgraduate"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "USA"
+      ],
+      "locationDetails": [
+        {
+          "city": "Austin, Texas",
+          "country": "United States",
+          "region": "North America"
+        },
+        {
+          "city": "San Diego, California",
+          "country": "United States",
+          "region": "North America"
+        },
+        {
+          "city": "San Jose, California",
+          "country": "United States",
+          "region": "North America"
+        },
+        {
+          "city": "Chandler, Arizona",
+          "country": "United States",
+          "region": "North America"
+        },
+        {
+          "city": "Raleigh, North Carolina",
+          "country": "United States",
+          "region": "North America"
+        },
+        {
+          "city": "Boston, Massachusetts",
+          "country": "United States",
+          "region": "North America"
+        }
+      ],
+      "locationScope": "multi-location",
+      "locationDisplayText": "6 US locations",
+      "workFormat": "Varies",
+      "deadlineType": "Not stated",
+      "sourcePostedDate": "2026-09-01",
+      "paidStatus": "Paid",
+      "salaryText": "Hourly rate varies by location and education level",
+      "programmeDetails": [
+        "Hardware and chip design",
+        "Testing and validation",
+        "Software and tools",
+        "Semiconductor technology",
+        "Cross-functional engineering"
+      ],
+      "eligibilityNotes": [
+        "Must be currently enrolled and returning to studies after the internship",
+        "Programme accepts a range of engineering and computing backgrounds."
+      ],
+      "languageRequirements": [],
+      "visaNotes": "Applicants must have the right to work in the relevant location; no visa sponsorship for the internship.",
+      "applicationUrl": "https://earlycareers-arm.icims.com/jobs/19305/intern-program---engineering-pathways/job/login",
+      "sourceUrl": "https://careers.arm.com/job/austin/intern-program-engineering-pathways/33099/100011168720",
+      "businessUnit": "Engineering",
+      "roleFamily": "Engineering Pathways",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Engineering",
+        "Computer Science",
+        "Mathematics",
+        "Semiconductors",
+        "Technology",
+        "Undergraduate",
+        "Master’s / Postgraduate",
+        "USA",
+        "Internship",
+        "Arm",
+        "Engineering Pathways"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-65989966d40df2ba",
+      "slug": "arm-graduate-program-engineering-pathways-65989966",
+      "companyId": "arm",
+      "companyName": "Arm",
+      "title": "Graduate Program - Engineering Pathways",
+      "sourceOpportunityLabel": "Graduate Program",
+      "opportunityType": "Graduate role",
+      "summary": "Arm graduate programme spanning hardware, AI, software and technical product development across multiple North American offices.",
+      "description": "A broad Arm engineering graduate programme offering entry routes into chip hardware, software, AI and technical product development, with real product work and structured early-career development.",
+      "industries": [
+        "Semiconductors",
+        "Technology"
+      ],
+      "stemFields": [
+        "Engineering",
+        "Computer Science",
+        "Mathematics"
+      ],
+      "educationStages": [
+        "Master’s / Postgraduate",
+        "Graduate / Early Career"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "USA"
+      ],
+      "locationDetails": [
+        {
+          "city": "Austin, Texas",
+          "country": "United States",
+          "region": "North America"
+        },
+        {
+          "city": "Chandler, Arizona",
+          "country": "United States",
+          "region": "North America"
+        },
+        {
+          "city": "San Diego, California",
+          "country": "United States",
+          "region": "North America"
+        },
+        {
+          "city": "San Jose, California",
+          "country": "United States",
+          "region": "North America"
+        },
+        {
+          "city": "Boston, Massachusetts",
+          "country": "United States",
+          "region": "North America"
+        },
+        {
+          "city": "Seattle, Washington",
+          "country": "United States",
+          "region": "North America"
+        },
+        {
+          "city": "Raleigh, North Carolina",
+          "country": "United States",
+          "region": "North America"
+        },
+        {
+          "city": "Toronto, Ontario",
+          "country": "Canada",
+          "region": "North America"
+        }
+      ],
+      "locationScope": "multi-location",
+      "locationDisplayText": "7 US locations + Toronto, Canada",
+      "workFormat": "Varies",
+      "deadlineType": "Not stated",
+      "sourcePostedDate": "2026-09-01",
+      "paidStatus": "Paid",
+      "salaryText": "$119,400–$161,600 per year (US range)",
+      "programmeDetails": [
+        "Hardware engineering",
+        "AI",
+        "Software",
+        "Technical product development",
+        "Graduate development"
+      ],
+      "eligibilityNotes": [
+        "Bachelor's, Master's or PhD by programme start",
+        "STEMTRACK V1 surfaces Master's/Postgraduate and Graduate/Early Career only."
+      ],
+      "languageRequirements": [],
+      "visaNotes": "Visa sponsorship support is available for eligible graduate candidates.",
+      "applicationUrl": "https://earlycareers-arm.icims.com/jobs/19311/graduate-program---engineering-pathways/job/login",
+      "sourceUrl": "https://careers.arm.com/job/austin/graduate-program-engineering-pathways/33099/100011168736",
+      "businessUnit": "Engineering",
+      "roleFamily": "Engineering Pathways",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Engineering",
+        "Computer Science",
+        "Mathematics",
+        "Semiconductors",
+        "Technology",
+        "Master’s / Postgraduate",
+        "Graduate / Early Career",
+        "USA",
+        "Graduate role",
+        "Arm",
+        "Engineering Pathways"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-8b84c2e33305b75a",
+      "slug": "arm-graduate-cpu-physical-implementation-engineer-8b84c2e3",
+      "companyId": "arm",
+      "companyName": "Arm",
+      "title": "Graduate CPU Physical Implementation Engineer",
+      "sourceOpportunityLabel": "Graduate",
+      "opportunityType": "Graduate role",
+      "summary": "Graduate processor-design role focused on physical implementation of next-generation Arm CPUs in Sophia Antipolis.",
+      "description": "An early-career hardware-engineering role contributing to physical implementation of future Arm processors from the company's Sophia Antipolis design centre.",
+      "industries": [
+        "Semiconductors",
+        "Technology"
+      ],
+      "stemFields": [
+        "Engineering",
+        "Computer Science",
+        "Physics"
+      ],
+      "educationStages": [
+        "Graduate / Early Career"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "Europe"
+      ],
+      "locationDetails": [
+        {
+          "city": "Sophia Antipolis",
+          "country": "France",
+          "region": "Europe"
+        }
+      ],
+      "locationScope": "single-location",
+      "locationDisplayText": "Sophia Antipolis, France",
+      "workFormat": "Varies",
+      "deadlineType": "Not stated",
+      "sourcePostedDate": "2026-07-07",
+      "paidStatus": "Paid",
+      "programmeDetails": [
+        "CPU physical implementation",
+        "Processor design",
+        "Hardware engineering",
+        "Semiconductor product development"
+      ],
+      "eligibilityNotes": [
+        "Graduate-level engineering role"
+      ],
+      "languageRequirements": [],
+      "applicationUrl": "https://earlycareers-arm.icims.com/jobs/14965/graduate-cpu-physical-implementation-engineer/job/login",
+      "sourceUrl": "https://careers.arm.com/job/sophia-antipolis/graduate-cpu-physical-implementation-engineer/33099/94035947072",
+      "businessUnit": "CPU Engineering",
+      "roleFamily": "CPU Physical Implementation",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Engineering",
+        "Computer Science",
+        "Physics",
+        "Semiconductors",
+        "Technology",
+        "Graduate / Early Career",
+        "Europe",
+        "Graduate role",
+        "Arm",
+        "CPU Physical Implementation"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-d5148439f77ec848",
+      "slug": "climeworks-intern-in-sorbent-characterization-100-d5148439",
+      "companyId": "climeworks",
+      "companyName": "Climeworks",
+      "title": "Intern in Sorbent Characterization (100%)",
+      "sourceOpportunityLabel": "Internship",
+      "opportunityType": "Internship",
+      "summary": "Six-month materials and chemistry internship characterising direct-air-capture sorbents and their long-term performance.",
+      "description": "A laboratory internship supporting evaluation of DAC sorbents through adsorption characterisation, accelerated ageing, material-stability testing and experimental-method development.",
+      "industries": [
+        "Climate & Sustainability",
+        "Advanced Materials",
+        "Chemicals"
+      ],
+      "stemFields": [
+        "Chemistry",
+        "Engineering",
+        "Materials Science"
+      ],
+      "educationStages": [
+        "Master’s / Postgraduate"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "Europe"
+      ],
+      "locationDetails": [
+        {
+          "city": "Zurich",
+          "country": "Switzerland",
+          "region": "Europe"
+        }
+      ],
+      "locationScope": "single-location",
+      "locationDisplayText": "Zurich, Switzerland",
+      "workFormat": "Hybrid",
+      "deadlineType": "Not stated",
+      "startDateText": "Preferably October 2026 or shortly thereafter",
+      "durationText": "Six months",
+      "paidStatus": "Paid",
+      "salaryText": "CHF 2,000/month during BSc & MSc; CHF 2,500/month after completion of MSc",
+      "programmeDetails": [
+        "Adsorption characterisation",
+        "Accelerated ageing",
+        "Material stability",
+        "Sorbent testing",
+        "Method development",
+        "CO₂ capture"
+      ],
+      "eligibilityNotes": [
+        "Bachelor's degree completed and/or working toward a Master's degree in Chemistry, Chemical Engineering, Materials Science or similar",
+        "Hands-on lab interest expected."
+      ],
+      "languageRequirements": [
+        "Fluent English",
+        "German or other languages beneficial but not required."
+      ],
+      "visaNotes": "Application asks whether the candidate is an EU/EFTA citizen or already holds a Swiss work permit.",
+      "applicationUrl": "https://climeworks.recruitee.com/o/intern-in-sorbent-characterization-100-102/c/new",
+      "sourceUrl": "https://climeworks.com/jobs/intern-in-sorbent-characterization-100",
+      "businessUnit": "Direct Air Capture R&D",
+      "roleFamily": "Sorbent Characterisation",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Chemistry",
+        "Engineering",
+        "Materials Science",
+        "Climate & Sustainability",
+        "Advanced Materials",
+        "Chemicals",
+        "Master’s / Postgraduate",
+        "Europe",
+        "Internship",
+        "Climeworks",
+        "Sorbent Characterisation"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    },
+    {
+      "id": "opp-234363078e7c32c0",
+      "slug": "climeworks-intern-in-testing-capabilities-100-23436307",
+      "companyId": "climeworks",
+      "companyName": "Climeworks",
+      "title": "Intern in Testing Capabilities (100%)",
+      "sourceOpportunityLabel": "Internship",
+      "opportunityType": "Internship",
+      "summary": "Six-month engineering internship developing testing capabilities for direct-air-capture systems, combining measurement, controls and programming.",
+      "description": "A technical internship supporting testing-process design, measurement systems and industrial controls for Climeworks' DAC technology, with opportunities to use programming and automation skills.",
+      "industries": [
+        "Climate & Sustainability",
+        "Technology"
+      ],
+      "stemFields": [
+        "Engineering",
+        "Physics",
+        "Computer Science"
+      ],
+      "educationStages": [
+        "Master’s / Postgraduate"
+      ],
+      "undergraduateYears": [],
+      "locations": [
+        "Europe"
+      ],
+      "locationDetails": [
+        {
+          "city": "Zurich",
+          "country": "Switzerland",
+          "region": "Europe"
+        }
+      ],
+      "locationScope": "single-location",
+      "locationDisplayText": "Zurich, Switzerland",
+      "workFormat": "Hybrid",
+      "deadlineType": "Not stated",
+      "startDateText": "1 October 2026",
+      "durationText": "Six months",
+      "paidStatus": "Paid",
+      "salaryText": "CHF 2,000/month during BSc & MSc; CHF 2,500/month after completion of MSc",
+      "programmeDetails": [
+        "Testing systems",
+        "Measurement techniques",
+        "Fluid and thermodynamics",
+        "Python/C++",
+        "PLCs",
+        "Industrial controls"
+      ],
+      "eligibilityNotes": [
+        "Bachelor's completed within the last year or current Master's student in Mechanical Engineering, Physics, Process Engineering, Automation or related field."
+      ],
+      "languageRequirements": [
+        "Fluent English."
+      ],
+      "visaNotes": "Swiss work-permit eligibility may be relevant.",
+      "applicationUrl": "https://climeworks.recruitee.com/o/intern-in-testing-capabilities-100/c/new",
+      "sourceUrl": "https://climeworks.com/jobs/intern-in-testing-capabilities-100",
+      "businessUnit": "Testing / Engineering",
+      "roleFamily": "Testing & Controls Engineering",
+      "lastVerified": "2026-09-03",
+      "dateAdded": "2026-09-03",
+      "featured": false,
+      "verified": true,
+      "isDemo": false,
+      "tags": [
+        "Engineering",
+        "Physics",
+        "Computer Science",
+        "Climate & Sustainability",
+        "Technology",
+        "Master’s / Postgraduate",
+        "Europe",
+        "Internship",
+        "Climeworks",
+        "Testing & Controls Engineering"
+      ],
+      "recordKind": "public",
+      "publicProjection": true
+    }
+  ]
+}

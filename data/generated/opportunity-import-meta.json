@@ -1,0 +1,123 @@
+{
+  "generatedFile": true,
+  "warning": "Import-run metadata. Do not edit by hand.",
+  "schemaVersion": 1,
+  "sourceFile": "STEMTRACK_Real_Opportunities_Seed_v1.xlsx",
+  "sourceSha256": "100e4c444ea98a0a7b81beec323a5d297ec316447a41722409e79b74426412b8",
+  "importedAt": "2026-09-03T16:20:46.701Z",
+  "sheets": [
+    "Opportunities",
+    "Taxonomy",
+    "Employers",
+    "Source Coverage",
+    "Import Notes",
+    "Field Guide",
+    "QA Summary"
+  ],
+  "counts": {
+    "sourceRows": 31,
+    "validRows": 31,
+    "publishable": 30,
+    "held": 1,
+    "errors": 0,
+    "warnings": 12
+  },
+  "diagnostics": [
+    {
+      "level": "warning",
+      "sheet": "Opportunities",
+      "row": 2,
+      "column": "work_format",
+      "value": "",
+      "error": "Work format not established by source; preserved as blank."
+    },
+    {
+      "level": "warning",
+      "sheet": "Opportunities",
+      "row": 3,
+      "column": "work_format",
+      "value": "",
+      "error": "Work format not established by source; preserved as blank."
+    },
+    {
+      "level": "warning",
+      "sheet": "Opportunities",
+      "row": 4,
+      "column": "work_format",
+      "value": "",
+      "error": "Work format not established by source; preserved as blank."
+    },
+    {
+      "level": "warning",
+      "sheet": "Opportunities",
+      "row": 5,
+      "column": "work_format",
+      "value": "",
+      "error": "Work format not established by source; preserved as blank."
+    },
+    {
+      "level": "warning",
+      "sheet": "Opportunities",
+      "row": 9,
+      "column": "work_format",
+      "value": "",
+      "error": "Work format not established by source; preserved as blank."
+    },
+    {
+      "level": "warning",
+      "sheet": "Opportunities",
+      "row": 10,
+      "column": "work_format",
+      "value": "",
+      "error": "Work format not established by source; preserved as blank."
+    },
+    {
+      "level": "warning",
+      "sheet": "Opportunities",
+      "row": 12,
+      "column": "work_format",
+      "value": "",
+      "error": "Work format not established by source; preserved as blank."
+    },
+    {
+      "level": "warning",
+      "sheet": "Opportunities",
+      "row": 14,
+      "column": "work_format",
+      "value": "",
+      "error": "Work format not established by source; preserved as blank."
+    },
+    {
+      "level": "warning",
+      "sheet": "Opportunities",
+      "row": 16,
+      "column": "work_format",
+      "value": "",
+      "error": "Work format not established by source; preserved as blank."
+    },
+    {
+      "level": "warning",
+      "sheet": "Opportunities",
+      "row": 27,
+      "column": "work_format",
+      "value": "",
+      "error": "Work format not established by source; preserved as blank."
+    },
+    {
+      "level": "warning",
+      "sheet": "Opportunities",
+      "row": 31,
+      "column": "source_job_id",
+      "value": "",
+      "error": "Source job ID is blank; deterministic fallback fingerprint used."
+    },
+    {
+      "level": "warning",
+      "sheet": "Opportunities",
+      "row": 32,
+      "column": "source_job_id",
+      "value": "",
+      "error": "Source job ID is blank; deterministic fallback fingerprint used."
+    }
+  ]
+}

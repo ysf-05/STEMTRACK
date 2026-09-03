@@ -1,11 +1,14 @@
 import type { Opportunity, OpportunityStatus, Preferences } from '@/data/types';
+import { isPublishableOpportunity } from './opportunities/schema.ts';
 
 export interface OpportunityFilters { keyword:string; opportunityType:string; field:string; industry:string; stage:string; year:string; location:string; status:string }
 export type OpportunitySort='relevance'|'deadline'|'recent';
 export const emptyOpportunityFilters:OpportunityFilters={keyword:'',opportunityType:'',field:'',industry:'',stage:'',year:'',location:'',status:''};
 
 export function opportunityStatus(opportunity:Opportunity, now=new Date()):OpportunityStatus {
-  if(!opportunity.deadline) return 'Rolling';
+  if(!opportunity.isDemo && !isPublishableOpportunity(opportunity)) return 'Needs verification';
+  if(opportunity.deadlineType==='Rolling') return 'Rolling';
+  if(opportunity.deadlineType==='Not stated'||!opportunity.deadline) return 'Deadline not stated';
   const days=(new Date(`${opportunity.deadline}T23:59:59Z`).getTime()-now.getTime())/86_400_000;
   if(days<0) return 'Closed';
   return days<=21?'Closing soon':'Open';
@@ -13,7 +16,7 @@ export function opportunityStatus(opportunity:Opportunity, now=new Date()):Oppor
 
 export function filterOpportunities(items:Opportunity[],filters:OpportunityFilters,now=new Date()):Opportunity[]{
   const q=filters.keyword.trim().toLowerCase();
-  return items.filter(item=>(!q||[item.title,item.companyName,item.summary,...item.tags].join(' ').toLowerCase().includes(q))&&(!filters.opportunityType||item.opportunityType===filters.opportunityType)&&(!filters.field||item.stemFields.includes(filters.field))&&(!filters.industry||item.industries.includes(filters.industry))&&(!filters.stage||item.educationStages.includes(filters.stage as Opportunity['educationStages'][number]))&&(!filters.year||item.undergraduateYears.includes(filters.year as Opportunity['undergraduateYears'][number]))&&(!filters.location||item.locations.includes(filters.location))&&(!filters.status||opportunityStatus(item,now)===filters.status));
+  return items.filter(item=>(!q||[item.title,item.companyName,item.summary,...item.tags].join(' ').toLowerCase().includes(q))&&(!filters.opportunityType||item.opportunityType===filters.opportunityType)&&(!filters.field||item.stemFields.includes(filters.field))&&(!filters.industry||item.industries.includes(filters.industry))&&(!filters.stage||item.educationStages.includes(filters.stage as Opportunity['educationStages'][number]))&&(!filters.year||item.undergraduateYears.includes(filters.year as Opportunity['undergraduateYears'][number]))&&(!filters.location||item.locations.includes(filters.location as Opportunity['locations'][number]))&&(!filters.status||opportunityStatus(item,now)===filters.status));
 }
 
 function relevance(item:Opportunity,prefs?:Preferences):number{
@@ -22,7 +25,7 @@ function relevance(item:Opportunity,prefs?:Preferences):number{
 }
 
 export function sortOpportunities(items:Opportunity[],sort:OpportunitySort,prefs?:Preferences):Opportunity[]{
-  return [...items].sort((a,b)=>sort==='recent'?b.createdAt.localeCompare(a.createdAt):sort==='deadline'?(a.deadline??'9999-12-31').localeCompare(b.deadline??'9999-12-31'):relevance(b,prefs)-relevance(a,prefs)||Number(b.featured)-Number(a.featured));
+  return [...items].sort((a,b)=>sort==='recent'?b.dateAdded.localeCompare(a.dateAdded):sort==='deadline'?(a.deadline??'9999-12-31').localeCompare(b.deadline??'9999-12-31'):relevance(b,prefs)-relevance(a,prefs)||Number(b.featured)-Number(a.featured)||a.title.localeCompare(b.title));
 }
 
 export function filtersFromSearchParams(params:URLSearchParams):OpportunityFilters{return {keyword:params.get('q')??'',opportunityType:params.get('type')??'',field:params.get('field')??'',industry:params.get('industry')??'',stage:params.get('stage')??'',year:params.get('year')??'',location:params.get('location')??'',status:params.get('status')??''};}

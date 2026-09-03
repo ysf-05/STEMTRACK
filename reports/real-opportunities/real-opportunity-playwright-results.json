@@ -1,0 +1,46 @@
+{
+  "baseURL": "http://localhost:8790",
+  "generatedAt": "2026-09-03T14:17:24.142Z",
+  "checks": [
+    {
+      "name": "public dataset and publication boundary",
+      "status": "passed",
+      "durationMs": 0
+    },
+    {
+      "name": "held AstraZeneca record has no public route",
+      "status": "passed",
+      "durationMs": 562
+    },
+    {
+      "name": "desktop real opportunity surfaces and filters",
+      "status": "passed",
+      "durationMs": 2258
+    },
+    {
+      "name": "desktop edge-case detail pages",
+      "status": "passed",
+      "durationMs": 5021
+    },
+    {
+      "name": "official Apply URLs are exact and guarded",
+      "status": "passed",
+      "durationMs": 10078
+    },
+    {
+      "name": "desktop My Track and global search use real records",
+      "status": "passed",
+      "durationMs": 2508
+    },
+    {
+      "name": "mobile real opportunity surfaces",
+      "status": "passed",
+      "durationMs": 5179
+    }
+  ],
+  "diagnostics": [],
+  "screenshots": {
+    "desktop": 11,
+    "mobile": 6
+  }
+}

@@ -1,16 +1,532 @@
 import type { Industry } from './types';
+import { industryDepth } from './industry-depth.ts';
 
-export const industriesV2:Industry[]=[
-  {id:'advanced-materials',slug:'advanced-materials',name:'Advanced Materials',summary:'Engineered substances that make products lighter, safer, cleaner and more capable.',description:'Advanced materials organisations connect atomic-scale behaviour to products—from catalysts and composites to coatings, ceramics and battery materials.',whyItMatters:'Materials performance constrains almost every physical technology. Better materials can reduce energy use, extend lifetimes and unlock entirely new designs.',stemFields:['Chemistry','Materials Science','Physics','Engineering'],careerIds:['materials-scientist','battery-scientist','aerospace-engineer'],companyIds:['johnson-matthey','saint-gobain','3m','corning'],subsectors:['Specialty chemicals','Composites','Catalysts','Electronic materials','Coatings and ceramics','Battery materials'],keyTechnologies:['Electron microscopy','Computational materials','Additive manufacturing','Surface engineering'],careerFunctions:['Research & Development','Engineering','Manufacturing','Commercial / Strategy'],relatedInsightIds:['chemistry-degree','semiconductor-materials'],tags:['Chemistry','Materials Science','Industrial technology']},
-  {id:'semiconductors',slug:'semiconductors',name:'Semiconductors',summary:'The materials, equipment and manufacturing systems behind modern electronics.',description:'The semiconductor ecosystem spans chip design, fabrication, specialist equipment, materials, packaging and testing.',whyItMatters:'Computing, communications, vehicles, healthcare and energy infrastructure all depend on reliable, increasingly specialised chips.',stemFields:['Physics','Materials Science','Engineering','Chemistry','Computer Science'],careerIds:['semiconductor-process-engineer','materials-scientist','data-scientist'],companyIds:['asml','intel','tsmc','nvidia'],subsectors:['Chip design','Wafer fabrication','Lithography and equipment','Materials and chemicals','Packaging and test'],keyTechnologies:['Extreme ultraviolet lithography','Wide-bandgap semiconductors','Advanced packaging','Process control'],careerFunctions:['Process Engineering','Equipment Engineering','Research & Development','Product and Applications'],relatedInsightIds:['semiconductor-materials','gulf-advanced-technology'],tags:['Physics','Electronics','Manufacturing']},
-  {id:'energy',slug:'energy',name:'Energy',summary:'Systems that produce, move, store and manage the power society uses.',description:'Energy includes conventional resources, power networks, renewables, nuclear, storage, hydrogen and the services that connect them.',whyItMatters:'Reliable, affordable and lower-carbon energy is foundational to economic activity and climate outcomes.',stemFields:['Engineering','Physics','Chemistry','Environmental / Earth Science','Mathematics'],careerIds:['energy-analyst','battery-scientist','sustainability-consultant'],companyIds:['shell','bp','adnoc','equinor'],subsectors:['Oil & Gas','Renewable Energy','Nuclear','Hydrogen','Energy Storage','Power & Utilities'],keyTechnologies:['Grid-scale storage','Carbon capture','Electrolysers','Digital grids'],careerFunctions:['Engineering','Operations','Research & Development','Markets and Trading','Sustainability'],relatedInsightIds:['gulf-advanced-technology','research-or-industry'],tags:['Engineering','Climate','Infrastructure']},
-  {id:'pharmaceuticals',slug:'pharmaceuticals',name:'Pharmaceuticals',summary:'Discovering, developing and manufacturing medicines under rigorous evidence and quality standards.',description:'Pharmaceutical organisations take ideas through discovery, preclinical research, clinical trials, regulation, manufacturing and patient access.',whyItMatters:'The industry turns biomedical science into tested interventions while managing substantial scientific uncertainty and public responsibility.',stemFields:['Chemistry','Biology','Medicine','Engineering','Mathematics'],careerIds:['medicinal-chemist','pharmaceutical-r-and-d-scientist','data-scientist'],companyIds:['astrazeneca','gsk','pfizer','roche'],subsectors:['Drug discovery','Clinical development','Formulation','Manufacturing','Regulatory science','Medical affairs'],keyTechnologies:['High-throughput screening','Biomarkers','Continuous manufacturing','Real-world evidence'],careerFunctions:['Research & Development','Clinical','Manufacturing','Regulatory','Commercial / Strategy'],relatedInsightIds:['chemistry-degree','research-or-industry'],tags:['Medicines','Chemistry','Biology']},
-  {id:'biotechnology',slug:'biotechnology',name:'Biotechnology',summary:'Using living systems and biological tools to create medicines, diagnostics and new products.',description:'Biotechnology companies work across therapeutics, genomics, synthetic biology, diagnostics and enabling research platforms.',whyItMatters:'New biological tools are changing how disease is understood and how products can be designed, tested and manufactured.',stemFields:['Biology','Chemistry','Medicine','Computer Science','Engineering'],careerIds:['biotech-researcher','pharmaceutical-r-and-d-scientist','data-scientist'],companyIds:['amgen','moderna','illumina','biontech'],subsectors:['Therapeutics','Genomics','Synthetic biology','Diagnostics','Research tools','Biomanufacturing'],keyTechnologies:['Gene editing','Single-cell analysis','mRNA platforms','Protein engineering'],careerFunctions:['Research & Development','Bioinformatics','Process Development','Clinical','Product'],relatedInsightIds:['chemistry-degree','research-or-industry'],tags:['Life sciences','Genomics','Research']},
-  {id:'consulting',slug:'consulting',name:'Consulting',summary:'Advising organisations on strategy, technology, operations and transformation.',description:'Consulting teams combine structured problem-solving with sector knowledge to help clients make decisions and deliver change.',whyItMatters:'Technical organisations often need people who can translate evidence across scientific, commercial and organisational boundaries.',stemFields:['Engineering','Mathematics','Computer Science','Chemistry','Biology','Physics'],careerIds:['strategy-consultant','technology-consultant','sustainability-consultant'],companyIds:['mckinsey-and-company','bcg','bain-and-company','deloitte'],subsectors:['Strategy','Technology consulting','Operations','Sustainability','Life-sciences consulting','Risk'],keyTechnologies:['Advanced analytics','Digital twins','Enterprise platforms','Decision modelling'],careerFunctions:['Consulting','Commercial / Strategy','Technology','Operations'],relatedInsightIds:['scientists-in-strategy','chemistry-degree'],tags:['Strategy','Problem-solving','Client work']},
-  {id:'technology',slug:'technology',name:'Technology',summary:'Software, data, cloud, AI and digital systems used across the economy.',description:'Technology employers range from global platforms to specialised product companies and research-led infrastructure businesses.',whyItMatters:'Digital systems increasingly shape scientific discovery, industrial operations, healthcare and public services.',stemFields:['Computer Science','Mathematics','Engineering','Physics'],careerIds:['data-scientist','technology-consultant','deep-tech-investor'],companyIds:['microsoft','google','amazon','ibm'],subsectors:['Software products','Cloud infrastructure','Artificial intelligence','Cybersecurity','Data platforms','Enterprise technology'],keyTechnologies:['Foundation models','Distributed systems','Privacy engineering','Edge computing'],careerFunctions:['Software Engineering','Data and AI','Product','Research & Development','Commercial / Strategy'],relatedInsightIds:['gulf-advanced-technology','research-or-industry'],tags:['Software','Data','Digital infrastructure']},
-  {id:'healthcare-medtech',slug:'healthcare-medtech',name:'Healthcare / MedTech',summary:'Devices, diagnostics and care technologies that support better health outcomes.',description:'MedTech combines engineering, clinical needs, data and regulation across imaging, diagnostics, devices and digital health.',whyItMatters:'Well-designed health technology can improve diagnosis, treatment and access, but must meet demanding safety and evidence standards.',stemFields:['Medicine','Engineering','Biology','Physics','Computer Science'],careerIds:['data-scientist','pharmaceutical-r-and-d-scientist','biotech-researcher'],companyIds:['medtronic','philips','ge-healthcare','siemens-healthineers'],subsectors:['Medical devices','Imaging','Diagnostics','Digital health','Surgical technology','Patient monitoring'],keyTechnologies:['Medical imaging','Wearable sensors','Robotic surgery','Clinical AI'],careerFunctions:['Engineering','Clinical','Research & Development','Quality and Regulatory','Product'],relatedInsightIds:['research-or-industry','stronger-application'],tags:['Health','Engineering','Clinical technology']},
-  {id:'aerospace',slug:'aerospace',name:'Aerospace',summary:'Aircraft, propulsion, space and safety-critical systems operating in extreme conditions.',description:'Aerospace integrates advanced engineering disciplines across design, manufacturing, testing, operations and long product lifecycles.',whyItMatters:'Flight and space systems connect economies, enable observation and push materials, propulsion and control technology forward.',stemFields:['Engineering','Physics','Materials Science','Computer Science'],careerIds:['aerospace-engineer','materials-scientist','data-scientist'],companyIds:['airbus','boeing','rolls-royce','bae-systems'],subsectors:['Commercial aviation','Propulsion','Space systems','Defence aerospace','Avionics','Maintenance and services'],keyTechnologies:['Sustainable aviation fuels','Composite structures','Autonomous systems','Electric propulsion'],careerFunctions:['Engineering','Systems','Manufacturing','Research & Development','Operations'],relatedInsightIds:['semiconductor-materials','research-or-industry'],tags:['Flight','Systems engineering','Safety']},
-  {id:'climate-sustainability',slug:'climate-sustainability',name:'Climate & Sustainability',summary:'Technologies and decisions that reduce environmental impact and build resilience.',description:'The sector spans climate technology, environmental services, carbon management, adaptation and sustainability strategy.',whyItMatters:'Meeting climate and resource challenges requires credible science, engineered solutions and practical implementation.',stemFields:['Environmental / Earth Science','Engineering','Chemistry','Physics','Mathematics'],careerIds:['sustainability-consultant','energy-analyst','battery-scientist'],companyIds:['orsted','vestas','climeworks','carbon-clean'],subsectors:['Renewable energy','Carbon removal','Circular economy','Climate analytics','Adaptation','Sustainable finance'],keyTechnologies:['Direct air capture','Green hydrogen','Remote sensing','Lifecycle assessment'],careerFunctions:['Sustainability','Engineering','Research & Development','Policy','Investment'],relatedInsightIds:['climate-roles','gulf-advanced-technology'],tags:['Climate','Environment','Transition']},
-  {id:'chemicals',slug:'chemicals',name:'Chemicals',summary:'Turning raw materials into the substances and formulations used throughout industry.',description:'Chemical companies operate research, process engineering and large-scale manufacturing across commodity and specialty products.',whyItMatters:'Chemicals enable healthcare, food, electronics, construction and energy, while facing major safety and decarbonisation challenges.',stemFields:['Chemistry','Engineering','Materials Science','Environmental / Earth Science'],careerIds:['materials-scientist','battery-scientist','sustainability-consultant'],companyIds:['basf','dow','sabic','ineos'],subsectors:['Specialty chemicals','Petrochemicals','Performance materials','Consumer formulations','Industrial gases','Catalysts'],keyTechnologies:['Process intensification','Green chemistry','Advanced catalysis','Chemical recycling'],careerFunctions:['Research & Development','Process Engineering','Manufacturing','Safety and Regulation','Commercial'],relatedInsightIds:['chemistry-degree','climate-roles'],tags:['Chemistry','Manufacturing','Process engineering']},
-  {id:'finance-investment',slug:'finance-investment',name:'Finance & Investment',summary:'Allocating capital, assessing risk and supporting companies across public and private markets.',description:'STEM graduates work in quantitative, technology, investment and specialist diligence roles across finance and investment organisations.',whyItMatters:'Capital decisions influence which technologies scale, which infrastructure is built and how risks are managed.',stemFields:['Mathematics','Computer Science','Engineering','Physics','Chemistry'],careerIds:['deep-tech-investor','data-scientist','energy-analyst'],companyIds:['mubadala','blackrock','goldman-sachs','temasek'],subsectors:['Asset management','Investment banking','Venture capital','Private equity','Quantitative finance','Sovereign investment'],keyTechnologies:['Algorithmic risk models','Alternative data','Portfolio analytics','Digital assets infrastructure'],careerFunctions:['Investment / Finance','Quantitative Analysis','Technology','Risk','Commercial / Strategy'],relatedInsightIds:['gulf-advanced-technology','scientists-in-strategy'],tags:['Capital','Analysis','Commercialisation']},
+type IndustrySeed = Omit<
+  Industry,
+  | 'subsectors'
+  | 'keyTechnologies'
+  | 'careerFunctions'
+  | 'backgroundFits'
+  | 'exampleProjects'
+  | 'studentEntryPoints'
+> & {
+  subsectors: string[];
+  keyTechnologies: string[];
+  careerFunctions: string[];
+};
+
+const industrySeeds: IndustrySeed[] = [
+  {
+    id: 'advanced-materials',
+    slug: 'advanced-materials',
+    name: 'Advanced Materials',
+    summary:
+      'Designing materials with tuned electrical, mechanical, optical and chemical performance.',
+    description:
+      'Advanced-materials teams connect structure, processing and performance across laboratories, modelling, scale-up and manufacturing.',
+    whyItMatters:
+      'Better materials enable cleaner energy, safer transport, durable infrastructure and more capable electronics.',
+    stemFields: ['Materials Science', 'Chemistry', 'Physics', 'Engineering'],
+    careerIds: [
+      'materials-scientist',
+      'battery-scientist',
+      'semiconductor-process-engineer',
+    ],
+    companyIds: ['johnson-matthey', 'saint-gobain', 'corning', 'basf'],
+    subsectors: [
+      'Functional materials',
+      'Composites',
+      'Coatings',
+      'Ceramics and glass',
+      'Materials characterisation',
+    ],
+    keyTechnologies: [
+      'High-throughput experimentation',
+      'Advanced microscopy',
+      'Computational materials discovery',
+      'Circular materials',
+    ],
+    careerFunctions: [
+      'Research & Development',
+      'Engineering',
+      'Manufacturing',
+      'Quality and regulation',
+    ],
+    relatedInsightIds: ['semiconductor-engineering', 'climate-entry'],
+    tags: ['Materials Science', 'Chemistry', 'Manufacturing'],
+  },
+  {
+    id: 'aerospace',
+    slug: 'aerospace',
+    name: 'Aerospace',
+    summary:
+      'Engineering safe aircraft, propulsion and civil space systems.',
+    description:
+      'Civil aerospace brings together structures, aerodynamics, propulsion, avionics, maintenance and tightly controlled manufacturing.',
+    whyItMatters:
+      'Reliable flight and space science depend on disciplined engineering, verification and long-term operational learning.',
+    stemFields: [
+      'Engineering',
+      'Physics',
+      'Materials Science',
+      'Computer Science',
+    ],
+    careerIds: [
+      'aerospace-engineer',
+      'materials-scientist',
+      'data-scientist',
+      'technical-product-manager',
+    ],
+    companyIds: ['airbus', 'rolls-royce', 'safran'],
+    subsectors: [
+      'Commercial aviation',
+      'Civil propulsion',
+      'Space science systems',
+      'Avionics',
+      'Maintenance and manufacturing',
+    ],
+    keyTechnologies: [
+      'Sustainable aviation fuels',
+      'Electric propulsion',
+      'Digital twins',
+      'Lightweight composites',
+    ],
+    careerFunctions: [
+      'Design engineering',
+      'Systems and safety',
+      'Manufacturing',
+      'Maintenance',
+      'Data and software',
+    ],
+    relatedInsightIds: ['industrial-placement', 'technical-product'],
+    tags: ['Engineering', 'Physics', 'Civil aerospace'],
+  },
+  {
+    id: 'biotechnology',
+    slug: 'biotechnology',
+    name: 'Biotechnology',
+    summary:
+      'Using biological systems to create medicines, diagnostics, tools and sustainable processes.',
+    description:
+      'Biotechnology combines experimental biology, computation, engineering and regulated development from discovery through production.',
+    whyItMatters:
+      'Biological insight can improve health, food systems, research tools and lower-impact manufacturing.',
+    stemFields: [
+      'Biology',
+      'Medicine',
+      'Chemistry',
+      'Computer Science',
+      'Engineering',
+    ],
+    careerIds: [
+      'biotech-researcher',
+      'pharmaceutical-r-and-d-scientist',
+      'data-scientist',
+      'technical-product-manager',
+    ],
+    companyIds: ['amgen', 'moderna', 'illumina', 'biontech'],
+    subsectors: [
+      'Therapeutics',
+      'Genomics',
+      'Diagnostics',
+      'Bioprocessing',
+      'Research tools',
+    ],
+    keyTechnologies: [
+      'Gene editing',
+      'Single-cell analysis',
+      'Machine learning for biology',
+      'Continuous bioprocessing',
+    ],
+    careerFunctions: [
+      'Research & Development',
+      'Data science',
+      'Bioprocess engineering',
+      'Clinical development',
+      'Regulation',
+    ],
+    relatedInsightIds: ['life-science-beyond-lab', 'first-research-placement'],
+    tags: ['Biology', 'Healthcare / MedTech', 'Research'],
+  },
+  {
+    id: 'chemicals',
+    slug: 'chemicals',
+    name: 'Chemicals',
+    summary:
+      'Transforming raw materials into products and processes used across modern industry.',
+    description:
+      'Chemical-sector work spans molecular design, process engineering, manufacturing, safety, quality and lower-impact production.',
+    whyItMatters:
+      'Chemical processes underpin medicines, electronics, construction, food systems and climate technology.',
+    stemFields: [
+      'Chemistry',
+      'Engineering',
+      'Materials Science',
+      'Environmental / Earth Science',
+    ],
+    careerIds: [
+      'materials-scientist',
+      'medicinal-chemist',
+      'sustainability-consultant',
+      'patent-attorney',
+    ],
+    companyIds: ['basf', 'evonik', 'ineos', 'johnson-matthey'],
+    subsectors: [
+      'Specialty chemicals',
+      'Process technology',
+      'Catalysis',
+      'Formulation',
+      'Industrial biotechnology',
+    ],
+    keyTechnologies: [
+      'Process intensification',
+      'Electrification',
+      'Green chemistry',
+      'Advanced catalysis',
+    ],
+    careerFunctions: [
+      'Research & Development',
+      'Process engineering',
+      'Operations',
+      'Safety and regulation',
+      'Technical commercialisation',
+    ],
+    relatedInsightIds: ['climate-entry', 'career-experiments'],
+    tags: ['Chemistry', 'Engineering', 'Manufacturing'],
+  },
+  {
+    id: 'climate-sustainability',
+    slug: 'climate-sustainability',
+    name: 'Climate & Sustainability',
+    summary:
+      'Turning scientific evidence into lower-impact technologies, systems and operations.',
+    description:
+      'Climate work connects environmental analysis with engineering, data, policy, implementation and the operation of physical systems.',
+    whyItMatters:
+      'Decarbonisation and adaptation require people who can move from measurement to practical change.',
+    stemFields: [
+      'Environmental / Earth Science',
+      'Engineering',
+      'Chemistry',
+      'Physics',
+      'Mathematics',
+    ],
+    careerIds: [
+      'sustainability-consultant',
+      'battery-scientist',
+      'energy-analyst',
+      'data-scientist',
+    ],
+    companyIds: ['orsted', 'vestas', 'climeworks', 'carbon-clean'],
+    subsectors: [
+      'Climate technology',
+      'Carbon management',
+      'Renewable systems',
+      'Environmental analysis',
+      'Adaptation',
+    ],
+    keyTechnologies: [
+      'Carbon capture',
+      'Remote sensing',
+      'Life-cycle assessment',
+      'Grid flexibility',
+    ],
+    careerFunctions: [
+      'Engineering',
+      'Environmental analysis',
+      'Data and modelling',
+      'Policy',
+      'Implementation and operations',
+    ],
+    relatedInsightIds: ['climate-entry', 'data-across-sectors'],
+    tags: ['Climate', 'Sustainability', 'Engineering'],
+  },
+  {
+    id: 'consulting',
+    slug: 'consulting',
+    name: 'Consulting',
+    summary:
+      'Helping organisations make and implement decisions using structured evidence.',
+    description:
+      'STEM graduates contribute technical depth, quantitative reasoning and systems thinking to strategy, technology and operational questions.',
+    whyItMatters:
+      'Complex science and technology decisions need people who can connect evidence, trade-offs and action.',
+    stemFields: [
+      'Engineering',
+      'Computer Science',
+      'Mathematics',
+      'Physics',
+      'Biology',
+      'Chemistry',
+    ],
+    careerIds: [
+      'strategy-consultant',
+      'technology-consultant',
+      'sustainability-consultant',
+      'technical-product-manager',
+    ],
+    companyIds: ['mckinsey-and-company', 'bcg', 'deloitte', 'accenture'],
+    subsectors: [
+      'Technology consulting',
+      'Operations',
+      'Science and healthcare advisory',
+      'Sustainability',
+      'Public-sector transformation',
+    ],
+    keyTechnologies: [
+      'Digital twins',
+      'Cloud platforms',
+      'Advanced analytics',
+      'Decision-support systems',
+    ],
+    careerFunctions: [
+      'Problem structuring',
+      'Technology delivery',
+      'Operations',
+      'Scientific advisory',
+      'Change implementation',
+    ],
+    relatedInsightIds: ['career-experiments', 'technical-product'],
+    tags: ['Consulting', 'Strategy', 'Technology'],
+  },
+  {
+    id: 'energy',
+    slug: 'energy',
+    name: 'Energy',
+    summary:
+      'Engineering, operating and improving the systems that generate, move and store energy.',
+    description:
+      'The sector spans power generation, networks, storage, industrial energy, project delivery and the transition to lower-carbon systems.',
+    whyItMatters:
+      'Reliable, affordable and lower-impact energy is foundational to homes, healthcare, transport and industry.',
+    stemFields: [
+      'Engineering',
+      'Physics',
+      'Chemistry',
+      'Environmental / Earth Science',
+      'Mathematics',
+    ],
+    careerIds: [
+      'energy-analyst',
+      'battery-scientist',
+      'materials-scientist',
+      'sustainability-consultant',
+    ],
+    companyIds: ['siemens-energy', 'equinor', 'orsted', 'taqa'],
+    subsectors: [
+      'Power generation',
+      'Networks and grids',
+      'Energy storage',
+      'Industrial energy',
+      'Project development',
+    ],
+    keyTechnologies: [
+      'Long-duration storage',
+      'Grid modelling',
+      'Hydrogen systems',
+      'Advanced power electronics',
+    ],
+    careerFunctions: [
+      'Engineering',
+      'Operations',
+      'Energy-systems analysis',
+      'Project development',
+      'Sustainability',
+    ],
+    relatedInsightIds: ['climate-entry', 'industrial-placement'],
+    tags: ['Energy', 'Engineering', 'Systems'],
+  },
+  {
+    id: 'healthcare-medtech',
+    slug: 'healthcare-medtech',
+    name: 'Healthcare / MedTech',
+    summary:
+      'Building devices, diagnostics and digital systems that support safer care.',
+    description:
+      'MedTech combines clinical needs with engineering, physics, biology, software, quality and regulation.',
+    whyItMatters:
+      'Good healthcare technology can improve diagnosis, treatment, accessibility and the daily work of care teams.',
+    stemFields: [
+      'Medicine',
+      'Biology',
+      'Engineering',
+      'Physics',
+      'Computer Science',
+    ],
+    careerIds: [
+      'pharmaceutical-r-and-d-scientist',
+      'biotech-researcher',
+      'data-scientist',
+      'technical-product-manager',
+    ],
+    companyIds: [
+      'medtronic',
+      'ge-healthcare',
+      'siemens-healthineers',
+      'philips',
+    ],
+    subsectors: [
+      'Medical devices',
+      'Diagnostics',
+      'Imaging',
+      'Digital health',
+      'Clinical engineering',
+    ],
+    keyTechnologies: [
+      'Medical imaging',
+      'Biosensors',
+      'Robotics',
+      'Responsible clinical AI',
+    ],
+    careerFunctions: [
+      'Product development',
+      'Clinical science',
+      'Engineering',
+      'Data science',
+      'Quality and regulation',
+    ],
+    relatedInsightIds: ['medtech-careers', 'life-science-beyond-lab'],
+    tags: ['Healthcare / MedTech', 'Engineering', 'Medicine'],
+  },
+  {
+    id: 'pharmaceuticals',
+    slug: 'pharmaceuticals',
+    name: 'Pharmaceuticals',
+    summary: 'Discovering, developing and reliably producing medicines.',
+    description:
+      'Pharmaceutical work connects molecular and biological research with clinical evidence, manufacturing, quality and regulation.',
+    whyItMatters:
+      'Turning a scientific idea into a safe medicine requires many disciplines and years of coordinated evidence.',
+    stemFields: [
+      'Biology',
+      'Chemistry',
+      'Medicine',
+      'Engineering',
+      'Computer Science',
+    ],
+    careerIds: [
+      'medicinal-chemist',
+      'pharmaceutical-r-and-d-scientist',
+      'biotech-researcher',
+      'patent-attorney',
+    ],
+    companyIds: ['astrazeneca', 'gsk', 'roche', 'novartis'],
+    subsectors: [
+      'Discovery research',
+      'Translational science',
+      'Clinical development',
+      'Manufacturing',
+      'Regulatory science',
+    ],
+    keyTechnologies: [
+      'Structure-based design',
+      'Biomarkers',
+      'Continuous manufacturing',
+      'Clinical data platforms',
+    ],
+    careerFunctions: [
+      'Research & Development',
+      'Clinical development',
+      'Manufacturing',
+      'Quality',
+      'Regulation',
+    ],
+    relatedInsightIds: ['life-science-beyond-lab', 'first-research-placement'],
+    tags: ['Pharmaceuticals', 'Biology', 'Chemistry'],
+  },
+  {
+    id: 'semiconductors',
+    slug: 'semiconductors',
+    name: 'Semiconductors',
+    summary:
+      'Creating the materials, processes and systems behind modern electronics.',
+    description:
+      'Semiconductor teams combine physics, materials, electrical engineering, software, process control and high-precision manufacturing.',
+    whyItMatters:
+      'Chips underpin computing, communications, healthcare, transport, energy systems and scientific instruments.',
+    stemFields: [
+      'Physics',
+      'Engineering',
+      'Materials Science',
+      'Computer Science',
+      'Chemistry',
+    ],
+    careerIds: [
+      'semiconductor-process-engineer',
+      'materials-scientist',
+      'data-scientist',
+      'technical-product-manager',
+    ],
+    companyIds: ['asml', 'intel', 'tsmc', 'arm'],
+    subsectors: [
+      'Chip design',
+      'Wafer fabrication',
+      'Process equipment',
+      'Packaging',
+      'Metrology',
+    ],
+    keyTechnologies: [
+      'Extreme ultraviolet lithography',
+      'Advanced packaging',
+      'Wide-bandgap materials',
+      'Process automation',
+    ],
+    careerFunctions: [
+      'Process engineering',
+      'Device design',
+      'Equipment engineering',
+      'Software',
+      'Yield and quality',
+    ],
+    relatedInsightIds: ['semiconductor-engineering', 'industrial-placement'],
+    tags: ['Semiconductors', 'Physics', 'Engineering'],
+  },
+  {
+    id: 'technology',
+    slug: 'technology',
+    name: 'Technology',
+    summary:
+      'Building software, computing platforms and digital tools for people and organisations.',
+    description:
+      'Technology work ranges from software and data systems to research, infrastructure, product development and responsible deployment.',
+    whyItMatters:
+      'Digital systems increasingly shape how science, healthcare, industry and public services operate.',
+    stemFields: ['Computer Science', 'Mathematics', 'Engineering', 'Physics'],
+    careerIds: [
+      'data-scientist',
+      'technology-consultant',
+      'technical-product-manager',
+      'scientific-publishing',
+    ],
+    companyIds: ['microsoft', 'google', 'arm', 'ibm'],
+    subsectors: [
+      'Software products',
+      'Cloud infrastructure',
+      'Artificial intelligence',
+      'Developer tools',
+      'Scientific computing',
+    ],
+    keyTechnologies: [
+      'Machine learning',
+      'Distributed systems',
+      'Edge computing',
+      'Human-centred design',
+    ],
+    careerFunctions: [
+      'Software engineering',
+      'Data science',
+      'Product management',
+      'Research',
+      'Technology operations',
+    ],
+    relatedInsightIds: ['data-across-sectors', 'technical-product'],
+    tags: ['Technology', 'Computer Science', 'Data'],
+  },
 ];
+
+export const industriesV2: Industry[] = industrySeeds.map(
+  ({ subsectors: _subsectors, keyTechnologies: _technologies, careerFunctions: _functions, ...industry }) => ({
+    ...industry,
+    ...industryDepth[industry.id],
+  }),
+);
