@@ -646,7 +646,7 @@ await run('Responsive layouts remain usable at every required production viewpor
     const context=await browser.newContext({viewport});
     const responsivePage=await context.newPage();
     const responsiveErrors=diagnosticsFor(responsivePage);
-    for(const [name,route] of [['home','/'],['careers','/careers?field=Chemistry&work=Discover%20%26%20Research'],['company-detail','/companies/johnson-matthey'],['career-detail','/careers/materials-scientist'],['industry','/industries/semiconductors'],['my-track','/my-track']]){
+    for(const [name,route] of [['home','/'],['careers','/careers?field=Chemistry&work=Discover%20%26%20Research'],['company-detail','/companies/johnson-matthey'],['career-detail','/careers/materials-scientist'],['industry','/industries/semiconductors'],['opportunity-detail','/opportunities/asml-physics-optics-photonics-internship-investigation-of-optical-systems-f80041bb'],['my-track','/my-track']]){
       await goto(responsivePage,route);
       await responsivePage.evaluate(()=>window.scrollTo(0,0));
       await responsivePage.waitForTimeout(50);

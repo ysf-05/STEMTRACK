@@ -88,7 +88,7 @@ export function Home() {
       <section className="experience-section home-opportunities">
         <SectionHeading
           eyebrow={opportunityCollectionLabel(featuredOpportunities)}
-          title={sampleOpportunities ? 'Explore possible next steps' : 'Explore current next steps'}
+          title={sampleOpportunities ? 'Explore possible next steps' : 'Explore current opportunities'}
           description={sampleOpportunities ? 'Use these clearly labelled examples to learn what to look for in a real programme.' : 'Review programme details, then confirm them with the official employer source.'}
           href="/opportunities"
         />

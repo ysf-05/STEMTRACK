@@ -9,7 +9,7 @@ STEMTRACK reads approved real opportunities from a generated local dataset. The 
 - `.xlsx`: the complete seven-sheet workbook contract.
 - `.csv`: an export of the `Opportunities` sheet using the same row normalisation and validation logic.
 
-Arrays are separated only on semicolons. `location_details` is a semicolon-separated set of `City|Country|Region` records. Blank work format remains blank. `Unknown` pay remains unknown. Excel serial dates and ISO dates are normalised to `YYYY-MM-DD`.
+Arrays are separated only on semicolons. `location_details` is a semicolon-separated set of `City|Country|Region` records. Blank work format remains blank. `Unknown` pay remains unknown in review data and displays as “Not stated”. Excel serial dates and ISO dates are normalised to `YYYY-MM-DD`.
 
 ## Commands
 
@@ -57,9 +57,26 @@ The rule is implemented once in `isPublishableOpportunity`. The public projectio
 
 ## Identity and duplicates
 
-The primary source identity is `company_id + source_platform + source_job_id`. When the source has no job ID, the documented fallback is `company_id + opportunity_title + location_display_text + application_url`. IDs and slug suffixes are SHA-256-derived from that identity, so repeated imports of the same source do not create unrelated records.
+The primary source identity is `company_id + source_platform + source_job_id`. When the source has no job ID, the documented fallback is `company_id + opportunity_title + location_display_text + application_url`. The normalized value is stored as `sourceIdentityKey`, while `sourceIdentityStrategy` records whether the primary or fallback route was used. IDs and slug suffixes are SHA-256-derived from that identity, so repeated imports of the same source do not create unrelated records.
 
 Duplicate identities are blocking validation errors. The generated ID and slug are also checked for uniqueness.
+
+## Review lifecycle initialization
+
+The current workbook has date-level history, not event-level timestamps. The importer therefore initializes lifecycle fields conservatively:
+
+- `firstSeenAt` uses the reviewed `date_added` source day at `00:00:00.000Z`.
+- `lastSeenAt` uses the reviewed `last_verified` source day at `00:00:00.000Z`.
+- `reviewedAt` uses that same source day only when a review decision exists; Draft and Needs verification records omit it.
+- `lastImportedAt` records the actual importer run timestamp.
+
+Midnight is a precision convention for a known source day, not a claim about the exact event time. No earlier history is inferred. A future database collector should preserve these initial values, update `lastSeenAt` only after observing the listing again, update `lastImportedAt` on each ingestion, and update `reviewedAt` only when an editorial decision is made.
+
+`contentFlagCodes` is the controlled machine-readable review vocabulary. The current codes are `mixed_excluded_business_area`, `requires_manual_policy_review`, `ambiguous_role_scope`, and `sponsorship_unclear`. Human review context remains in `contentFlags` and `internalNotes`; only codes should drive automated policy queues.
+
+## Public-copy boundary
+
+The review artifact preserves source-derived editorial wording for provenance. `toPublicOpportunity` is the sole public transformation: it removes collector and workflow fields, drops process-only instructions, and converts supported source-note phrases into direct applicant-facing facts. The public JSON and repository use the explicit `PublicOpportunity` model; importer output uses `PrivateReviewOpportunity`.
 
 ## Validation failures
 
@@ -87,4 +104,3 @@ pnpm build
 ```
 
 Run the production-like preview and browser audits before release. Do not connect or publish a new source until the review fields and official URLs have been checked.
-

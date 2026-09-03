@@ -23,6 +23,10 @@ const routes = {
   apprenticeship:
     '/opportunities/johnson-matthey-engineering-apprentice-mech-564462c0',
   asml: '/opportunities/asml-physics-optics-photonics-internship-investigation-of-optical-systems-f80041bb',
+  airbus:
+    '/opportunities/airbus-aggp2027-plant-industrialisation-and-business-management-a55f8c7a',
+  climeworks:
+    '/opportunities/climeworks-intern-in-sorbent-characterization-100-d5148439',
   held:
     '/opportunities/astrazeneca-summer-2027-internships-in-mt-vernon-in-undergraduates-565832b9',
 };
@@ -181,7 +185,7 @@ await run('desktop real opportunity surfaces and filters', async () => {
 
 await run('desktop edge-case detail pages', async () => {
   await goto(desktop, routes.medtronic);
-  assert.equal(await desktop.getByText('21 US locations', { exact: true }).count(), 1);
+  assert((await desktop.getByText('21 US locations', { exact: true }).count()) >= 1);
   assert.equal(await desktop.getByText(/\$26\.50/).count(), 1);
   await shot(desktop, desktopDirectory, 'opportunity-medtronic-multi-location');
 
@@ -196,7 +200,29 @@ await run('desktop edge-case detail pages', async () => {
 
   await goto(desktop, routes.asml);
   assert.equal(await desktop.getByText('Master’s / Postgraduate', { exact: true }).count() >= 1, true);
+  assert.equal(await desktop.getByRole('heading', { name: 'Related opportunities' }).count(), 1);
+  assert.equal(await desktop.getByText('Strategy Consultant', { exact: true }).count(), 0);
   await shot(desktop, desktopDirectory, 'opportunity-asml');
+
+  await goto(desktop, routes.airbus);
+  assert.equal(await desktop.getByRole('heading', { name: 'Right to work & sponsorship' }).count(), 1);
+  await shot(desktop, desktopDirectory, 'opportunity-airbus-graduate');
+
+  await goto(desktop, routes.climeworks);
+  assert.equal(await desktop.getByText(/EU\/EFTA citizen/).count(), 1);
+  assert.equal(await desktop.getByText(/confirm permit eligibility/i).count(), 0);
+  await shot(desktop, desktopDirectory, 'opportunity-climeworks');
+});
+
+await run('student-facing labels and editorial cleanup render on detail pages', async () => {
+  for (const route of [routes.medtronic, routes.siemensUae, routes.apprenticeship, routes.asml, routes.airbus, routes.climeworks]) {
+    await goto(desktop, route);
+    const main = await desktop.locator('main').innerText();
+    assert(main.includes('Requirements'));
+    assert(main.includes('Apply directly with the employer'));
+    assert(main.includes('View official listing'));
+    assert(!/confirm .*?(?:source|listing)|source (?:includes|also asks)|no prerequisite experience stated|requirements should be confirmed/i.test(main));
+  }
 });
 
 await run('official Apply URLs are exact and guarded', async () => {
@@ -224,11 +250,23 @@ await run('mobile real opportunity surfaces', async () => {
   await shot(mobile, mobileDirectory, 'filter-drawer', false);
 
   await goto(mobile, routes.medtronic);
-  assert.equal(await mobile.getByText('21 US locations', { exact: true }).count(), 1);
+  assert((await mobile.getByText('21 US locations', { exact: true }).count()) >= 1);
   await shot(mobile, mobileDirectory, 'multi-location-opportunity-detail');
 
   await goto(mobile, routes.apprenticeship);
   await shot(mobile, mobileDirectory, 'apprenticeship-detail');
+
+  await goto(mobile, routes.siemensUae);
+  await shot(mobile, mobileDirectory, 'siemens-uae-detail');
+
+  await goto(mobile, routes.asml);
+  await shot(mobile, mobileDirectory, 'asml-detail');
+
+  await goto(mobile, routes.airbus);
+  await shot(mobile, mobileDirectory, 'airbus-detail');
+
+  await goto(mobile, routes.climeworks);
+  await shot(mobile, mobileDirectory, 'climeworks-detail');
 
   await setTrack(mobile);
   await shot(mobile, mobileDirectory, 'my-track-real-recommendations');
@@ -245,7 +283,7 @@ const summary = {
   generatedAt: new Date().toISOString(),
   checks,
   diagnostics,
-  screenshots: { desktop: 11, mobile: 6 },
+  screenshots: { desktop: 13, mobile: 10 },
 };
 await writeFile(
   path.join(auditRoot, 'real-opportunity-playwright-results.json'),

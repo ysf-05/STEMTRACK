@@ -52,6 +52,12 @@ export type OpportunityReviewStatus =
   | 'Needs verification'
   | 'Draft'
   | 'Rejected';
+export type ContentFlagCode =
+  | 'mixed_excluded_business_area'
+  | 'requires_manual_policy_review'
+  | 'ambiguous_role_scope'
+  | 'sponsorship_unclear';
+export type SourceIdentityStrategy = 'source-job-id' | 'fallback-fingerprint';
 export type CompanyType =
   | 'Corporate'
   | 'Consultancy'
@@ -66,7 +72,8 @@ export interface GeographicLocation {
   region: string;
 }
 
-export interface Opportunity {
+/** Factual fields that are safe to expose through the public opportunity repository. */
+export interface OpportunityCore {
   id: string;
   slug: string;
   title: string;
@@ -92,8 +99,6 @@ export interface Opportunity {
   durationText?: string;
   applicationUrl?: string;
   sourceUrl: string;
-  sourcePlatform: string;
-  sourceJobId?: string;
   businessUnit?: string;
   roleFamily?: string;
   lastVerified: string;
@@ -103,18 +108,39 @@ export interface Opportunity {
   eligibilityNotes?: string[];
   languageRequirements?: string[];
   visaNotes?: string;
-  contentPolicyStatus?: ContentPolicyStatus;
-  contentFlags?: string[];
-  reviewStatus?: OpportunityReviewStatus;
-  publish?: boolean;
-  publicProjection?: true;
   featured: boolean;
   isDemo: boolean;
   dateAdded: string;
-  internalNotes?: string;
   programmeDetails: string[];
   tags: string[];
 }
+
+/** Private collector and editorial record. Never use this type as a public response. */
+export interface PrivateReviewOpportunity extends OpportunityCore {
+  recordKind: 'private-review';
+  sourcePlatform: string;
+  sourceJobId?: string;
+  sourceIdentityKey: string;
+  sourceIdentityStrategy: SourceIdentityStrategy;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  lastImportedAt: string;
+  reviewedAt?: string;
+  contentPolicyStatus: ContentPolicyStatus;
+  contentFlags: string[];
+  contentFlagCodes: ContentFlagCode[];
+  reviewStatus: OpportunityReviewStatus;
+  publish: boolean;
+  internalNotes?: string;
+}
+
+/** Deliberately small public projection with no collector or review-workflow fields. */
+export interface PublicOpportunity extends OpportunityCore {
+  recordKind: 'public';
+  publicProjection: true;
+}
+
+export type Opportunity = PrivateReviewOpportunity | PublicOpportunity;
 
 export interface CareerPathwayRoute {
   title: string;

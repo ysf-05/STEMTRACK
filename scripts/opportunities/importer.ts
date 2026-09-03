@@ -5,8 +5,9 @@ import { basename, extname, resolve } from 'node:path';
 import type { WorkSheet } from 'xlsx';
 import { companies } from '../../data/companies.ts';
 import type {
+  ContentFlagCode,
   GeographicLocation,
-  Opportunity,
+  PrivateReviewOpportunity,
 } from '../../data/types.ts';
 import {
   CONTENT_POLICY_STATUSES,
@@ -58,7 +59,8 @@ export interface OpportunityImportResult {
   sourceFile: string;
   sourceSha256: string;
   sheets: string[];
-  records: Opportunity[];
+  importedAt: string;
+  records: PrivateReviewOpportunity[];
   employers: EmployerSourceRecord[];
   diagnostics: ImportDiagnostic[];
   counts: {
@@ -319,12 +321,34 @@ function identityFor(row: SourceRow): { key: string; fallback: boolean } {
   };
 }
 
+function contentFlagCodesFor(row: SourceRow): ContentFlagCode[] {
+  const source = `${text(row.content_flags)} ${text(row.internal_notes)}`.toLowerCase();
+  const codes: ContentFlagCode[] = [];
+  if (/mixed|umbrella|excluded.*(?:track|area)/.test(source))
+    codes.push('mixed_excluded_business_area');
+  if (
+    text(row.content_policy_status) === 'Needs review' ||
+    text(row.review_status) === 'Hold'
+  )
+    codes.push('requires_manual_policy_review');
+  if (/ambiguous|unclear role|scope unclear/.test(source))
+    codes.push('ambiguous_role_scope');
+  if (/sponsorship unclear|visa unclear/.test(source))
+    codes.push('sponsorship_unclear');
+  return [...new Set(codes)];
+}
+
+function sourceDayTimestamp(date: string): string {
+  return `${date}T00:00:00.000Z`;
+}
+
 function rowToOpportunity(
   row: SourceRow,
   rowNumber: number,
   diagnostics: ImportDiagnostic[],
   knownCompanyIds: Set<string>,
-): Opportunity | undefined {
+  importedAt: string,
+): PrivateReviewOpportunity | undefined {
   const before = diagnostics.filter((item) => item.level === 'error').length;
   for (const column of REQUIRED_VALUES) {
     if (row[column] === null || row[column] === undefined || text(row[column]) === '')
@@ -540,7 +564,8 @@ function rowToOpportunity(
   const hash = digest(identity.key);
   const companyName = text(row.company_name);
   const title = text(row.opportunity_title);
-  const opportunity: Opportunity = {
+  const opportunity: PrivateReviewOpportunity = {
+    recordKind: 'private-review',
     id: `opp-${hash.slice(0, 16)}`,
     slug: `${slugify(`${companyName}-${title}`)}-${hash.slice(0, 8)}`,
     companyId,
@@ -596,8 +621,19 @@ function rowToOpportunity(
       : {}),
     lastVerified,
     dateAdded,
+    sourceIdentityKey: identity.key,
+    sourceIdentityStrategy: identity.fallback
+      ? 'fallback-fingerprint'
+      : 'source-job-id',
+    firstSeenAt: sourceDayTimestamp(dateAdded),
+    lastSeenAt: sourceDayTimestamp(lastVerified),
+    lastImportedAt: importedAt,
+    ...(reviewStatus !== 'Draft' && reviewStatus !== 'Needs verification'
+      ? { reviewedAt: sourceDayTimestamp(lastVerified) }
+      : {}),
     contentPolicyStatus,
     contentFlags: list(row.content_flags),
+    contentFlagCodes: contentFlagCodesFor(row),
     reviewStatus,
     publish,
     featured,
@@ -708,6 +744,7 @@ function parseEmployers(sheet: WorkSheet | undefined): EmployerSourceRecord[] {
 
 export async function importOpportunitySource(
   inputPath: string,
+  importedAt = new Date().toISOString(),
 ): Promise<OpportunityImportResult> {
   const sourcePath = resolve(inputPath);
   const extension = extname(sourcePath).toLowerCase();
@@ -749,9 +786,15 @@ export async function importOpportunitySource(
   const knownCompanyIds = new Set(companies.map((company) => company.id));
   const records = rows
     .map((row, index) =>
-      rowToOpportunity(row, index + 2, diagnostics, knownCompanyIds),
+      rowToOpportunity(
+        row,
+        index + 2,
+        diagnostics,
+        knownCompanyIds,
+        importedAt,
+      ),
     )
-    .filter((record): record is Opportunity => Boolean(record));
+    .filter((record): record is PrivateReviewOpportunity => Boolean(record));
 
   const identities = new Map<string, number>();
   const ids = new Map<string, number>();
@@ -785,6 +828,7 @@ export async function importOpportunitySource(
     sourcePath,
     sourceFile: basename(sourcePath),
     sourceSha256: digest(sourceBuffer),
+    importedAt,
     sheets: workbook.SheetNames,
     records,
     employers: parseEmployers(workbook.Sheets.Employers),
@@ -803,19 +847,23 @@ export async function importOpportunitySource(
 export async function writeOpportunityOutputs(
   result: OpportunityImportResult,
   outputDirectory: string,
-  importedAt = new Date().toISOString(),
+  importedAt = result.importedAt,
 ) {
   if (result.counts.errors > 0)
     throw new Error('Refusing to write generated data while validation errors exist.');
   const output = resolve(outputDirectory);
   await mkdir(output, { recursive: true });
+  const reviewRecords = result.records.map((record) => ({
+    ...record,
+    lastImportedAt: importedAt,
+  }));
   const dataset = {
     generatedFile: true,
     warning: 'Generated by scripts/opportunities/importer.ts. Do not edit by hand.',
     schemaVersion: OPPORTUNITY_SCHEMA_VERSION,
     sourceFile: result.sourceFile,
     sourceSha256: result.sourceSha256,
-    records: result.records,
+    records: reviewRecords,
   };
   const metadata = {
     generatedFile: true,
@@ -842,9 +890,9 @@ export async function writeOpportunityOutputs(
     schemaVersion: OPPORTUNITY_SCHEMA_VERSION,
     sourceFile: result.sourceFile,
     sourceSha256: result.sourceSha256,
-    records: result.records
+    records: reviewRecords
       .map(toPublicOpportunity)
-      .filter((record): record is Opportunity => Boolean(record)),
+      .filter((record) => Boolean(record)),
   };
   await Promise.all([
     writeFile(

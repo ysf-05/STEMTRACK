@@ -26,32 +26,20 @@ import {
   opportunityRecordLabel,
   opportunityStatusClass,
 } from '@/lib/opportunity-presentation';
+import {
+  relatedCareersFor,
+  relatedOpportunitiesFor,
+} from '@/lib/opportunities/related';
 export function OpportunityDetail({
   opportunity,
 }: {
   opportunity: Opportunity;
 }) {
   const status = opportunityStatus(opportunity),
-    similar = opportunitiesV2
-      .filter(
-        (item) =>
-          item.id !== opportunity.id &&
-          item.stemFields.some((field) =>
-            opportunity.stemFields.includes(field),
-          ),
-      )
-      .slice(0, 3),
-    careers = careersV2
-      .filter(
-        (career) =>
-          career.stemFields.some((field) =>
-            opportunity.stemFields.includes(field),
-          ) &&
-          career.industries.some((industry) =>
-            opportunity.industries.includes(industry),
-          ),
-      )
-      .slice(0, 3),
+    similar = relatedOpportunitiesFor(opportunity, opportunitiesV2).map(
+      ({ item }) => item,
+    ),
+    careers = relatedCareersFor(opportunity, careersV2).map(({ item }) => item),
     company = opportunity.companyId
       ? companies.find((item) => item.id === opportunity.companyId)
       : undefined;
@@ -127,19 +115,19 @@ export function OpportunityDetail({
                 <b>{opportunity.stemFields.join(' · ')}</b>
               </div>
             </div>
-            {opportunity.eligibilityNotes?.length ? <div className="opportunity-notes"><h3>Eligibility notes</h3><ul>{opportunity.eligibilityNotes.map((note) => <li key={note}>{note}</li>)}</ul></div> : null}
-            {opportunity.languageRequirements?.length ? <div className="opportunity-notes"><h3>Language requirements</h3><ul>{opportunity.languageRequirements.map((requirement) => <li key={requirement}>{requirement}</li>)}</ul></div> : null}
-            {opportunity.visaNotes ? <div className="opportunity-notes"><h3>Visa information</h3><p>{opportunity.visaNotes}</p></div> : null}
+            {opportunity.eligibilityNotes?.length ? <div className="opportunity-notes"><h3>Requirements</h3><ul>{opportunity.eligibilityNotes.map((note) => <li key={note}>{note}</li>)}</ul></div> : null}
+            {opportunity.languageRequirements?.length ? <div className="opportunity-notes"><h3>Language</h3><ul>{opportunity.languageRequirements.map((requirement) => <li key={requirement}>{requirement}</li>)}</ul></div> : null}
+            {opportunity.visaNotes ? <div className="opportunity-notes"><h3>Right to work &amp; sponsorship</h3><p>{opportunity.visaNotes}</p></div> : null}
           </section>
           <section>
             <p className="eyebrow">APPLICATION INFORMATION</p>
-            <h2>{verified ? 'Use the official employer route' : 'Verify before you act'}</h2>
+            <h2>{verified ? 'Apply directly with the employer' : 'Verify before you act'}</h2>
             <p>{opportunity.isDemo
               ? 'No real application link is provided for this demo record. A verified live record can display its official source, reviewed date, deadline and external application route here.'
               : verified
-                ? 'This record has been checked against the official source shown below. Recheck its details on the employer site before applying.'
+                ? 'STEMTRACK has checked this opportunity against the official source. Review the employer’s listing before applying.'
                 : 'This record does not yet have a verified application route. Check the official source before taking action.'}</p>
-            {verified && opportunity.sourceUrl && <a className="text-link external-source-link" href={opportunity.sourceUrl} target="_blank" rel="noopener noreferrer">Official opportunity source <ExternalLink /></a>}
+            {verified && opportunity.sourceUrl && <a className="text-link external-source-link" href={opportunity.sourceUrl} target="_blank" rel="noopener noreferrer">View official listing <ExternalLink /></a>}
           </section>
         </div>
         <aside className="detail-aside">
@@ -158,7 +146,7 @@ export function OpportunityDetail({
             <dd>{formatOpportunityDeadline(opportunity)}</dd>
             {opportunity.startDateText && <><dt>Starts</dt><dd>{opportunity.startDateText}</dd></>}
             {opportunity.durationText && <><dt>Duration</dt><dd>{opportunity.durationText}</dd></>}
-            <dt>Pay</dt><dd>{opportunity.paidStatus}{opportunity.salaryText ? ` · ${opportunity.salaryText}` : ''}</dd>
+            <dt>Pay</dt><dd>{opportunity.paidStatus === 'Unknown' ? 'Not stated' : opportunity.paidStatus}{opportunity.salaryText ? ` · ${opportunity.salaryText}` : ''}</dd>
             <dt>Last reviewed</dt>
             <dd>
               {opportunity.lastVerified
@@ -189,7 +177,7 @@ export function OpportunityDetail({
         <section className="experience-section">
           <SectionHeading
             eyebrow={opportunityCollectionLabel(similar)}
-            title="Keep searching"
+            title="Related opportunities"
           />
           <div className="stacked-results">
             {similar.map((item) => (

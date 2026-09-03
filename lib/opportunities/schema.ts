@@ -3,6 +3,8 @@ import type {
   DeadlineType,
   GeographyPreference,
   Opportunity,
+  PrivateReviewOpportunity,
+  PublicOpportunity,
   OpportunityReviewStatus,
   OpportunityType,
   PaidStatus,
@@ -10,6 +12,10 @@ import type {
   V1EducationStage,
   WorkFormat,
 } from '../../data/types.ts';
+import {
+  sanitizePublicCopy,
+  sanitizePublicCopyList,
+} from './public-copy.ts';
 
 export const OPPORTUNITY_SCHEMA_VERSION = 1;
 
@@ -168,7 +174,7 @@ export function isHttpsUrl(value: string | undefined): boolean {
 
 /** The single public visibility boundary for real opportunity records. */
 export function isPublishableOpportunity(opportunity: Opportunity): boolean {
-  if (opportunity.publicProjection === true)
+  if (opportunity.recordKind === 'public')
     return (
       opportunity.isDemo === false &&
       opportunity.verified === true &&
@@ -187,8 +193,8 @@ export function isPublishableOpportunity(opportunity: Opportunity): boolean {
 }
 
 export function toPublicOpportunity(
-  opportunity: Opportunity,
-): Opportunity | undefined {
+  opportunity: PrivateReviewOpportunity,
+): PublicOpportunity | undefined {
   if (!isPublishableOpportunity(opportunity)) return undefined;
   const {
     internalNotes: _internalNotes,
@@ -196,7 +202,33 @@ export function toPublicOpportunity(
     contentPolicyStatus: _contentPolicyStatus,
     reviewStatus: _reviewStatus,
     publish: _publish,
+    sourcePlatform: _sourcePlatform,
+    sourceJobId: _sourceJobId,
+    sourceIdentityKey: _sourceIdentityKey,
+    sourceIdentityStrategy: _sourceIdentityStrategy,
+    firstSeenAt: _firstSeenAt,
+    lastSeenAt: _lastSeenAt,
+    lastImportedAt: _lastImportedAt,
+    reviewedAt: _reviewedAt,
+    contentFlagCodes: _contentFlagCodes,
+    recordKind: _recordKind,
     ...factualRecord
   } = opportunity;
-  return { ...factualRecord, publicProjection: true };
+  return {
+    ...factualRecord,
+    recordKind: 'public',
+    summary: sanitizePublicCopy(factualRecord.summary),
+    description: sanitizePublicCopy(factualRecord.description),
+    programmeDetails: sanitizePublicCopyList(factualRecord.programmeDetails),
+    eligibilityNotes: sanitizePublicCopyList(
+      factualRecord.eligibilityNotes ?? [],
+    ),
+    languageRequirements: sanitizePublicCopyList(
+      factualRecord.languageRequirements ?? [],
+    ),
+    ...(factualRecord.visaNotes
+      ? { visaNotes: sanitizePublicCopy(factualRecord.visaNotes) }
+      : {}),
+    publicProjection: true,
+  };
 }

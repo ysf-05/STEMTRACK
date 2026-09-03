@@ -19,10 +19,14 @@ export interface Match<T> {
 
 const overlap = (selected: readonly string[], available: readonly string[]) =>
   selected.filter((value) => available.includes(value));
-const label = (score: number): MatchLabel =>
-  score >= 12
+const label = (
+  score: number,
+  dimensions: number,
+  excellentAt = 14,
+): MatchLabel =>
+  dimensions >= 3 && score >= excellentAt
     ? 'Excellent match'
-    : score >= 7
+    : dimensions >= 2 && score >= 7
       ? 'Strong match'
       : score > 0
         ? 'Relevant match'
@@ -67,10 +71,13 @@ export function scoreOpportunity(
     industries.length * 3 +
     locations.length * 3 +
     types.length * 3;
+  const dimensions = [stage, year, fields, industries, locations, types].filter(
+    (matches) => matches.length > 0,
+  ).length;
   return {
     item,
     score,
-    label: label(score),
+    label: label(score, dimensions, 18),
     eligible,
     reasons: uniqueReasons(fields, stage, year, industries, locations, types),
   };
@@ -80,11 +87,23 @@ export function scoreCareer(item: Career, prefs: Preferences): Match<Career> {
   const fields = overlap(prefs.fields, item.stemFields);
   const work = overlap(prefs.work, item.workStyles);
   const industries = overlap(prefs.industries, item.industries);
-  const score = fields.length * 5 + work.length * 4 + industries.length * 2;
+  const unrelatedAdvisoryPenalty =
+    item.workStyles.includes('Advise & Strategise') &&
+    !prefs.work.includes('Advise & Strategise')
+      ? 5
+      : 0;
+  const score =
+    fields.length * 5 +
+    work.length * 4 +
+    industries.length * 2 -
+    unrelatedAdvisoryPenalty;
+  const dimensions = [fields, work, industries].filter(
+    (matches) => matches.length > 0,
+  ).length;
   return {
     item,
     score,
-    label: label(score),
+    label: label(score, dimensions, 16),
     reasons: uniqueReasons(fields, work, industries),
   };
 }
@@ -106,10 +125,13 @@ export function scoreCompany(
     work.length * 3 +
     industries.length * 3 +
     locations.length * 3;
+  const dimensions = [fields, work, industries, locations].filter(
+    (matches) => matches.length > 0,
+  ).length;
   return {
     item,
     score,
-    label: label(score),
+    label: label(score, dimensions),
     reasons: uniqueReasons(fields, work, industries, locations),
   };
 }
@@ -128,10 +150,13 @@ export function scoreIndustry(
   );
   const industries = prefs.industries.includes(item.name) ? [item.name] : [];
   const score = fields.length * 4 + work.length * 2 + industries.length * 5;
+  const dimensions = [fields, work, industries].filter(
+    (matches) => matches.length > 0,
+  ).length;
   return {
     item,
     score,
-    label: label(score),
+    label: label(score, dimensions),
     reasons: uniqueReasons(industries, fields, work),
   };
 }
@@ -148,7 +173,12 @@ export function scoreInsight(
   ];
   const reasons = overlap(values, item.tags);
   const score = reasons.length * 3;
-  return { item, score, label: label(score), reasons: reasons.slice(0, 4) };
+  return {
+    item,
+    score,
+    label: label(score, Math.min(reasons.length, 3)),
+    reasons: reasons.slice(0, 4),
+  };
 }
 
 export function rankMatches<T>(
