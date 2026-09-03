@@ -25,7 +25,13 @@ export type GeographyPreference =
   | 'UAE'
   | 'Europe'
   | 'Middle East';
-export type OpportunityStatus = 'Open' | 'Closing soon' | 'Rolling' | 'Closed';
+export type OpportunityStatus =
+  | 'Open'
+  | 'Closing soon'
+  | 'Rolling'
+  | 'Closed'
+  | 'Needs verification';
+export type PaidStatus = 'Paid' | 'Unpaid' | 'Unknown';
 export type CompanyType =
   | 'Corporate'
   | 'Consultancy'
@@ -61,6 +67,12 @@ export interface Opportunity {
   applicationUrl?: string;
   sourceUrl?: string;
   lastVerified?: string;
+  verified?: boolean;
+  paidStatus?: PaidStatus;
+  salaryText?: string;
+  eligibilityNotes?: string[];
+  languageRequirements?: string[];
+  visaNotes?: string;
   featured: boolean;
   isDemo: boolean;
   createdAt: string;

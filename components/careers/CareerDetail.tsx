@@ -10,6 +10,7 @@ import { OpportunityCard } from '@/components/opportunities/OpportunityCard';
 import { DetailHeroFooter } from '@/components/shared/DetailHeroFooter';
 import { SectionHeading } from '@/components/shared/SectionHeading';
 import { SaveButton } from '@/components/saved/SaveButton';
+import { opportunityCollectionLabel } from '@/lib/opportunity-presentation';
 
 export function CareerDetail({ career }: { career: Career }) {
   const employers = companies.filter((company) =>
@@ -133,7 +134,7 @@ export function CareerDetail({ career }: { career: Career }) {
       {opportunities.length > 0 && (
         <section className="experience-section">
           <SectionHeading
-            eyebrow="POTENTIAL MATCHES"
+            eyebrow={opportunityCollectionLabel(opportunities)}
             title="Related opportunities on STEMTRACK"
             href={`/opportunities?field=${encodeURIComponent(career.stemFields[0])}`}
           />

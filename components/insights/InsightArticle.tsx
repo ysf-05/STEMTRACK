@@ -10,6 +10,7 @@ import { IndustryCard } from '@/components/industries/IndustryCard';
 import { OpportunityCard } from '@/components/opportunities/OpportunityCard';
 import { SectionHeading } from '@/components/shared/SectionHeading';
 import { SaveButton } from '@/components/saved/SaveButton';
+import { opportunityCollectionLabel } from '@/lib/opportunity-presentation';
 
 export function InsightArticle({ insight }: { insight: Insight }) {
   const careers = careersV2.filter((item) => insight.relatedCareerIds.includes(item.id));
@@ -36,6 +37,6 @@ export function InsightArticle({ insight }: { insight: Insight }) {
     {careers.length > 0 && <section className="experience-section related-content"><SectionHeading eyebrow="RELATED CAREERS" title="Explore the work" /><div className="career-grid">{careers.slice(0, 3).map((item) => <CareerCard key={item.id} career={item} />)}</div></section>}
     {industries.length > 0 && <section className="experience-section related-content"><SectionHeading eyebrow="RELATED INDUSTRIES" title="See the landscape" /><div className="industry-mini-grid">{industries.slice(0, 3).map((item, index) => <IndustryCard key={item.id} industry={item} index={index} />)}</div></section>}
     {employers.length > 0 && <section className="experience-section"><SectionHeading eyebrow="EDITORIAL CONNECTIONS" title="Employers to investigate" description="Organisations connected to this topic for further research—not evidence of current hiring." /><div className="employer-strip">{employers.map((company) => <Link key={company.id} href={`/companies/${company.slug}`}><b>{company.name}</b><span>{company.shortDescription}</span><ArrowRight /></Link>)}</div></section>}
-    {opportunities.length > 0 && <section className="experience-section"><SectionHeading eyebrow="SAMPLE OPPORTUNITIES" title="Related programmes" /><div className="stacked-results">{opportunities.map((item) => <OpportunityCard key={item.id} opportunity={item} />)}</div></section>}
+    {opportunities.length > 0 && <section className="experience-section"><SectionHeading eyebrow={opportunityCollectionLabel(opportunities)} title="Related programmes" /><div className="stacked-results">{opportunities.map((item) => <OpportunityCard key={item.id} opportunity={item} />)}</div></section>}
   </>;
 }

@@ -5,6 +5,7 @@ export type OpportunitySort='relevance'|'deadline'|'recent';
 export const emptyOpportunityFilters:OpportunityFilters={keyword:'',opportunityType:'',field:'',industry:'',stage:'',year:'',location:'',status:''};
 
 export function opportunityStatus(opportunity:Opportunity, now=new Date()):OpportunityStatus {
+  if(!opportunity.isDemo && opportunity.verified!==true) return 'Needs verification';
   if(!opportunity.deadline) return 'Rolling';
   const days=(new Date(`${opportunity.deadline}T23:59:59Z`).getTime()-now.getTime())/86_400_000;
   if(days<0) return 'Closed';

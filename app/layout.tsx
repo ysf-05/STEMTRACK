@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
+import { SITE_URL } from '@/lib/site-metadata';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -13,11 +14,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase:new URL('https://stemtrack-careers.yusuf-sami2015.chatgpt.site'),
-  title:'STEMTRACK — STEM career intelligence',
+  metadataBase:new URL(SITE_URL),
+  icons:{icon:'/favicon.svg'},
+  title:'STEM career intelligence | STEMTRACK',
   description:'Explore STEM careers, companies and opportunities matched to your background and interests.',
-  openGraph:{title:'STEMTRACK — STEM career intelligence',description:'Explore STEM careers, companies and opportunities matched to your background and interests.',type:'website',images:[{url:'/og.png',width:1729,height:910,alt:'STEMTRACK — Discover where STEM can take you.'}]},
-  twitter:{card:'summary_large_image',title:'STEMTRACK — STEM career intelligence',description:'Explore STEM careers, companies and opportunities matched to your background and interests.',images:['/og.png']}
+  openGraph:{title:'STEM career intelligence | STEMTRACK',description:'Explore STEM careers, companies and opportunities matched to your background and interests.',siteName:'STEMTRACK',type:'website',images:[{url:'/og.png',width:1729,height:910,alt:'STEMTRACK — Discover where STEM can take you.'}]},
+  twitter:{card:'summary_large_image',title:'STEM career intelligence | STEMTRACK',description:'Explore STEM careers, companies and opportunities matched to your background and interests.',images:['/og.png']}
 };
 
 export default function RootLayout({

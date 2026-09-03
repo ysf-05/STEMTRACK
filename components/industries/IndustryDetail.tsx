@@ -10,6 +10,7 @@ import { OpportunityCard } from '@/components/opportunities/OpportunityCard';
 import { InsightCard } from '@/components/insights/InsightCard';
 import { SectionHeading } from '@/components/shared/SectionHeading';
 import { DetailHeroFooter } from '@/components/shared/DetailHeroFooter';
+import { opportunityCollectionLabel } from '@/lib/opportunity-presentation';
 
 export function IndustryDetail({ industry }: { industry: Industry }) {
   const careers = careersV2.filter((career) => industry.careerIds.includes(career.id));
@@ -83,7 +84,7 @@ export function IndustryDetail({ industry }: { industry: Industry }) {
 
       {careers.length > 0 && <section className="experience-section"><SectionHeading eyebrow="CAREER MAP" title="Example careers" /><div className="career-grid">{careers.map((career) => <CareerCard key={career.id} career={career} />)}</div></section>}
       {employers.length > 0 && <section className="experience-section"><SectionHeading eyebrow="EMPLOYER LANDSCAPE" title="Organisations to investigate" /><div className="employer-strip">{employers.map((company) => <Link key={company.id} href={`/companies/${company.slug}`}><b>{company.name}</b><span>{company.shortDescription}</span><ArrowRight /></Link>)}</div></section>}
-      {opportunities.length > 0 && <section className="experience-section"><SectionHeading eyebrow="SAMPLE OPPORTUNITIES" title="See related programmes" href={`/opportunities?industry=${encodeURIComponent(industry.name)}`} /><div className="stacked-results">{opportunities.map((item) => <OpportunityCard key={item.id} opportunity={item} />)}</div></section>}
+      {opportunities.length > 0 && <section className="experience-section"><SectionHeading eyebrow={opportunityCollectionLabel(opportunities)} title="See related programmes" href={`/opportunities?industry=${encodeURIComponent(industry.name)}`} /><div className="stacked-results">{opportunities.map((item) => <OpportunityCard key={item.id} opportunity={item} />)}</div></section>}
       {insights.length > 0 && <section className="experience-section"><SectionHeading eyebrow="READ NEXT" title="Understand the sector" /><div className="insight-grid">{insights.map((item) => <InsightCard key={item.id} insight={item} />)}</div></section>}
     </>
   );

@@ -17,6 +17,14 @@ import { CareerCard } from '@/components/careers/CareerCard';
 import { CompanyCard } from '@/components/companies/CompanyCard';
 import { SectionHeading } from '@/components/shared/SectionHeading';
 import { DetailHeroFooter } from '@/components/shared/DetailHeroFooter';
+import {
+  canApplyToOpportunity,
+  formatOpportunityLocations,
+  isVerifiedOpportunity,
+  opportunityCollectionLabel,
+  opportunityRecordLabel,
+  opportunityStatusClass,
+} from '@/lib/opportunity-presentation';
 export function OpportunityDetail({
   opportunity,
 }: {
@@ -46,6 +54,9 @@ export function OpportunityDetail({
     company = opportunity.companyId
       ? companies.find((item) => item.id === opportunity.companyId)
       : undefined;
+  const verified = isVerifiedOpportunity(opportunity);
+  const canApply = canApplyToOpportunity(opportunity);
+  const statusClass = opportunityStatusClass(status);
   return (
     <>
       <section className="detail-hero opportunity-detail-hero">
@@ -54,9 +65,9 @@ export function OpportunityDetail({
           Back to opportunities
         </Link>
         <div className="opportunity-detail-status">
-          <span className="demo-flag">DEMO OPPORTUNITY</span>
+          <span className={opportunity.isDemo ? 'demo-flag' : 'record-flag'}>{opportunityRecordLabel(opportunity)}</span>
           <span
-            className={`status status--${status.toLowerCase().replace(' ', '-')}`}
+            className={`status status--${statusClass}`}
           >
             <Clock3 />
             {status}
@@ -71,20 +82,18 @@ export function OpportunityDetail({
       </section>
       <section className="opportunity-detail-layout">
         <div className="detail-content">
-          <div className="trust-notice">
+          {(opportunity.isDemo || !verified) && <div className="trust-notice">
             <ShieldCheck />
             <div>
-              <b>This is demo data</b>
-              <p>
-                This example helps you explore the information a programme may
-                provide. It is not a live vacancy; confirm any real programme
-                directly with the employer.
-              </p>
+              <b>{opportunity.isDemo ? 'This is demo data' : 'This record needs verification'}</b>
+              <p>{opportunity.isDemo
+                ? 'This example helps you explore the information a programme may provide. It is not a live vacancy; confirm any real programme directly with the employer.'
+                : 'STEMTRACK has not verified this record against an official source. No application action is shown until that check is complete.'}</p>
               <Link href="/methodology">
                 How STEMTRACK handles opportunity data
               </Link>
             </div>
-          </div>
+          </div>}
           <section>
             <p className="eyebrow">THE OPPORTUNITY</p>
             <h2>What the programme involves</h2>
@@ -100,7 +109,7 @@ export function OpportunityDetail({
           </section>
           <section>
             <p className="eyebrow">ELIGIBILITY</p>
-            <h2>Who this sample is designed for</h2>
+            <h2>Who this programme is for</h2>
             <div className="eligibility-grid">
               <div>
                 <span>Study level</span>
@@ -117,15 +126,19 @@ export function OpportunityDetail({
                 <b>{opportunity.stemFields.join(' · ')}</b>
               </div>
             </div>
+            {opportunity.eligibilityNotes?.length ? <div className="opportunity-notes"><h3>Eligibility notes</h3><ul>{opportunity.eligibilityNotes.map((note) => <li key={note}>{note}</li>)}</ul></div> : null}
+            {opportunity.languageRequirements?.length ? <div className="opportunity-notes"><h3>Language requirements</h3><ul>{opportunity.languageRequirements.map((requirement) => <li key={requirement}>{requirement}</li>)}</ul></div> : null}
+            {opportunity.visaNotes ? <div className="opportunity-notes"><h3>Visa information</h3><p>{opportunity.visaNotes}</p></div> : null}
           </section>
           <section>
             <p className="eyebrow">APPLICATION INFORMATION</p>
-            <h2>Verify before you act</h2>
-            <p>
-              No real application link is provided for this demo record. A live
-              record would display its employer source, verified date, deadline
-              and external application route here.
-            </p>
+            <h2>{verified ? 'Use the official employer route' : 'Verify before you act'}</h2>
+            <p>{opportunity.isDemo
+              ? 'No real application link is provided for this demo record. A verified live record can display its official source, reviewed date, deadline and external application route here.'
+              : verified
+                ? 'This record has been checked against the official source shown below. Recheck its details on the employer site before applying.'
+                : 'This record does not yet have a verified application route. Check the official source before taking action.'}</p>
+            {verified && opportunity.sourceUrl && <a className="text-link external-source-link" href={opportunity.sourceUrl} target="_blank" rel="noopener noreferrer">Official opportunity source <ExternalLink /></a>}
           </section>
         </div>
         <aside className="detail-aside">
@@ -136,7 +149,7 @@ export function OpportunityDetail({
             <dt>Location</dt>
             <dd>
               <MapPin />
-              {opportunity.locations.join(' · ')}
+              {formatOpportunityLocations(opportunity)}
             </dd>
             <dt>Format</dt>
             <dd>{opportunity.workFormat}</dd>
@@ -152,6 +165,7 @@ export function OpportunityDetail({
                   })
                 : 'Rolling'}
             </dd>
+            {opportunity.paidStatus && <><dt>Pay</dt><dd>{opportunity.paidStatus}{opportunity.salaryText ? ` · ${opportunity.salaryText}` : ''}</dd></>}
             <dt>Last reviewed</dt>
             <dd>
               {opportunity.lastVerified
@@ -165,14 +179,14 @@ export function OpportunityDetail({
                 : 'Not recorded'}
             </dd>
           </dl>
-          {opportunity.applicationUrl && !opportunity.isDemo && (
+          {canApply && (
             <a
               className="btn"
               href={opportunity.applicationUrl}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
             >
-              Apply externally
+              Apply on employer site
               <ExternalLink />
             </a>
           )}
@@ -181,7 +195,7 @@ export function OpportunityDetail({
       {similar.length > 0 && (
         <section className="experience-section">
           <SectionHeading
-            eyebrow="SIMILAR OPPORTUNITIES"
+            eyebrow={opportunityCollectionLabel(similar)}
             title="Keep searching"
           />
           <div className="stacked-results">

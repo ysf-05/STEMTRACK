@@ -12,8 +12,11 @@ import { IndustryCard } from '@/components/industries/IndustryCard';
 import { CompanyCard } from '@/components/companies/CompanyCard';
 import { InsightFeature } from '@/components/insights/InsightFeature';
 import { SectionHeading } from '@/components/shared/SectionHeading';
+import { opportunityCollectionLabel } from '@/lib/opportunity-presentation';
 export function Home() {
   const feature = insightsV2.find((item) => item.featured) ?? insightsV2[0];
+  const featuredOpportunities = opportunitiesV2.filter((item) => item.featured).slice(0, 3);
+  const sampleOpportunities = featuredOpportunities.length > 0 && featuredOpportunities.every((item) => item.isDemo);
   return (
     <>
       <section className="home-hero">
@@ -81,16 +84,13 @@ export function Home() {
       </section>
       <section className="experience-section home-opportunities">
         <SectionHeading
-          eyebrow="SAMPLE OPPORTUNITIES"
-          title="Explore possible next steps"
-          description="Use these clearly labelled examples to learn what to look for in a real programme."
+          eyebrow={opportunityCollectionLabel(featuredOpportunities)}
+          title={sampleOpportunities ? 'Explore possible next steps' : 'Explore current next steps'}
+          description={sampleOpportunities ? 'Use these clearly labelled examples to learn what to look for in a real programme.' : 'Review programme details, then confirm them with the official employer source.'}
           href="/opportunities"
         />
         <div className="stacked-results">
-          {opportunitiesV2
-            .filter((item) => item.featured)
-            .slice(0, 3)
-            .map((item) => (
+          {featuredOpportunities.map((item) => (
               <OpportunityCard key={item.id} opportunity={item} />
             ))}
         </div>

@@ -8,7 +8,8 @@ import { insightsV2 } from '../data/insights.ts';
 import { companies } from '../data/companies.ts';
 import { educationStages, industryNames, locations, opportunityPrioritiesFor, opportunityTypes, stemFields, undergraduateYears, workStyles } from '../data/taxonomies.ts';
 import { emptyPreferences, LEGACY_PREFERENCES_KEY, loadPreferences, PREFERENCES_KEY, sanitisePreferences } from '../lib/preferences.ts';
-import { filterOpportunities, filtersFromSearchParams, filtersToSearchParams, sortOpportunities } from '../lib/filters.ts';
+import { filterOpportunities, filtersFromSearchParams, filtersToSearchParams, opportunityStatus, sortOpportunities } from '../lib/filters.ts';
+import { canApplyToOpportunity, formatOpportunityLocations, isVerifiedOpportunity, opportunityCollectionLabel, opportunityRecordLabel } from '../lib/opportunity-presentation.ts';
 import { rankMatches, scoreCareer, scoreCompany, scoreOpportunity } from '../lib/recommendations.ts';
 import { groupSearch } from '../lib/search.ts';
 import { emptySavedItems, parseSavedItems, SAVED_ITEMS_KEY, toggleSavedItem } from '../lib/saved.ts';
@@ -299,4 +300,99 @@ test('prominent copy contains no internal design rationale or unverified hiring 
   assert(!/Companies that hire this kind of talent|Roles this employer hires/.test(copy));
   assert(copy.includes('not evidence of a current vacancy'));
   assert(copy.includes('not verified current hiring'));
+});
+
+test('Insight article rhythm is explicit for headings, paragraphs, callouts and sections', () => {
+  const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+  for (const selector of ['.article-body section+section', '.article-body h2', '.article-body p{', '.article-body p+p', '.article-body p+blockquote', '.article-body blockquote{', '.article-body blockquote+*']) {
+    assert(css.includes(selector), `Missing explicit article rhythm rule: ${selector}`);
+  }
+  assert(/\.article-body p\{[^}]*margin:0/.test(css));
+  assert(/\.article-body h2\{[^}]*margin:0 0/.test(css));
+  assert(/\.article-body blockquote\{[^}]*margin:/.test(css));
+});
+
+test('opportunity presentation distinguishes demo, verified and unverified live records', () => {
+  const demo = opportunitiesV2[0];
+  const verified = {
+    ...demo,
+    id: 'verified-fixture',
+    slug: 'verified-fixture',
+    companyName: 'Verified Employer',
+    title: 'Verified Engineering Programme',
+    summary: 'A verified test fixture.',
+    description: 'A verified test fixture used only by automated tests.',
+    isDemo: false,
+    verified: true,
+    applicationUrl: 'https://example.com/apply',
+    sourceUrl: 'https://example.com/programme',
+    locationDetails: [{ city: 'London', country: 'United Kingdom', region: 'Europe' }],
+    paidStatus: 'Paid',
+    salaryText: 'Salary supplied by employer',
+    eligibilityNotes: ['Confirm degree requirements at source.'],
+    languageRequirements: ['English'],
+    visaNotes: 'Check employer guidance.',
+  };
+  const unverified = { ...verified, id: 'unverified-fixture', verified: false };
+  assert.equal(opportunityRecordLabel(demo), 'Demo opportunity');
+  assert.equal(canApplyToOpportunity(demo), false);
+  assert.equal(isVerifiedOpportunity(verified), true);
+  assert.equal(canApplyToOpportunity(verified), true);
+  assert.equal(opportunityRecordLabel(verified), 'Verified opportunity');
+  assert.equal(formatOpportunityLocations(verified), 'London, United Kingdom');
+  assert.equal(canApplyToOpportunity(unverified), false);
+  assert.equal(opportunityStatus(unverified), 'Needs verification');
+  assert.equal(opportunityCollectionLabel([demo]), 'SAMPLE OPPORTUNITIES');
+  assert.equal(opportunityCollectionLabel([demo, verified]), 'OPPORTUNITIES');
+});
+
+test('verified application actions are guarded and demo copy is data-conditional', () => {
+  const detail = readFileSync(new URL('../components/opportunities/OpportunityDetail.tsx', import.meta.url), 'utf8');
+  const card = readFileSync(new URL('../components/opportunities/OpportunityCard.tsx', import.meta.url), 'utf8');
+  const directory = readFileSync(new URL('../components/opportunities/OpportunitiesDirectory.tsx', import.meta.url), 'utf8');
+  assert(detail.includes('canApplyToOpportunity'));
+  assert(detail.includes('Apply on employer site'));
+  assert(detail.includes('rel="noopener noreferrer"'));
+  assert(!detail.includes('Who this sample is designed for'));
+  assert(card.includes('opportunityRecordLabel(opportunity)'));
+  assert(directory.includes('opportunityCollectionCopy(opportunitiesV2)'));
+});
+
+test('unknown routes use the polished not-found boundary', () => {
+  const routePage = readFileSync(new URL('../app/[...path]/page.tsx', import.meta.url), 'utf8');
+  const notFoundPage = readFileSync(new URL('../app/not-found.tsx', import.meta.url), 'utf8');
+  assert(routePage.includes('if(!isKnownPath(pathname)) notFound()'));
+  assert(notFoundPage.includes('404 · PAGE NOT FOUND'));
+  assert(notFoundPage.includes('Return to Discover'));
+  assert(notFoundPage.includes('Explore careers'));
+});
+
+test('SEO metadata, canonicals, robots and sitemap are route-aware', () => {
+  const metadata = readFileSync(new URL('../lib/site-metadata.ts', import.meta.url), 'utf8');
+  const catchall = readFileSync(new URL('../app/[...path]/page.tsx', import.meta.url), 'utf8');
+  const robots = readFileSync(new URL('../app/robots.ts', import.meta.url), 'utf8');
+  const sitemap = readFileSync(new URL('../app/sitemap.ts', import.meta.url), 'utf8');
+  assert(metadata.includes("alternates: { canonical: pathname }"));
+  assert(metadata.includes('!isVerifiedOpportunity(item)'));
+  assert(metadata.includes("title: 'STEM career explorer'"));
+  assert(catchall.includes('metadataForPath'));
+  assert(robots.includes("disallow: ['/my-track', '/personalise']"));
+  assert(sitemap.includes('filter(isVerifiedOpportunity)'));
+});
+
+test('external URLs are explicit HTTPS destinations and never placeholders', () => {
+  const urls = companies.filter((company) => company.website && company.websiteVerified).map((company) => company.website);
+  for (const url of urls) {
+    assert.doesNotThrow(() => new URL(url));
+    assert.equal(new URL(url).protocol, 'https:');
+    assert.notEqual(url, '#');
+  }
+  assert(opportunitiesV2.every((item) => !item.applicationUrl && !item.sourceUrl), 'Demo opportunities must not carry external actions');
+});
+
+test('editorial exclusions include gambling and alcohol-focused employment', () => {
+  const text = JSON.stringify({ careersV2, companies, industriesV2, insightsV2, opportunitiesV2 }).toLowerCase();
+  for (const phrase of ['investment banking', 'fixed income', 'quant trading', 'quantitative finance', 'weapons manufacturing', 'casino operator', 'alcohol producer']) {
+    assert(!text.includes(phrase), phrase);
+  }
 });

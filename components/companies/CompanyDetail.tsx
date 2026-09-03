@@ -13,6 +13,7 @@ import { Tag } from '@/components/shared/Tag';
 import { DetailHeroFooter } from '@/components/shared/DetailHeroFooter';
 import { SectionHeading } from '@/components/shared/SectionHeading';
 import { SaveButton } from '@/components/saved/SaveButton';
+import { opportunityCollectionLabel } from '@/lib/opportunity-presentation';
 export function CompanyDetail({ company }: { company: Company }) {
   const careers = careersV2
       .filter(
@@ -106,7 +107,7 @@ export function CompanyDetail({ company }: { company: Company }) {
               className="btn"
               href={company.website}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
             >
               Company website
               <ExternalLink />
@@ -144,9 +145,9 @@ export function CompanyDetail({ company }: { company: Company }) {
       {opportunities.length > 0 && (
         <section className="experience-section">
           <SectionHeading
-            eyebrow="SAMPLE OPPORTUNITIES"
+            eyebrow={opportunityCollectionLabel(opportunities)}
             title="Programmes related to this organisation"
-            description="Sample records for exploration; confirm current availability with the provider."
+            description={opportunities.every((item) => item.isDemo) ? 'Sample records for exploration; confirm current availability with the provider.' : 'Related records for exploration; confirm current availability with the official employer source.'}
           />
           <div className="stacked-results">
             {opportunities.map((item) => (
