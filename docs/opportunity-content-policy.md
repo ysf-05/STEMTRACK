@@ -6,14 +6,14 @@ Opportunity review happens at listing level. An employer profile is never a blan
 
 Every future imported record should retain its original title, employer, business unit, location, description, source URL and verification date. The review decision must be traceable to evidence on that record.
 
-## Suggested fields
-
-The existing opportunity shape can be extended before any ingestion work begins:
+## Implemented review fields
 
 - `businessUnit?: string` — the named division, practice, laboratory or operating unit.
 - `roleFamily?: string` — a controlled role grouping such as engineering, research, data, healthcare, operations or technical consulting.
 - `contentFlags?: string[]` — review signals such as ambiguous-employer-scope, prohibited-role-family, missing-source or insufficient-detail.
-- `reviewStatus?: 'unreviewed' | 'approved' | 'excluded' | 'needs-review'` — the editorial state of the individual listing.
+- `reviewStatus` — Approved, Hold, Needs verification, Draft or Rejected.
+- `contentPolicyStatus` — Clear, Needs review or Excluded.
+- `publish` and `verified` — independent release and source-verification decisions.
 
 ## Review sequence
 
@@ -34,4 +34,4 @@ The existing opportunity shape can be extended before any ingestion work begins:
 
 ## Implementation boundary
 
-This document defines the future review model only. It does not authorise scraping, automated ingestion, database changes or publication of real listings.
+The local XLSX/CSV importer enforces these fields at the public repository boundary. This does not authorise scraping, automated collection, database changes or deployment. Future collectors must submit records to the same review gate rather than publishing directly.

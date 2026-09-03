@@ -1,10 +1,11 @@
 import type { Opportunity } from '@/data/types';
+import { opportunityTypes, undergraduateYears } from '@/data/taxonomies';
 import type { OpportunityFilters as FilterState } from '@/lib/filters';
 import { X } from 'lucide-react';
 
 const unique=(values:string[])=>[...new Set(values)].sort();
 export function OpportunityFilters({items,filters,onChange,onClear,className=''}:{items:Opportunity[];filters:FilterState;onChange:(key:keyof FilterState,value:string)=>void;onClear:()=>void;className?:string}){
-  const options={opportunityType:unique(items.map(x=>x.opportunityType)),field:unique(items.flatMap(x=>x.stemFields)),industry:unique(items.flatMap(x=>x.industries)),stage:unique(items.flatMap(x=>x.educationStages)),year:unique(items.flatMap(x=>x.undergraduateYears)),location:unique(items.flatMap(x=>x.locations)),status:['Open','Closing soon','Rolling','Closed','Needs verification']};
+  const options={opportunityType:[...opportunityTypes],field:unique(items.flatMap(x=>x.stemFields)),industry:unique(items.flatMap(x=>x.industries)),stage:unique(items.flatMap(x=>x.educationStages)),year:[...undergraduateYears],location:unique(items.flatMap(x=>x.locations)),status:['Open','Closing soon','Rolling','Deadline not stated','Closed']};
   const labels={opportunityType:'Opportunity type',field:'STEM field',industry:'Industry',stage:'Education stage',year:'Undergraduate year',location:'Location',status:'Deadline / status'};
   const active=Object.values(filters).some(Boolean);
   return <aside className={`opportunity-filters ${className}`} aria-label="Opportunity filters">

@@ -19,6 +19,7 @@ import { SectionHeading } from '@/components/shared/SectionHeading';
 import { DetailHeroFooter } from '@/components/shared/DetailHeroFooter';
 import {
   canApplyToOpportunity,
+  formatOpportunityDeadline,
   formatOpportunityLocations,
   isVerifiedOpportunity,
   opportunityCollectionLabel,
@@ -152,20 +153,12 @@ export function OpportunityDetail({
               {formatOpportunityLocations(opportunity)}
             </dd>
             <dt>Format</dt>
-            <dd>{opportunity.workFormat}</dd>
+            <dd>{opportunity.workFormat ?? 'Not stated'}</dd>
             <dt>Deadline</dt>
-            <dd>
-              {opportunity.deadline
-                ? new Date(
-                    `${opportunity.deadline}T12:00:00`,
-                  ).toLocaleDateString('en-GB', {
-                    day: 'numeric',
-                    month: 'long',
-                    year: 'numeric',
-                  })
-                : 'Rolling'}
-            </dd>
-            {opportunity.paidStatus && <><dt>Pay</dt><dd>{opportunity.paidStatus}{opportunity.salaryText ? ` · ${opportunity.salaryText}` : ''}</dd></>}
+            <dd>{formatOpportunityDeadline(opportunity)}</dd>
+            {opportunity.startDateText && <><dt>Starts</dt><dd>{opportunity.startDateText}</dd></>}
+            {opportunity.durationText && <><dt>Duration</dt><dd>{opportunity.durationText}</dd></>}
+            <dt>Pay</dt><dd>{opportunity.paidStatus}{opportunity.salaryText ? ` · ${opportunity.salaryText}` : ''}</dd>
             <dt>Last reviewed</dt>
             <dd>
               {opportunity.lastVerified
@@ -179,7 +172,7 @@ export function OpportunityDetail({
                 : 'Not recorded'}
             </dd>
           </dl>
-          {canApply && (
+          {canApply && status !== 'Closed' && (
             <a
               className="btn"
               href={opportunity.applicationUrl}

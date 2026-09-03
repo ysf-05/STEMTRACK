@@ -29,9 +29,29 @@ export type OpportunityStatus =
   | 'Open'
   | 'Closing soon'
   | 'Rolling'
+  | 'Deadline not stated'
   | 'Closed'
   | 'Needs verification';
+export type OpportunityType =
+  | 'Internship'
+  | 'Industrial placement'
+  | 'Research placement'
+  | 'Apprenticeship'
+  | 'Work experience'
+  | 'Insight / spring programme'
+  | 'School-leaver / entry-level role'
+  | 'Graduate role'
+  | 'Scholarship / fellowship';
+export type DeadlineType = 'Fixed' | 'Rolling' | 'Not stated';
 export type PaidStatus = 'Paid' | 'Unpaid' | 'Unknown';
+export type WorkFormat = 'On-site' | 'Hybrid' | 'Remote' | 'Varies';
+export type ContentPolicyStatus = 'Clear' | 'Needs review' | 'Excluded';
+export type OpportunityReviewStatus =
+  | 'Approved'
+  | 'Hold'
+  | 'Needs verification'
+  | 'Draft'
+  | 'Rejected';
 export type CompanyType =
   | 'Corporate'
   | 'Consultancy'
@@ -54,7 +74,8 @@ export interface Opportunity {
   companyName: string;
   summary: string;
   description: string;
-  opportunityType: string;
+  sourceOpportunityLabel?: string;
+  opportunityType: OpportunityType;
   industries: string[];
   stemFields: string[];
   educationStages: EducationStage[];
@@ -62,20 +83,35 @@ export interface Opportunity {
   locations: GeographyPreference[];
   locationDetails?: GeographicLocation[];
   locationScope?: 'single-location' | 'multi-location' | 'global';
-  workFormat: 'On-site' | 'Hybrid' | 'Remote' | 'Varies';
+  locationDisplayText?: string;
+  workFormat?: WorkFormat;
+  deadlineType: DeadlineType;
   deadline?: string;
+  sourcePostedDate?: string;
+  startDateText?: string;
+  durationText?: string;
   applicationUrl?: string;
-  sourceUrl?: string;
-  lastVerified?: string;
-  verified?: boolean;
-  paidStatus?: PaidStatus;
+  sourceUrl: string;
+  sourcePlatform: string;
+  sourceJobId?: string;
+  businessUnit?: string;
+  roleFamily?: string;
+  lastVerified: string;
+  verified: boolean;
+  paidStatus: PaidStatus;
   salaryText?: string;
   eligibilityNotes?: string[];
   languageRequirements?: string[];
   visaNotes?: string;
+  contentPolicyStatus?: ContentPolicyStatus;
+  contentFlags?: string[];
+  reviewStatus?: OpportunityReviewStatus;
+  publish?: boolean;
+  publicProjection?: true;
   featured: boolean;
   isDemo: boolean;
-  createdAt: string;
+  dateAdded: string;
+  internalNotes?: string;
   programmeDetails: string[];
   tags: string[];
 }
@@ -211,7 +247,7 @@ export interface Preferences {
   work: WorkStyle[];
   industries: string[];
   locations: GeographyPreference[];
-  opportunityTypes: string[];
+  opportunityTypes: OpportunityType[];
 }
 
 export type SavedEntityType = 'career' | 'company' | 'insight';

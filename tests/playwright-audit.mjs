@@ -258,7 +258,7 @@ await run('Opportunities: search, every filter, chips, clear, sorting, cards and
   const detailHref=await page.locator('.opportunity-card a').first().getAttribute('href');
   assert(detailHref);
   await clickLink(page,page.locator('.opportunity-card a').first(),detailHref);
-  assert((await page.locator('.demo-flag').first().textContent())?.toLowerCase().includes('demo'));
+  assert((await page.locator('.record-flag').first().textContent())?.toLowerCase().includes('verified'));
   await clickLink(page,page.getByRole('link',{name:/Back to opportunities/}),'/opportunities');
   await assertNoDiagnostics(desktopErrors,'opportunity interactions');
 });
@@ -469,7 +469,7 @@ await run('Article typography uses deliberate computed spacing on desktop',async
   await assertNoDiagnostics(desktopErrors,'article typography');
 });
 
-await run('SEO metadata is unique, canonical and demo opportunity details are noindex',async()=>{
+await run('SEO metadata is unique, canonical and verified opportunity details are indexable',async()=>{
   const cases=[
     ['/',/STEM career intelligence/,true],
     ['/careers',/STEM career explorer/,true],
@@ -477,7 +477,7 @@ await run('SEO metadata is unique, canonical and demo opportunity details are no
     ['/companies/microsoft',/Microsoft/,true],
     ['/industries/semiconductors',/Semiconductors/,true],
     ['/insights/test-a-stem-career-direction-before-committing',/How to test a STEM career direction/,true],
-    ['/opportunities/materials-r-and-d-industrial-placement',/Materials R&D Industrial Placement/,false],
+    ['/opportunities/medtronic-engineering-intern-summer-2027-7ea72fdd',/Engineering Intern/,true],
   ];
   const titles=new Set();
   for(const [route,titlePattern,indexable] of cases){

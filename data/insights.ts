@@ -46,7 +46,7 @@ const insightSeeds: Insight[] = [
       'consulting',
     ],
     relatedCompanyIds: ['gsk', 'airbus', 'microsoft', 'deloitte'],
-    relatedOpportunityIds: ['opp-03', 'opp-06', 'opp-08'],
+    relatedOpportunityIds: ['opp-d5148439f77ec848', 'opp-c2626b45ddc17bc7', 'opp-436b2648ea5a5095'],
     tags: [
       'Career exploration',
       'Biology',
@@ -98,7 +98,7 @@ const insightSeeds: Insight[] = [
       'healthcare-medtech',
     ],
     relatedCompanyIds: ['amgen', 'roche', 'medtronic'],
-    relatedOpportunityIds: ['opp-03', 'opp-07'],
+    relatedOpportunityIds: ['opp-01de3e3494c22f7a', 'opp-7ea72fdd3ddc0297'],
     tags: ['Biology', 'Medicine', 'Healthcare / MedTech', 'Career exploration'],
   },
   {
@@ -139,7 +139,7 @@ const insightSeeds: Insight[] = [
     ],
     relatedIndustryIds: ['semiconductors', 'advanced-materials'],
     relatedCompanyIds: ['asml', 'intel', 'tsmc'],
-    relatedOpportunityIds: ['opp-04'],
+    relatedOpportunityIds: ['opp-f80041bbe17a700d', 'opp-80685c76313e43de'],
     tags: [
       'Semiconductors',
       'Physics',
@@ -187,7 +187,7 @@ const insightSeeds: Insight[] = [
     ],
     relatedIndustryIds: ['technology', 'healthcare-medtech', 'aerospace'],
     relatedCompanyIds: ['microsoft', 'siemens', 'medtronic'],
-    relatedOpportunityIds: ['opp-08'],
+    relatedOpportunityIds: ['opp-65989966d40df2ba'],
     tags: [
       'Engineering',
       'Computer Science',
@@ -238,7 +238,7 @@ const insightSeeds: Insight[] = [
       'climate-sustainability',
     ],
     relatedCompanyIds: ['google', 'ge-healthcare', 'siemens-energy'],
-    relatedOpportunityIds: ['opp-02', 'opp-07'],
+    relatedOpportunityIds: ['opp-c2626b45ddc17bc7', 'opp-aa6034d454a8e31c'],
     tags: [
       'Data',
       'Mathematics',
@@ -286,7 +286,7 @@ const insightSeeds: Insight[] = [
     ],
     relatedIndustryIds: ['healthcare-medtech', 'biotechnology'],
     relatedCompanyIds: ['medtronic', 'philips', 'siemens-healthineers'],
-    relatedOpportunityIds: ['opp-07'],
+    relatedOpportunityIds: ['opp-7ea72fdd3ddc0297', 'opp-e255b345f5a7498d'],
     tags: ['Healthcare / MedTech', 'Medicine', 'Engineering', 'Biology'],
   },
   {
@@ -332,7 +332,7 @@ const insightSeeds: Insight[] = [
       'pharmaceuticals',
     ],
     relatedCompanyIds: ['thermo-fisher-scientific', 'illumina', 'astrazeneca'],
-    relatedOpportunityIds: ['opp-03', 'opp-04', 'opp-07'],
+    relatedOpportunityIds: ['opp-f80041bbe17a700d', 'opp-d5148439f77ec848', 'opp-80685c76313e43de'],
     tags: [
       'Research',
       'Applications',
@@ -385,7 +385,7 @@ const insightSeeds: Insight[] = [
       'advanced-materials',
     ],
     relatedCompanyIds: ['orsted', 'vestas', 'climeworks'],
-    relatedOpportunityIds: ['opp-02', 'opp-05'],
+    relatedOpportunityIds: ['opp-d2450bdedb82309e', 'opp-d5148439f77ec848'],
     tags: [
       'Climate & Sustainability',
       'Engineering',
@@ -433,7 +433,7 @@ const insightSeeds: Insight[] = [
     ],
     relatedIndustryIds: ['advanced-materials', 'aerospace', 'semiconductors'],
     relatedCompanyIds: ['saint-gobain', 'airbus', 'asml'],
-    relatedOpportunityIds: ['opp-01', 'opp-08'],
+    relatedOpportunityIds: ['opp-270330067320cb29', 'opp-24b922116d812ee0'],
     tags: [
       'Applications',
       'Undergraduate',

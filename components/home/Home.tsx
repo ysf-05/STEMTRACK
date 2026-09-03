@@ -15,7 +15,10 @@ import { SectionHeading } from '@/components/shared/SectionHeading';
 import { opportunityCollectionLabel } from '@/lib/opportunity-presentation';
 export function Home() {
   const feature = insightsV2.find((item) => item.featured) ?? insightsV2[0];
-  const featuredOpportunities = opportunitiesV2.filter((item) => item.featured).slice(0, 3);
+  const featuredOpportunities = opportunitiesV2
+    .filter((item) => item.featured)
+    .concat(opportunitiesV2.filter((item) => !item.featured))
+    .slice(0, 3);
   const sampleOpportunities = featuredOpportunities.length > 0 && featuredOpportunities.every((item) => item.isDemo);
   return (
     <>

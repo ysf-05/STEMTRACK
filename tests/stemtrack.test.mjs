@@ -18,14 +18,15 @@ const collections = { careers: careersV2, companies, industries: industriesV2, i
 const excludedCompanyIds = ['mubadala', 'adq', 'blackrock', 'goldman-sachs', 'temasek', 'gic', 'boeing', 'bae-systems', 'honeywell'];
 
 test('recommendation scoring keeps stage and year hard while preferences remain soft', () => {
-  const prefs = { ...emptyPreferences, stage: ['Undergraduate'], undergraduateYears: ['Penultimate year'], fields: ['Chemistry'], work: ['Discover & Research'], industries: ['Advanced Materials'], locations: ['UK'], opportunityTypes: ['Industrial placement'] };
-  const opportunity = scoreOpportunity(opportunitiesV2[0], prefs);
+  const prefs = { ...emptyPreferences, stage: ['Undergraduate'], undergraduateYears: ['Penultimate year'], fields: ['Engineering'], work: ['Discover & Research'], industries: ['Advanced Materials'], locations: ['Europe'], opportunityTypes: ['Internship'] };
+  const source = opportunitiesV2.find(item => item.id === 'opp-d0edc9a26146abe8');
+  const opportunity = scoreOpportunity(source, prefs);
   assert.equal(opportunity.eligible, true);
   assert.ok(opportunity.score >= 20);
-  assert.ok(opportunity.reasons.includes('Chemistry'));
-  const adjacent = scoreOpportunity(opportunitiesV2.find(item => item.id === 'opp-07'), prefs);
+  assert.ok(opportunity.reasons.includes('Engineering'));
+  const adjacent = scoreOpportunity(opportunitiesV2.find(item => item.id === 'opp-c2626b45ddc17bc7'), prefs);
   assert.equal(adjacent.eligible, true, 'A different STEM field is a soft preference, not an eligibility failure');
-  const wrongYear = scoreOpportunity(opportunitiesV2.find(item => item.id === 'opp-03'), { ...prefs, undergraduateYears: ['First year'] });
+  const wrongYear = scoreOpportunity({ ...source, undergraduateYears: ['Penultimate year'] }, { ...prefs, undergraduateYears: ['First year'] });
   assert.equal(wrongYear.eligible, false);
 });
 
@@ -46,14 +47,15 @@ test('legacy and current preferences are sanitised into the neutral V1 vocabular
 });
 
 test('opportunity filtering, sorting and URL state remain functional', () => {
-  const filters = { keyword: '', opportunityType: 'Industrial placement', field: 'Chemistry', industry: 'Advanced Materials', stage: 'Undergraduate', year: 'Penultimate year', location: 'UK', status: '' };
+  const filters = { keyword: '', opportunityType: 'Internship', field: 'Engineering', industry: 'Technology', stage: 'Undergraduate', year: '', location: 'Europe', status: 'Deadline not stated' };
   const result = filterOpportunities(opportunitiesV2, filters, new Date('2026-09-02T00:00:00Z'));
-  assert.equal(result.length, 1);
-  assert.equal(result[0].id, 'opp-01');
+  assert.ok(result.length >= 1);
+  assert(result.every(item => item.opportunityType === 'Internship' && item.locations.includes('Europe')));
   const params = filtersToSearchParams(filters, 'deadline');
   assert.deepEqual(filtersFromSearchParams(params), filters);
   assert.equal(params.get('sort'), 'deadline');
-  assert.equal(sortOpportunities(opportunitiesV2, 'recent')[0].id, 'opp-03');
+  const recent = sortOpportunities(opportunitiesV2, 'recent');
+  assert(recent.every((item, index) => index === 0 || recent[index - 1].dateAdded >= item.dateAdded));
 });
 
 test('V1 geography is coherent and Global is not modelled as a place', () => {
@@ -184,12 +186,15 @@ test('Personalisation exposes stage-aware, data-backed opportunity priorities', 
   assert(!opportunityTypes.includes('Career information'));
   assert(!educationStages.includes('PhD / Doctoral'));
   assert(opportunityPrioritiesFor('School / Sixth Form').includes('Insight / spring programme'));
+  assert(opportunityPrioritiesFor('School / Sixth Form').includes('Apprenticeship'));
+  assert(opportunityPrioritiesFor('School / Sixth Form').includes('School-leaver / entry-level role'));
   assert(!opportunityPrioritiesFor('School / Sixth Form').includes('Graduate role'));
   assert(opportunityPrioritiesFor('Undergraduate', 'Final year').includes('Graduate role'));
   assert(opportunityPrioritiesFor('Master’s / Postgraduate').includes('Research placement'));
   assert(opportunityPrioritiesFor('Graduate / Early Career').includes('Graduate role'));
   const dataTypes = new Set(opportunitiesV2.map(item => item.opportunityType));
-  assert(opportunityTypes.every(type => dataTypes.has(type)));
+  assert([...dataTypes].every(type => opportunityTypes.includes(type)));
+  assert(opportunityTypes.includes('Work experience'));
 });
 
 test('recommendation pipeline ranks adjacent careers and neutral employers', () => {
@@ -313,9 +318,10 @@ test('Insight article rhythm is explicit for headings, paragraphs, callouts and 
 });
 
 test('opportunity presentation distinguishes demo, verified and unverified live records', () => {
-  const demo = opportunitiesV2[0];
+  const live = opportunitiesV2[0];
+  const demo = { ...live, id: 'demo-fixture', slug: 'demo-fixture', isDemo: true, publish: false, verified: false, applicationUrl: undefined, sourceUrl: '' };
   const verified = {
-    ...demo,
+    ...live,
     id: 'verified-fixture',
     slug: 'verified-fixture',
     companyName: 'Verified Employer',
@@ -324,8 +330,12 @@ test('opportunity presentation distinguishes demo, verified and unverified live 
     description: 'A verified test fixture used only by automated tests.',
     isDemo: false,
     verified: true,
+    publish: true,
+    reviewStatus: 'Approved',
+    contentPolicyStatus: 'Clear',
     applicationUrl: 'https://example.com/apply',
     sourceUrl: 'https://example.com/programme',
+    locationDisplayText: undefined,
     locationDetails: [{ city: 'London', country: 'United Kingdom', region: 'Europe' }],
     paidStatus: 'Paid',
     salaryText: 'Salary supplied by employer',
@@ -387,7 +397,8 @@ test('external URLs are explicit HTTPS destinations and never placeholders', () 
     assert.equal(new URL(url).protocol, 'https:');
     assert.notEqual(url, '#');
   }
-  assert(opportunitiesV2.every((item) => !item.applicationUrl && !item.sourceUrl), 'Demo opportunities must not carry external actions');
+  assert(opportunitiesV2.every((item) => item.isDemo === false && item.publicProjection && item.verified));
+  assert(opportunitiesV2.every((item) => new URL(item.applicationUrl).protocol === 'https:' && new URL(item.sourceUrl).protocol === 'https:'));
 });
 
 test('editorial exclusions include gambling and alcohol-focused employment', () => {

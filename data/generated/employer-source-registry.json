@@ -1,0 +1,117 @@
+{
+  "generatedFile": true,
+  "warning": "Generated from the Employers sheet. Do not edit by hand.",
+  "schemaVersion": 1,
+  "sourceFile": "STEMTRACK_Real_Opportunities_Seed_v1.xlsx",
+  "sourceSha256": "100e4c444ea98a0a7b81beec323a5d297ec316447a41722409e79b74426412b8",
+  "records": [
+    {
+      "companyId": "johnson-matthey",
+      "companyName": "Johnson Matthey",
+      "primarySourceUrl": "https://matthey.wd3.myworkdayjobs.com/Ext_Career_Site",
+      "sourcePlatform": "Workday",
+      "active": true,
+      "coverageNote": "4 publish-ready seed records selected."
+    },
+    {
+      "companyId": "airbus",
+      "companyName": "Airbus",
+      "primarySourceUrl": "https://ag.wd3.myworkdayjobs.com/Airbus",
+      "sourcePlatform": "Workday",
+      "active": true,
+      "coverageNote": "4 civil/commercial aerospace seed records selected."
+    },
+    {
+      "companyId": "astrazeneca",
+      "companyName": "AstraZeneca",
+      "primarySourceUrl": "https://careers.astrazeneca.com/search-jobs",
+      "sourcePlatform": "Eightfold",
+      "active": true,
+      "coverageNote": "1 publish-ready + 1 held umbrella internship."
+    },
+    {
+      "companyId": "siemens-energy",
+      "companyName": "Siemens Energy",
+      "primarySourceUrl": "https://jobs.siemens-energy.com/en_US/jobs/SearchJobsStudents",
+      "secondarySourceUrl": "https://jobs.siemens-energy.com/en_US/jobs/Jobs",
+      "sourcePlatform": "Siemens Careers Marketplace",
+      "active": true,
+      "coverageNote": "5 records; includes UAE and Saudi Arabia."
+    },
+    {
+      "companyId": "asml",
+      "companyName": "ASML",
+      "primarySourceUrl": "https://www.asml.com/en/careers/find-your-job?icmp=careers-home-header-link",
+      "sourcePlatform": "ASML Careers",
+      "active": true,
+      "coverageNote": "4 Master's internship records."
+    },
+    {
+      "companyId": "basf",
+      "companyName": "BASF",
+      "primarySourceUrl": "https://basf.jobs/search",
+      "sourcePlatform": "SuccessFactors",
+      "active": true,
+      "coverageNote": "3 Germany internship records."
+    },
+    {
+      "companyId": "baker-hughes",
+      "companyName": "Baker Hughes",
+      "primarySourceUrl": "https://careers.bakerhughes.com/global/en/early-career-jobs",
+      "secondarySourceUrl": "https://careers.bakerhughes.com/global/en/search-results",
+      "sourcePlatform": "Custom",
+      "active": true,
+      "coverageNote": "Watchlist: early-career programme pages are live, but checked individual requisitions were filled/closed."
+    },
+    {
+      "companyId": "medtronic",
+      "companyName": "Medtronic",
+      "primarySourceUrl": "https://medtronic.wd1.myworkdayjobs.com/MedtronicCareers",
+      "sourcePlatform": "Workday",
+      "active": true,
+      "coverageNote": "3 US Summer 2027 records; two are 21-location umbrella requisitions."
+    },
+    {
+      "companyId": "accenture",
+      "companyName": "Accenture",
+      "primarySourceUrl": "https://www.accenture.com/ae-en/careers/jobsearch",
+      "sourcePlatform": "Workday",
+      "active": true,
+      "coverageNote": "1 Europe Data & AI internship selected."
+    },
+    {
+      "companyId": "arm",
+      "companyName": "Arm",
+      "primarySourceUrl": "https://careers.arm.com/search-jobs",
+      "sourcePlatform": "iCIMS",
+      "active": true,
+      "coverageNote": "3 current engineering/semiconductor early-career records."
+    },
+    {
+      "companyId": "thermo-fisher-scientific",
+      "companyName": "Thermo Fisher Scientific",
+      "primarySourceUrl": "https://jobs.thermofisher.com/global/en/search-results?m=3",
+      "secondarySourceUrl": "https://jobs.thermofisher.com/global/en/interns",
+      "sourcePlatform": "Custom",
+      "active": true,
+      "coverageNote": "Watchlist: current programme pages found, but no role-level application requisition selected for seed."
+    },
+    {
+      "companyId": "adnoc",
+      "companyName": "ADNOC",
+      "primarySourceUrl": "https://jobs.adnoc.ae/us/en/search-results",
+      "secondarySourceUrl": "https://jobs.adnoc.ae/us/en/Graduates",
+      "sourcePlatform": "Custom",
+      "active": true,
+      "coverageNote": "Watchlist: Fresh Graduate Accelerator exists; checked Engineering & Science requisitions were filled."
+    },
+    {
+      "companyId": "climeworks",
+      "companyName": "Climeworks",
+      "primarySourceUrl": "https://climeworks.com/careers-search",
+      "sourcePlatform": "Recruitee",
+      "active": true,
+      "coverageNote": "2 current Zurich technical internships selected."
+    }
+  ]
+}

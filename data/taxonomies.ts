@@ -1,5 +1,6 @@
 import type {
   GeographyPreference,
+  OpportunityType,
   UndergraduateYear,
   V1EducationStage,
   WorkStyle,
@@ -64,27 +65,34 @@ export const locations: GeographyPreference[] = [
   'Middle East',
 ];
 
-export const opportunityTypes = [
+export const opportunityTypes: readonly OpportunityType[] = [
   'Internship',
   'Industrial placement',
   'Research placement',
+  'Apprenticeship',
+  'Work experience',
   'Insight / spring programme',
+  'School-leaver / entry-level role',
   'Graduate role',
   'Scholarship / fellowship',
 ] as const;
 
 export const opportunityTypesByStage: Record<
   V1EducationStage,
-  readonly string[]
+  readonly OpportunityType[]
 > = {
   'School / Sixth Form': [
+    'Apprenticeship',
+    'Work experience',
     'Insight / spring programme',
+    'School-leaver / entry-level role',
     'Scholarship / fellowship',
   ],
   Undergraduate: [
     'Internship',
     'Industrial placement',
     'Research placement',
+    'Work experience',
     'Insight / spring programme',
     'Scholarship / fellowship',
   ],

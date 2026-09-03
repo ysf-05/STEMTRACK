@@ -1,11 +1,12 @@
 import type { GeographicLocation, Opportunity } from '@/data/types';
+import { isPublishableOpportunity } from './opportunities/schema.ts';
 
 export function isVerifiedOpportunity(opportunity: Opportunity): boolean {
-  return opportunity.isDemo === false && opportunity.verified === true;
+  return isPublishableOpportunity(opportunity);
 }
 
 export function canApplyToOpportunity(opportunity: Opportunity): boolean {
-  return isVerifiedOpportunity(opportunity) && Boolean(opportunity.applicationUrl);
+  return isPublishableOpportunity(opportunity);
 }
 
 export function opportunityRecordLabel(opportunity: Opportunity): string {
@@ -32,10 +33,21 @@ function formatDetailedLocation(location: GeographicLocation): string {
 }
 
 export function formatOpportunityLocations(opportunity: Opportunity): string {
+  if (opportunity.locationDisplayText) return opportunity.locationDisplayText;
   if (opportunity.locationDetails?.length) {
     return opportunity.locationDetails.map(formatDetailedLocation).join(' · ');
   }
   return opportunity.locations.join(' · ');
+}
+
+export function formatOpportunityDeadline(opportunity: Opportunity): string {
+  if (opportunity.deadlineType === 'Rolling') return 'Rolling';
+  if (opportunity.deadlineType === 'Not stated') return 'Not stated';
+  if (!opportunity.deadline) return 'Not stated';
+  return new Date(`${opportunity.deadline}T12:00:00`).toLocaleDateString(
+    'en-GB',
+    { day: 'numeric', month: 'long', year: 'numeric' },
+  );
 }
 
 export function opportunityStatusClass(status: string): string {

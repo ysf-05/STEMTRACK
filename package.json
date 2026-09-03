@@ -13,7 +13,10 @@
     "format": "oxfmt",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "test:playwright": "node tests/playwright-audit.mjs",
-    "typecheck": "tsc --noEmit"
+    "test:real-opportunities": "node tests/real-opportunities-playwright.mjs",
+    "typecheck": "tsc --noEmit",
+    "validate:opportunities": "node --experimental-strip-types scripts/opportunities/cli.ts validate",
+    "import:opportunities": "node --experimental-strip-types scripts/opportunities/cli.ts import"
   },
   "dependencies": {
     "@base-ui/react": "1.7.0",
@@ -53,7 +56,8 @@
     "tailwindcss": "4.2.1",
     "typescript": "5.9.3",
     "vite": "8.0.13",
-    "wrangler": "4.92.0"
+    "wrangler": "4.92.0",
+    "xlsx": "0.18.5"
   },
   "type": "module"
 }

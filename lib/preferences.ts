@@ -1,5 +1,6 @@
 import type {
   GeographyPreference,
+  OpportunityType,
   Preferences,
   UndergraduateYear,
   V1EducationStage,
@@ -73,13 +74,16 @@ const locationAliases: Record<string, GeographyPreference | undefined> = {
   'Middle East': 'Middle East',
   'Saudi Arabia': 'Middle East',
 };
-const opportunityAliases: Record<string, string | undefined> = {
+const opportunityAliases: Record<string, OpportunityType | undefined> = {
   Internship: 'Internship',
   'Industrial placement': 'Industrial placement',
   'Research placement': 'Research placement',
+  Apprenticeship: 'Apprenticeship',
+  'Work experience': 'Work experience',
   'Graduate role': 'Graduate role',
   'Insight programme': 'Insight / spring programme',
   'Insight / spring programme': 'Insight / spring programme',
+  'School-leaver / entry-level role': 'School-leaver / entry-level role',
   Scholarship: 'Scholarship / fellowship',
   Fellowship: 'Scholarship / fellowship',
   'Scholarship / fellowship': 'Scholarship / fellowship',
