@@ -1,5 +1,7 @@
 export const siteConfig = {
   name: 'STEMTRACK',
+  homepageTitle: 'STEMTRACK | STEM Careers, Internships & Opportunities',
+  titleTemplate: '%s | STEMTRACK',
   url: 'https://stemtrack.org',
   contactEmail: 'contact@stemtrack.org',
   deploymentEnvironment: process.env.STEMTRACK_DEPLOYMENT_ENV ?? 'preview',

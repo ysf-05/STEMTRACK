@@ -139,8 +139,9 @@ await run('Production launch: homepage opportunities, canonical SEO and contact 
     assert.equal(structuredData['@graph'][1].url,'https://stemtrack.org/');
     await goto(launchPage,'/contact');
     const contact=launchPage.locator('a[href="mailto:contact@stemtrack.org"]');
-    assert.equal(await contact.textContent(),'contact@stemtrack.org');
+    assert.equal(await contact.textContent(),'Email us at contact@stemtrack.org');
     assert(await contact.isVisible());
+    assert.equal(await launchPage.locator('.contact-callout .eyebrow').textContent(),'Get in touch');
     const robotsResponse=await launchPage.request.get(new URL('/robots.txt',baseURL).href);
     assert(robotsResponse.ok());
     assert((await robotsResponse.text()).includes('Sitemap: https://stemtrack.org/sitemap.xml'));
@@ -496,26 +497,48 @@ await run('Article typography uses deliberate computed spacing on desktop',async
 
 await run('SEO metadata is unique, canonical and verified opportunity details are indexable',async()=>{
   const cases=[
-    ['/',/STEM career intelligence/,true],
-    ['/careers',/STEM career explorer/,true],
-    ['/careers/materials-scientist',/Materials Scientist/,true],
-    ['/companies/microsoft',/Microsoft/,true],
-    ['/industries/semiconductors',/Semiconductors/,true],
-    ['/insights/test-a-stem-career-direction-before-committing',/How to test a STEM career direction/,true],
-    ['/opportunities/medtronic-engineering-intern-summer-2027-7ea72fdd',/Engineering Intern/,true],
+    ['/', 'STEMTRACK | STEM Careers, Internships & Opportunities', true],
+    ['/opportunities', 'STEM Opportunities | STEMTRACK', true],
+    ['/careers', 'STEM Career Paths | STEMTRACK', true],
+    ['/companies', 'STEM Employers & Companies | STEMTRACK', true],
+    ['/industries', 'STEM Industries | STEMTRACK', true],
+    ['/insights', 'STEM Career Insights | STEMTRACK', true],
+    ['/about', 'About STEMTRACK', true],
+    ['/careers/materials-scientist', 'Materials Scientist | STEMTRACK', true],
+    ['/careers/semiconductor-process-engineer', 'Semiconductor Process Engineer | STEMTRACK', true],
+    ['/companies/asml', 'ASML Careers & Opportunities | STEMTRACK', true],
+    ['/industries/semiconductors', 'Semiconductors | STEMTRACK', true],
+    ['/insights/test-a-stem-career-direction-before-committing', 'How to test a STEM career direction before committing | STEMTRACK', true],
+    ['/opportunities/medtronic-engineering-intern-summer-2027-7ea72fdd', 'Engineering Intern – Medtronic | STEMTRACK', true],
   ];
   const titles=new Set();
-  for(const [route,titlePattern,indexable] of cases){
+  const descriptions=new Set();
+  for(const [route,expectedTitle,indexable] of cases){
     await goto(page,route);
-    assert(titlePattern.test(await page.title()),route+' title');
+    assert.equal(await page.title(),expectedTitle,route+' title');
     titles.add(await page.title());
+    const description=await page.locator('meta[name="description"]').getAttribute('content');
+    assert(description&&description.length>=50,route+' description');
+    descriptions.add(description);
     const canonical=await page.locator('link[rel="canonical"]').getAttribute('href');
     const canonicalPath=canonical?new URL(canonical).pathname:null;
     assert.equal(canonicalPath,route,route+' canonical');
     const robots=await page.locator('meta[name="robots"]').getAttribute('content');
     if(!indexable)assert(robots?.toLowerCase().includes('noindex'),route+' must be noindex');
+    else assert(!robots?.toLowerCase().includes('noindex'),route+' must remain indexable');
+    assert.equal(await page.locator('meta[property="og:title"]').getAttribute('content'),expectedTitle,route+' Open Graph title');
+    assert.equal(await page.locator('meta[name="twitter:title"]').getAttribute('content'),expectedTitle,route+' Twitter title');
   }
   assert.equal(titles.size,cases.length);
+  assert.equal(descriptions.size,cases.length);
+  await goto(page,'/');
+  const faviconHref=await page.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute('href');
+  assert(faviconHref,'SVG favicon link');
+  const faviconResponse=await page.request.get(new URL(faviconHref,baseURL).href);
+  assert(faviconResponse.ok());
+  assert((await faviconResponse.text()).includes('#12231D'));
+  await goto(page,'/careers/materials-scientist');
+  assert.equal(await page.locator('link[rel="icon"][type="image/svg+xml"]').getAttribute('href'),faviconHref);
   await goto(page,'/careers?field=Chemistry');
   assert((await page.locator('link[rel="canonical"]').getAttribute('href'))?.endsWith('/careers'));
   await assertNoDiagnostics(desktopErrors,'SEO metadata');
@@ -658,6 +681,7 @@ await run('Mobile visual regression set captures every required product surface'
     ['insight-article','/insights/test-a-stem-career-direction-before-committing'],
     ['my-track-populated','/my-track',async target=>{await setTrackState(target);await goto(target,'/my-track')}],
     ['personalisation','/personalise',target=>personalisationStep(target,'work')],
+    ['contact','/contact'],
     ['navigation','/',async target=>{await goto(target,'/');await target.getByRole('button',{name:'Open navigation'}).click();await target.locator('.mobile-nav').waitFor()}],
     ['opportunity-filter-drawer','/opportunities',async target=>{await goto(target,'/opportunities');await target.getByRole('button',{name:/Filters/}).click()}],
     ['404','/this-page-does-not-exist',target=>gotoNotFound(target,'/this-page-does-not-exist')],
