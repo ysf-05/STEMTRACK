@@ -276,11 +276,12 @@ export interface Preferences {
   opportunityTypes: OpportunityType[];
 }
 
-export type SavedEntityType = 'career' | 'company' | 'insight';
+export type SavedEntityType = 'career' | 'company' | 'insight' | 'opportunity';
 
 export interface SavedItems {
   version: 1;
   careerIds: string[];
   companyIds: string[];
   insightIds: string[];
+  opportunityIds: string[];
 }

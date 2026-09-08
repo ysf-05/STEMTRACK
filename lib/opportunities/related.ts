@@ -1,6 +1,5 @@
 import type { Career, Opportunity, WorkStyle } from '../../data/types.ts';
-import { opportunityStatus } from '../filters.ts';
-import { isPublishableOpportunity } from './schema.ts';
+import { isCurrentPublicOpportunity, overlap } from './discovery.ts';
 
 export interface RelatedResult<T> {
   item: T;
@@ -8,10 +7,7 @@ export interface RelatedResult<T> {
   reasons: string[];
 }
 
-const overlap = (left: readonly string[], right: readonly string[]) =>
-  left.filter((value) => right.includes(value));
-
-function opportunityText(opportunity: Opportunity): string {
+export function opportunityText(opportunity: Opportunity): string {
   return [
     opportunity.title,
     opportunity.summary,
@@ -24,7 +20,7 @@ function opportunityText(opportunity: Opportunity): string {
     .toLowerCase();
 }
 
-function inferredWorkStyles(opportunity: Opportunity): WorkStyle[] {
+export function inferredWorkStyles(opportunity: Opportunity): WorkStyle[] {
   const text = opportunityText(opportunity);
   const signals: Array<[WorkStyle, RegExp]> = [
     ['Discover & Research', /research|investigat|experiment|laborator|characteri|photon|optics/],
@@ -44,8 +40,7 @@ export function scoreRelatedOpportunity(
 ): RelatedResult<Opportunity> | undefined {
   if (
     candidate.id === current.id ||
-    !isPublishableOpportunity(candidate) ||
-    opportunityStatus(candidate, now) === 'Closed'
+    !isCurrentPublicOpportunity(candidate, now)
   )
     return undefined;
 

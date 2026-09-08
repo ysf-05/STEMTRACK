@@ -14,26 +14,14 @@ import { DetailHeroFooter } from '@/components/shared/DetailHeroFooter';
 import { SectionHeading } from '@/components/shared/SectionHeading';
 import { SaveButton } from '@/components/saved/SaveButton';
 import { opportunityCollectionLabel } from '@/lib/opportunity-presentation';
+import { companyOpportunitiesFor } from '@/lib/opportunities/discovery';
+import { companyCareersFor } from '@/lib/relationships';
 export function CompanyDetail({ company }: { company: Company }) {
-  const careers = careersV2
-      .filter(
-        (c) =>
-          c.exampleCompanyIds.includes(company.id) ||
-          c.industries.some((industry) =>
-            company.industries.includes(industry),
-          ),
-      )
-      .slice(0, 3),
+  const careers = companyCareersFor(company, careersV2).map(({ item }) => item),
     industries = industriesV2
       .filter((i) => company.industries.includes(i.name))
       .slice(0, 3),
-    opportunities = opportunitiesV2
-      .filter(
-        (o) =>
-          o.companyId === company.id ||
-          o.industries.some((i) => company.industries.includes(i)),
-      )
-      .slice(0, 3),
+    opportunities = companyOpportunitiesFor(company.id, opportunitiesV2),
     similar = companies
       .filter(
         (c) =>
@@ -147,7 +135,7 @@ export function CompanyDetail({ company }: { company: Company }) {
           <SectionHeading
             eyebrow={opportunityCollectionLabel(opportunities)}
             title="Programmes related to this organisation"
-            description={opportunities.every((item) => item.isDemo) ? 'Sample records for exploration; confirm current availability with the provider.' : 'Related records for exploration; confirm current availability with the official employer source.'}
+            description="Opportunities from this employer; confirm current availability with the official source."
           />
           <div className="stacked-results">
             {opportunities.map((item) => (
