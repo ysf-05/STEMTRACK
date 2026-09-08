@@ -81,7 +81,7 @@ The repeating workflow is:
 latest main → feature branch → test → push → preview → merge to main → automatic production deployment
 ```
 
-Cloudflare previews use the `preview` Wrangler environment and the `stemtrack-preview` Worker name. Both preview and `workers.dev` pages point their canonical metadata at `https://stemtrack.org` and are expected to remain `noindex`.
+Cloudflare branch previews use `wrangler versions upload` with the generated build configuration. This uploads an unpromoted version of the Worker and does not replace its production deployment. `deploy:cloudflare:preview` remains a compatibility alias for `upload:cloudflare:preview`; Cloudflare Git integration runs it after the preview build. `preview_urls: true` preserves version preview URLs. Preview builds point their canonical metadata at `https://stemtrack.org` and remain `noindex`; the production build remains indexable under its route rules.
 
 ## G. Secrets and generated files
 
