@@ -1,0 +1,29 @@
+import type { Opportunity, PublicOpportunity } from '../../data/types.ts';
+import { opportunityStatus } from '../filters.ts';
+import { isPublishableOpportunity } from './schema.ts';
+
+/** Public projections only: private review records never enter discovery or saves. */
+export function isPublicOpportunity(item: Opportunity): item is PublicOpportunity {
+  return item.recordKind === 'public' && item.publicProjection === true && isPublishableOpportunity(item);
+}
+
+export function isCurrentPublicOpportunity(item: Opportunity, now = new Date()): item is PublicOpportunity {
+  return isPublicOpportunity(item) && opportunityStatus(item, now) !== 'Closed';
+}
+
+export const overlap = (left: readonly string[], right: readonly string[]) =>
+  [...new Set(left)].filter((value) => right.includes(value));
+
+export function compareOpportunities(left: Opportunity, right: Opportunity) {
+  return right.dateAdded.localeCompare(left.dateAdded) || left.title.localeCompare(right.title) || left.id.localeCompare(right.id);
+}
+
+export function companyOpportunitiesFor(companyId: string, candidates: readonly Opportunity[], limit = 3, now = new Date()) {
+  return candidates.filter((item) => item.companyId === companyId && isCurrentPublicOpportunity(item, now))
+    .sort(compareOpportunities).slice(0, limit);
+}
+
+export function industryOpportunitiesFor(industry: string, candidates: readonly Opportunity[], now = new Date()) {
+  return candidates.filter((item) => isCurrentPublicOpportunity(item, now) && item.industries.includes(industry))
+    .sort(compareOpportunities);
+}

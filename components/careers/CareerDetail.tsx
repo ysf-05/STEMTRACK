@@ -11,6 +11,7 @@ import { DetailHeroFooter } from '@/components/shared/DetailHeroFooter';
 import { SectionHeading } from '@/components/shared/SectionHeading';
 import { SaveButton } from '@/components/saved/SaveButton';
 import { opportunityCollectionLabel } from '@/lib/opportunity-presentation';
+import { careerOpportunitiesFor } from '@/lib/relationships';
 
 export function CareerDetail({ career }: { career: Career }) {
   const employers = companies.filter((company) =>
@@ -19,15 +20,7 @@ export function CareerDetail({ career }: { career: Career }) {
     related = careersV2
       .filter((item) => career.relatedCareerIds.includes(item.id))
       .slice(0, 3),
-    opportunities = opportunitiesV2
-      .filter(
-        (item) =>
-          item.stemFields.some((field) => career.stemFields.includes(field)) &&
-          item.industries.some((industry) =>
-            career.industries.includes(industry),
-          ),
-      )
-      .slice(0, 3);
+    opportunities = careerOpportunitiesFor(career, opportunitiesV2).map(({ item }) => item);
   return (
     <>
       <section className="detail-hero career-detail-hero">

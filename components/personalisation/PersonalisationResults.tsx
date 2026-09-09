@@ -16,6 +16,8 @@ import { OpportunityCard } from '@/components/opportunities/OpportunityCard';
 import { MatchExplanation } from './MatchExplanation';
 import { SectionHeading } from '@/components/shared/SectionHeading';
 import { SaveButton } from '@/components/saved/SaveButton';
+import { resolveSavedOpportunities } from '@/lib/saved';
+import { isCurrentPublicOpportunity } from '@/lib/opportunities/discovery';
 
 type PreviewProps = {
   eyebrow: string;
@@ -57,6 +59,8 @@ function queryPath(path: string, entries: Array<[string, string | undefined]>) {
 export function PersonalisationResults({ preferences, hasProfile = true, onEdit, onReset }: { preferences: Preferences; hasProfile?: boolean; onEdit: () => void; onReset: () => void }) {
   const saved = useSavedItems();
   const [showAllSaved, setShowAllSaved] = useState(false);
+  const [showAllOpportunities, setShowAllOpportunities] = useState(false);
+  const savedOpportunities = resolveSavedOpportunities(saved, opportunitiesV2);
   const savedCareers = careersV2.filter((item) => saved.careerIds.includes(item.id));
   const savedCompanies = companies.filter((item) => saved.companyIds.includes(item.id));
   const savedInsights = insightsV2.filter((item) => saved.insightIds.includes(item.id));
@@ -67,7 +71,7 @@ export function PersonalisationResults({ preferences, hasProfile = true, onEdit,
   ];
   const hasSaved = savedItems.length > 0;
 
-  const opportunityMatches = rankMatches(opportunitiesV2, scoreOpportunity, preferences);
+  const opportunityMatches = rankMatches(opportunitiesV2.filter((item) => isCurrentPublicOpportunity(item)), scoreOpportunity, preferences);
   const careerMatches = rankMatches(careersV2, scoreCareer, preferences);
   const companyMatches = rankMatches(companies, scoreCompany, preferences);
   const industryMatches = rankMatches(industriesV2, scoreIndustry, preferences);
@@ -102,9 +106,14 @@ export function PersonalisationResults({ preferences, hasProfile = true, onEdit,
         {hasProfile && values.length ? <div className="profile-tags my-track-profile-tags" aria-label="Your profile">{values.slice(0, 5).map((value) => <span key={value}>{value}</span>)}{values.length > 5 ? <span>+{values.length - 5}</span> : null}</div> : <p className="my-track-profile-prompt">Add your interests to unlock tailored suggestions. You can still save items before creating a profile.</p>}
       </div>
       <div className="my-track-overview" aria-label="My Track overview">
-        <div><strong>{savedItems.length}</strong><span>Saved to your shortlist</span></div>
+        <div><strong>{savedItems.length + savedOpportunities.length}</strong><span>Saved on this device</span></div>
         <div><strong>{hasProfile ? recommendationCount : 0}</strong><span>Recommendations from your profile</span></div>
       </div>
+    </section>
+
+    <section className="track-module saved-opportunities-module">
+      <SectionHeading eyebrow="YOUR NEXT STEPS" title="Saved opportunities" description="Keep opportunities within reach. Check deadlines and the employer’s current listing before applying." />
+      {savedOpportunities.length ? <><div className="stacked-results">{savedOpportunities.slice(0, showAllOpportunities ? savedOpportunities.length : 3).map((item) => <OpportunityCard key={item.id} opportunity={item} showDeadline />)}</div>{savedOpportunities.length > 3 && <button className="text-button saved-view-all" type="button" aria-expanded={showAllOpportunities} onClick={() => setShowAllOpportunities((value) => !value)}>{showAllOpportunities ? 'Show fewer saved opportunities' : `View all saved opportunities (${savedOpportunities.length})`}</button>}</> : <div className="saved-empty"><Bookmark /><div><h3>Keep a possible next step</h3><p>Save opportunities while you explore. Careers, companies and Insights stay in the shortlist below.</p></div><Link className="text-link" href="/opportunities">Explore opportunities <ArrowRight /></Link></div>}
     </section>
 
     <section className="track-module saved-module">

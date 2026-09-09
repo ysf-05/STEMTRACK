@@ -1,4 +1,5 @@
-import type { SavedEntityType, SavedItems } from '../data/types.ts';
+import type { Opportunity, SavedEntityType, SavedItems } from '../data/types.ts';
+import { isPublicOpportunity } from './opportunities/discovery.ts';
 
 export const SAVED_ITEMS_KEY = 'stemtrack-saved-v1';
 export const SAVED_ITEMS_EVENT = 'stemtrack-saved-change';
@@ -7,6 +8,7 @@ export const emptySavedItems: SavedItems = {
   careerIds: [],
   companyIds: [],
   insightIds: [],
+  opportunityIds: [],
 };
 
 const keyFor = (type: SavedEntityType) => `${type}Ids` as const;
@@ -18,16 +20,27 @@ const strings = (value: unknown) =>
 export function parseSavedItems(raw: string | null): SavedItems {
   if (!raw) return emptySavedItems;
   try {
-    const value = JSON.parse(raw) as Partial<SavedItems>;
+    const value = JSON.parse(raw) as Partial<SavedItems> | null;
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return emptySavedItems;
     return {
       version: 1,
       careerIds: strings(value.careerIds),
       companyIds: strings(value.companyIds),
       insightIds: strings(value.insightIds),
+      opportunityIds: strings(value.opportunityIds),
     };
   } catch {
     return emptySavedItems;
   }
+}
+
+/** Omit stale/withdrawn/private IDs. Retain still-public closed saves with status. */
+export function resolveSavedOpportunities(saved: SavedItems, candidates: readonly Opportunity[]) {
+  const publicById = new Map(candidates.filter(isPublicOpportunity).map((item) => [item.id, item]));
+  return [...new Set(saved.opportunityIds)].flatMap((id) => {
+    const item = publicById.get(id);
+    return item ? [item] : [];
+  });
 }
 
 export function loadSavedItems(storage: Pick<Storage, 'getItem'> = window.localStorage) {

@@ -17,6 +17,8 @@ import { CareerCard } from '@/components/careers/CareerCard';
 import { CompanyCard } from '@/components/companies/CompanyCard';
 import { SectionHeading } from '@/components/shared/SectionHeading';
 import { DetailHeroFooter } from '@/components/shared/DetailHeroFooter';
+import { SaveButton } from '@/components/saved/SaveButton';
+import { isPublicOpportunity } from '@/lib/opportunities/discovery';
 import {
   canApplyToOpportunity,
   formatOpportunityDeadline,
@@ -67,7 +69,7 @@ export function OpportunityDetail({
         </p>
         <h1>{opportunity.title}</h1>
         <p>{opportunity.summary}</p>
-        <DetailHeroFooter tags={opportunity.stemFields} label="Accepted STEM fields" />
+        <DetailHeroFooter tags={opportunity.stemFields} label="Accepted STEM fields">{isPublicOpportunity(opportunity) && <SaveButton type="opportunity" id={opportunity.id} title={opportunity.title} />}</DetailHeroFooter>
       </section>
       <section className="opportunity-detail-layout">
         <div className="detail-content">

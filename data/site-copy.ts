@@ -5,7 +5,7 @@ export const staticPageCopy = {
     intro: 'STEMTRACK connects careers, employers, industries and possible next steps so STEM students can explore with greater clarity.',
     sections: [
       ['A wider view', 'Start with your subject or the way you like to work, then follow the connections between roles, sectors and employers. The aim is to reveal credible directions without narrowing you to one prescribed answer.'],
-      ['Useful limits', 'STEMTRACK does not promise eligibility, present sample programmes as live vacancies or replace direct employer research. Use it to form better questions, then verify important details at the source.'],
+      ['Useful limits', 'STEMTRACK helps you explore; it does not guarantee suitability, eligibility or hiring outcomes. Use it to form better questions, then check important details with the official employer.'],
     ],
   },
   methodology: {
@@ -13,10 +13,10 @@ export const staticPageCopy = {
     title: 'Clear about what the data can support.',
     intro: 'STEMTRACK separates opportunity facts, editorial exploration links and personalised recommendations so you can judge each one appropriately.',
     sections: [
-      ['Opportunity information', 'Opportunity records organise factual details supplied by a programme or employer, such as location, eligibility, deadline and source. The current records are labelled demonstrations and include no invented application routes. A live record should be checked against its official source before you act.'],
+      ['Opportunity information', 'Opportunity records organise factual details from official employer or programme sources, such as location, eligibility, deadline and application route. Verified opportunities display an official source and last-reviewed date. Review the employer’s current listing before you act.'],
       ['Editorial connections', 'Connections between careers, industries, employers and Insights are starting points for exploration. A company–career connection describes related work; it does not mean the company has a current vacancy.'],
       ['Personalised recommendations', 'My Track compares the preferences stored on your device with the subjects, work styles, industries and locations connected to each item. The results are navigation aids, not guarantees of eligibility, suitability or hiring outcomes.'],
-      ['Verification', 'A verified live opportunity can show its official source, last-reviewed date, deadline and application route. STEMTRACK does not claim continuous monitoring or automated collection, so confirm important details with the employer.'],
+      ['Verification', 'Opportunities are published after their source and key details have been reviewed. STEMTRACK does not guarantee eligibility or that a listing remains open, and does not claim continuous monitoring. Confirm current requirements and availability with the employer.'],
     ],
   },
   privacy: {

@@ -11,11 +11,12 @@ import { InsightCard } from '@/components/insights/InsightCard';
 import { SectionHeading } from '@/components/shared/SectionHeading';
 import { DetailHeroFooter } from '@/components/shared/DetailHeroFooter';
 import { opportunityCollectionLabel } from '@/lib/opportunity-presentation';
+import { industryOpportunitiesFor } from '@/lib/opportunities/discovery';
 
 export function IndustryDetail({ industry }: { industry: Industry }) {
   const careers = careersV2.filter((career) => industry.careerIds.includes(career.id));
   const employers = companies.filter((company) => industry.companyIds.includes(company.id));
-  const opportunities = opportunitiesV2.filter((opportunity) => opportunity.industries.includes(industry.name));
+  const opportunities = industryOpportunitiesFor(industry.name, opportunitiesV2);
   const insights = insightsV2.filter((insight) => industry.relatedInsightIds.includes(insight.id));
 
   return (
