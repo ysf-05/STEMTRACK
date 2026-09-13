@@ -2,7 +2,7 @@ import { careersV2 } from '@/data/careers';
 import { companies } from '@/data/companies';
 import { industriesV2 } from '@/data/industries';
 import { insightsV2 } from '@/data/insights';
-import { opportunitiesV2 } from '@/data/opportunities';
+import { loadOpportunityRepository } from './opportunities/source.server';
 
 const fixedRoutes = new Set([
   '/',
@@ -24,9 +24,10 @@ const entityRoutes = new Set([
   ...companies.map((item) => `/companies/${item.slug}`),
   ...industriesV2.map((item) => `/industries/${item.slug}`),
   ...insightsV2.map((item) => `/insights/${item.slug}`),
-  ...opportunitiesV2.map((item) => `/opportunities/${item.slug}`),
 ]);
 
-export function isKnownPath(pathname: string): boolean {
-  return fixedRoutes.has(pathname) || entityRoutes.has(pathname);
+export async function isKnownPath(pathname: string): Promise<boolean> {
+  if (fixedRoutes.has(pathname) || entityRoutes.has(pathname)) return true;
+  const match = /^\/opportunities\/([^/]+)$/.exec(pathname);
+  return Boolean(match && (await loadOpportunityRepository()).findPublicBySlug(match[1]));
 }

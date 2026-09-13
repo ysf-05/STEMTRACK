@@ -1,25 +1,20 @@
-import publicDataset from '../../data/generated/public-opportunities.json' with { type: 'json' };
-import type { PublicOpportunity } from '../../data/types.ts';
-import { isPublishableOpportunity } from './schema.ts';
+import type { Opportunity, PublicOpportunity } from '../../data/types.ts';
+import { isCurrentPublicOpportunity, isPublicOpportunity } from './discovery.ts';
 
 export interface OpportunityRepository {
   listPublic(): PublicOpportunity[];
+  listCurrent(now?: Date): PublicOpportunity[];
   findPublicBySlug(slug: string): PublicOpportunity | undefined;
+  findPublicById(id: string): PublicOpportunity | undefined;
 }
 
-const importedRecords = publicDataset.records as unknown as PublicOpportunity[];
-
-class LocalOpportunityRepository implements OpportunityRepository {
-  listPublic(): PublicOpportunity[] {
-    return importedRecords.filter(isPublishableOpportunity);
-  }
-
-  findPublicBySlug(slug: string): PublicOpportunity | undefined {
-    return this.listPublic().find((opportunity) => opportunity.slug === slug);
-  }
+/** Source-independent public snapshot. No files, network, secrets or React. */
+export function createOpportunityRepository(records: readonly Opportunity[]): OpportunityRepository {
+  const snapshot = records.filter(isPublicOpportunity);
+  return {
+    listPublic: () => [...snapshot],
+    listCurrent: (now = new Date()) => snapshot.filter((item) => isCurrentPublicOpportunity(item, now)),
+    findPublicBySlug: (slug) => snapshot.find((item) => item.slug === slug),
+    findPublicById: (id) => snapshot.find((item) => item.id === id),
+  };
 }
-
-export const opportunityRepository: OpportunityRepository =
-  new LocalOpportunityRepository();
-
-export const opportunitiesV2 = opportunityRepository.listPublic();

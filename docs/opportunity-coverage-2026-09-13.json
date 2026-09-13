@@ -1,0 +1,188 @@
+{
+  "asOf": "2026-09-13",
+  "totalRecords": 31,
+  "publicRecords": 30,
+  "unpublishedRecords": 1,
+  "privateReviewRows": 31,
+  "notes": "All ingestion rows are private; public records are separate projections. Multi-valued totals can exceed the public count. URL checks are syntax-only, not live availability checks.",
+  "reviewState": {
+    "Approved": 30,
+    "Hold": 1
+  },
+  "status": {
+    "Closed": 1,
+    "Closing soon": 2,
+    "Deadline not stated": 24,
+    "Open": 3,
+    "Rolling": 0
+  },
+  "opportunityType": {
+    "Apprenticeship": 1,
+    "Graduate role": 7,
+    "Industrial placement": 0,
+    "Insight / spring programme": 0,
+    "Internship": 18,
+    "Research placement": 0,
+    "Scholarship / fellowship": 0,
+    "School-leaver / entry-level role": 4,
+    "Work experience": 0
+  },
+  "educationStage": {
+    "Graduate / Early Career": 12,
+    "Master’s / Postgraduate": 16,
+    "PhD / Doctoral": 0,
+    "School / Sixth Form": 4,
+    "Undergraduate": 12
+  },
+  "undergraduateYear": {
+    "Final year": 0,
+    "First year": 0,
+    "Intermediate year": 0,
+    "Penultimate year": 0
+  },
+  "undergraduateRecordsWithoutYear": [
+    "opp-80a78980e1320017",
+    "opp-436b2648ea5a5095",
+    "opp-d2450bdedb82309e",
+    "opp-270330067320cb29",
+    "opp-d0edc9a26146abe8",
+    "opp-24b922116d812ee0",
+    "opp-49c258e1c71db765",
+    "opp-7ea72fdd3ddc0297",
+    "opp-e255b345f5a7498d",
+    "opp-aa6034d454a8e31c",
+    "opp-c2626b45ddc17bc7",
+    "opp-87edc925a124e121"
+  ],
+  "country": {
+    "Canada": 1,
+    "France": 1,
+    "Germany": 4,
+    "Greece": 1,
+    "Netherlands": 4,
+    "Saudi Arabia": 1,
+    "Switzerland": 2,
+    "United Arab Emirates": 1,
+    "United Kingdom": 5,
+    "United States": 11
+  },
+  "region": {
+    "Europe": 12,
+    "Middle East": 1,
+    "UAE": 1,
+    "UK": 5,
+    "USA": 11
+  },
+  "employer": {
+    "accenture": 1,
+    "airbus": 4,
+    "arm": 3,
+    "asml": 4,
+    "astrazeneca": 1,
+    "basf": 3,
+    "climeworks": 2,
+    "johnson-matthey": 4,
+    "medtronic": 3,
+    "siemens-energy": 5
+  },
+  "industry": {
+    "Advanced Materials": 9,
+    "Aerospace": 4,
+    "Biotechnology": 1,
+    "Chemicals": 8,
+    "Climate & Sustainability": 3,
+    "Consulting": 1,
+    "Energy": 5,
+    "Healthcare / MedTech": 3,
+    "Pharmaceuticals": 1,
+    "Semiconductors": 7,
+    "Technology": 22
+  },
+  "stemField": {
+    "Biology": 1,
+    "Chemistry": 3,
+    "Computer Science": 11,
+    "Engineering": 27,
+    "Environmental / Earth Science": 1,
+    "Materials Science": 5,
+    "Mathematics": 7,
+    "Medicine": 1,
+    "Physics": 6
+  },
+  "paidStatus": {
+    "Paid": 23,
+    "Unknown": 7,
+    "Unpaid": 0
+  },
+  "workFormat": {
+    "Hybrid": 8,
+    "Not stated": 10,
+    "On-site": 8,
+    "Remote": 0,
+    "Varies": 4
+  },
+  "missingFixedDeadline": [
+    "opp-564462c0f396610f",
+    "opp-3094203eb5ca9164",
+    "opp-f58bd11ce2b9273a",
+    "opp-731a6eb1301bc880",
+    "opp-80a78980e1320017",
+    "opp-436b2648ea5a5095",
+    "opp-d2450bdedb82309e",
+    "opp-270330067320cb29",
+    "opp-2e31b6f5877a3d2e",
+    "opp-e65fdb376640cb14",
+    "opp-7af3c6dc7f8f2690",
+    "opp-f80041bbe17a700d",
+    "opp-abc8e6a09f314a4d",
+    "opp-80685c76313e43de",
+    "opp-8fe05237a30cc94d",
+    "opp-d0edc9a26146abe8",
+    "opp-24b922116d812ee0",
+    "opp-49c258e1c71db765",
+    "opp-c2626b45ddc17bc7",
+    "opp-87edc925a124e121",
+    "opp-65989966d40df2ba",
+    "opp-8b84c2e33305b75a",
+    "opp-d5148439f77ec848",
+    "opp-234363078e7c32c0"
+  ],
+  "compensationNotStated": [
+    "opp-80a78980e1320017",
+    "opp-436b2648ea5a5095",
+    "opp-d2450bdedb82309e",
+    "opp-270330067320cb29",
+    "opp-abc8e6a09f314a4d",
+    "opp-80685c76313e43de",
+    "opp-8fe05237a30cc94d"
+  ],
+  "compensationDetailNotStated": [
+    "opp-564462c0f396610f",
+    "opp-3094203eb5ca9164",
+    "opp-f58bd11ce2b9273a",
+    "opp-731a6eb1301bc880",
+    "opp-a55f8c7a7f6a14a8",
+    "opp-b4089c40806078f0",
+    "opp-80a78980e1320017",
+    "opp-436b2648ea5a5095",
+    "opp-d2450bdedb82309e",
+    "opp-270330067320cb29",
+    "opp-2e31b6f5877a3d2e",
+    "opp-7af3c6dc7f8f2690",
+    "opp-abc8e6a09f314a4d",
+    "opp-80685c76313e43de",
+    "opp-8fe05237a30cc94d",
+    "opp-e255b345f5a7498d",
+    "opp-aa6034d454a8e31c",
+    "opp-c2626b45ddc17bc7",
+    "opp-8b84c2e33305b75a"
+  ],
+  "publicReviewAge": {
+    "0–14 days": 30
+  },
+  "privateReviewAge": {
+    "0–14 days": 31
+  },
+  "duplicateSourceIdentities": [],
+  "urlIssues": []
+}

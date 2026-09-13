@@ -383,7 +383,7 @@ test('verified application actions are guarded and demo copy is data-conditional
 test('unknown routes use the polished not-found boundary', () => {
   const routePage = readFileSync(new URL('../app/[...path]/page.tsx', import.meta.url), 'utf8');
   const notFoundPage = readFileSync(new URL('../app/not-found.tsx', import.meta.url), 'utf8');
-  assert(routePage.includes('if(!isKnownPath(pathname)) notFound()'));
+  assert(routePage.includes('if(!await isKnownPath(pathname)) notFound()'));
   assert(notFoundPage.includes('404 · PAGE NOT FOUND'));
   assert(notFoundPage.includes('Return to Discover'));
   assert(notFoundPage.includes('Explore careers'));

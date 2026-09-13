@@ -3,7 +3,7 @@ import { careersV2 } from '@/data/careers';
 import { companies } from '@/data/companies';
 import { industriesV2 } from '@/data/industries';
 import { insightsV2 } from '@/data/insights';
-import { opportunitiesV2 } from '@/data/opportunities';
+import { loadOpportunityRepository } from './opportunities/source.server';
 import type { PublicOpportunity } from '@/data/types';
 import { isVerifiedOpportunity } from '@/lib/opportunity-presentation';
 import { absoluteSiteUrl, isProductionDeployment, siteConfig } from '@/lib/site-config';
@@ -59,7 +59,7 @@ function opportunityMetadataTitle(item: PublicOpportunity) {
   return `${item.opportunityType} – ${item.companyName}`;
 }
 
-export function metadataForPath(pathname: string): Metadata {
+export async function metadataForPath(pathname: string): Promise<Metadata> {
   const fixed = routeCopy[pathname];
   if (fixed) return buildMetadata(fixed.title, fixed.description, pathname, fixed.noindex, false, fixed.absoluteTitle);
 
@@ -81,7 +81,7 @@ export function metadataForPath(pathname: string): Metadata {
     if (item) return buildMetadata(item.title, item.standfirst, pathname, false, true);
   }
   if (section === 'opportunities') {
-    const item = opportunitiesV2.find((value) => value.slug === slug);
+    const item = (await loadOpportunityRepository()).findPublicBySlug(slug);
     if (item) return buildMetadata(opportunityMetadataTitle(item), item.summary, pathname, !isVerifiedOpportunity(item));
   }
   return buildMetadata('Page not found', 'The requested STEMTRACK page could not be found.', pathname, true);

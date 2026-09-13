@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import { loadOpportunityRepository } from '@/lib/opportunities/source.server';
+import { OpportunityDataProvider } from '@/components/opportunities/OpportunityDataProvider';
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import { absoluteSiteUrl, isProductionDeployment, siteConfig } from '@/lib/site-config';
@@ -41,18 +43,19 @@ const structuredData = {
   ],
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const opportunities = (await loadOpportunityRepository()).listPublic();
   return (
     <html lang="en">
       <head><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structuredData).replaceAll('<', '\\u003c')}} /></head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        {children}
+        <OpportunityDataProvider items={opportunities}>{children}</OpportunityDataProvider>
       </body>
     </html>
   );
