@@ -12,8 +12,22 @@ import { companyOpportunitiesFor, industryOpportunitiesFor } from '../lib/opport
 import { careerOpportunitiesFor } from '../lib/relationships.ts';
 import { careersV2 } from '../data/careers.ts';
 import { withOpportunityRequest, requestOpportunitySnapshot } from '../lib/opportunities/request-context.ts';
+import { applyOpportunityResponsePolicy } from '../lib/opportunities/response-policy.ts';
 
 const config = { url: 'https://example.supabase.co', publishableKey: 'sb_publishable_test_fixture_only' };
+
+test('preview hosts are noindex independent of build settings, without changing production indexing or assets', () => {
+  for(const supabase of [true,false]) {
+    const response=()=>new Response('rendered HTML',{headers:{'content-type':'text/html'}});
+    const preview=applyOpportunityResponsePolicy(response(),'https://version-stemtrack.example.workers.dev/',supabase);
+    assert.equal(preview.headers.get('x-robots-tag'),'noindex');
+    const production=applyOpportunityResponsePolicy(response(),'https://stemtrack.org/',supabase);
+    assert.equal(production.headers.get('x-robots-tag'),null);
+    assert.equal(production.headers.get('cache-control'),supabase?'private, no-store':null);
+  }
+  const asset=new Response('asset',{headers:{'content-type':'text/javascript','cache-control':'public, max-age=31536000'}});
+  assert.equal(applyOpportunityResponsePolicy(asset,'https://stemtrack.org/file.js',true),asset);
+});
 
 test('metadata and rendering share exactly one snapshot per request without leaking across concurrent requests', async () => {
   let reads=0;

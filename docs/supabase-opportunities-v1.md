@@ -105,6 +105,9 @@ These are owner/authorized-operator steps, **not actions already performed**.
 
 Keep existing `STEMTRACK_DEPLOYMENT_ENV=preview` for hosted feature previews so
 they remain noindex; production retains its existing production value.
+The Worker also sets `X-Robots-Tag: noindex` on `*.workers.dev` hosts regardless of
+shared build variables. This protects version previews even if Cloudflare's shared
+build configuration uses production metadata; custom-domain indexing is unchanged.
 
 Build variables alone normally do not become Worker runtime variables. The Vite
 configuration now explicitly copies the four selected values into the ignored

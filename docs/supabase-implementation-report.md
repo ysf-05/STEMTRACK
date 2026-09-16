@@ -62,7 +62,7 @@ This is not a hosted Supabase/PostgREST deployment. No second batch was added.
 ## Validation
 
 33. Validator: 31 valid, 30 publishable, one held, zero errors, 12 unchanged warnings. Existing importer tests pass.
-34. **60 unit/integration tests pass**: PostgreSQL security/constraints/atomic withdrawal, schema vocabulary, contract, full parity, request isolation, failure/redaction and existing regressions. Hosted gateway tests pending.
+34. **61 unit/integration tests pass**: PostgreSQL security/constraints/atomic withdrawal, schema vocabulary, contract, full parity, request isolation, preview indexing, failure/redaction and existing regressions. Hosted gateway tests pending.
 35. TypeScript passes.
 36. Lint passes with no outstanding warnings.
 37. Production build passes.
@@ -98,3 +98,8 @@ with 3xx rejection and retested in workerd. Temporary diagnostics removed. Initi
 local browser/server attempts were sandbox-blocked and rerun with narrowly approved
 local execution. Neither issue changed production. The final 404, 503, consistency,
 browser and parity checks all pass.
+
+The first Git preview inherited production-style robots metadata from Cloudflare's
+shared build settings. Final validation added a host-scoped `X-Robots-Tag: noindex`
+header for `*.workers.dev`; production custom-domain indexing and metadata remain
+unchanged. This safeguard is tested independently of data-source selection.
