@@ -4,19 +4,20 @@ import type { Insight } from '@/data/types';
 import { careersV2 } from '@/data/careers';
 import { industriesV2 } from '@/data/industries';
 import { companies } from '@/data/companies';
-import { opportunitiesV2 } from '@/data/opportunities';
+import type { PublicOpportunity } from '@/data/types';
 import { CareerCard } from '@/components/careers/CareerCard';
 import { IndustryCard } from '@/components/industries/IndustryCard';
 import { OpportunityCard } from '@/components/opportunities/OpportunityCard';
 import { SectionHeading } from '@/components/shared/SectionHeading';
 import { SaveButton } from '@/components/saved/SaveButton';
+import { isCurrentPublicOpportunity } from '@/lib/opportunities/discovery';
 import { opportunityCollectionLabel } from '@/lib/opportunity-presentation';
 
-export function InsightArticle({ insight }: { insight: Insight }) {
+export function InsightArticle({ insight, opportunitiesV2 }: { insight: Insight; opportunitiesV2: PublicOpportunity[] }) {
   const careers = careersV2.filter((item) => insight.relatedCareerIds.includes(item.id));
   const industries = industriesV2.filter((item) => insight.relatedIndustryIds.includes(item.id));
   const employers = companies.filter((item) => insight.relatedCompanyIds.includes(item.id));
-  const opportunities = opportunitiesV2.filter((item) => insight.relatedOpportunityIds.includes(item.id));
+  const opportunities = opportunitiesV2.filter((item) => isCurrentPublicOpportunity(item) && insight.relatedOpportunityIds.includes(item.id));
 
   return <>
     <article className="article">

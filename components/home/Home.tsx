@@ -4,7 +4,7 @@ import { careersV2 } from '@/data/careers';
 import { companies } from '@/data/companies';
 import { industriesV2 } from '@/data/industries';
 import { insightsV2 } from '@/data/insights';
-import { opportunitiesV2 } from '@/data/opportunities';
+import type { PublicOpportunity } from '@/data/types';
 import { stemFields, workStyles } from '@/data/taxonomies';
 import { GlobalSearch } from '@/components/search/GlobalSearch';
 import { OpportunityCard } from '@/components/opportunities/OpportunityCard';
@@ -14,7 +14,7 @@ import { InsightFeature } from '@/components/insights/InsightFeature';
 import { SectionHeading } from '@/components/shared/SectionHeading';
 import { opportunityCollectionLabel } from '@/lib/opportunity-presentation';
 import { selectHomepageOpportunities } from '@/lib/home-opportunities';
-export function Home() {
+export function Home({ opportunitiesV2 }: { opportunitiesV2: PublicOpportunity[] }) {
   const feature = insightsV2.find((item) => item.featured) ?? insightsV2[0];
   const featuredOpportunities = selectHomepageOpportunities(opportunitiesV2);
   const sampleOpportunities = featuredOpportunities.length > 0 && featuredOpportunities.every((item) => item.isDemo);

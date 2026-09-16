@@ -1,5 +1,5 @@
 import type { PublicOpportunity } from '../data/types.ts';
-import { isPublishableOpportunity } from './opportunities/schema.ts';
+import { isCurrentPublicOpportunity } from './opportunities/discovery.ts';
 
 const HOMEPAGE_OPPORTUNITY_LIMIT = 3;
 
@@ -27,8 +27,9 @@ function isLexicographicallyGreater(
 export function selectHomepageOpportunities(
   opportunities: readonly PublicOpportunity[],
   limit = HOMEPAGE_OPPORTUNITY_LIMIT,
+  now = new Date(),
 ) {
-  const publicOpportunities = opportunities.filter(isPublishableOpportunity);
+  const publicOpportunities = opportunities.filter((item) => isCurrentPublicOpportunity(item, now));
   const featured = publicOpportunities.filter((item) => item.featured);
   if (featured.length > 0) return featured.slice(0, limit);
 

@@ -4,7 +4,7 @@ import type { Company } from '@/data/types';
 import { companies } from '@/data/companies';
 import { careersV2 } from '@/data/careers';
 import { industriesV2 } from '@/data/industries';
-import { opportunitiesV2 } from '@/data/opportunities';
+import type { PublicOpportunity } from '@/data/types';
 import { CompanyCard } from './CompanyCard';
 import { CareerCard } from '@/components/careers/CareerCard';
 import { IndustryCard } from '@/components/industries/IndustryCard';
@@ -16,7 +16,7 @@ import { SaveButton } from '@/components/saved/SaveButton';
 import { opportunityCollectionLabel } from '@/lib/opportunity-presentation';
 import { companyOpportunitiesFor } from '@/lib/opportunities/discovery';
 import { companyCareersFor } from '@/lib/relationships';
-export function CompanyDetail({ company }: { company: Company }) {
+export function CompanyDetail({ company, opportunitiesV2 }: { company: Company; opportunitiesV2: PublicOpportunity[] }) {
   const careers = companyCareersFor(company, careersV2).map(({ item }) => item),
     industries = industriesV2
       .filter((i) => company.industries.includes(i.name))

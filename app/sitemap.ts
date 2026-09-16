@@ -3,11 +3,12 @@ import { careersV2 } from '@/data/careers';
 import { companies } from '@/data/companies';
 import { industriesV2 } from '@/data/industries';
 import { insightsV2 } from '@/data/insights';
-import { opportunitiesV2 } from '@/data/opportunities';
+import { loadOpportunityRepository } from '@/lib/opportunities/source.server';
 import { isVerifiedOpportunity } from '@/lib/opportunity-presentation';
 import { absoluteSiteUrl } from '@/lib/site-config';
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const opportunitiesV2 = (await loadOpportunityRepository()).listPublic();
   const stable = ['/', '/opportunities', '/careers', '/industries', '/companies', '/insights', '/about', '/methodology', '/privacy', '/contact'];
   const entities = [
     ...careersV2.map((item) => `/careers/${item.slug}`),
