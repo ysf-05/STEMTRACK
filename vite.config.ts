@@ -14,7 +14,7 @@ const { d1, r2 } = hostingConfig;
 const isCodexSeatbeltSandbox = process.env.CODEX_SANDBOX === 'seatbelt';
 
 const localBindingConfig = {
-  main: 'vinext/server/fetch-handler',
+  main: 'worker.ts',
   d1_databases: d1
     ? [
         {
@@ -41,6 +41,18 @@ export default defineConfig(async () => {
   process.env.WRANGLER_LOG_PATH ??= '.wrangler/logs';
   process.env.MINIFLARE_REGISTRY_PATH ??= '.wrangler/registry';
 
+  // Cloudflare Builds variables are not automatically Worker runtime bindings.
+  // Only an explicitly selected source is copied into the generated, ignored
+  // deployment config; no values are inlined into browser code.
+  const source = process.env.STEMTRACK_OPPORTUNITY_SOURCE;
+  if (source && !['static', 'supabase'].includes(source)) throw new Error('Invalid opportunity build source');
+  if (source === 'supabase' && (!process.env.SUPABASE_URL || !process.env.SUPABASE_PUBLISHABLE_KEY?.startsWith('sb_publishable_'))) throw new Error('Supabase builds require URL and publishable key');
+  const sourceBindings = source ? {
+    STEMTRACK_OPPORTUNITY_SOURCE: source,
+    STEMTRACK_OPPORTUNITY_FAILURE_POLICY: process.env.STEMTRACK_OPPORTUNITY_FAILURE_POLICY ?? 'error',
+    ...(source === 'supabase' ? { SUPABASE_URL: process.env.SUPABASE_URL!, SUPABASE_PUBLISHABLE_KEY: process.env.SUPABASE_PUBLISHABLE_KEY! } : {}),
+  } : {};
+
   return {
     define: { 'process.env.STEMTRACK_DEPLOYMENT_ENV': JSON.stringify(process.env.STEMTRACK_DEPLOYMENT_ENV ?? 'preview') },
     css: { postcss: { plugins: [tailwindcss()] } },
@@ -52,7 +64,7 @@ export default defineConfig(async () => {
       sites(),
       cloudflare({
         viteEnvironment: { name: 'rsc', childEnvironments: ['ssr'] },
-        config: localBindingConfig,
+        config: { ...localBindingConfig, ...(source ? { vars: sourceBindings } : {}) },
       }),
     ],
   };

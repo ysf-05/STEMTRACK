@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppLink as Link } from '@/components/shared/AppLink';
 import { useSearchParams } from 'next/navigation';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
-import { opportunitiesV2 } from '@/data/opportunities';
+import { usePublicOpportunities } from '@/components/opportunities/OpportunityDataProvider';
 import { emptyOpportunityFilters, filterOpportunities, filtersFromSearchParams, filtersToSearchParams, sortOpportunities, type OpportunityFilters as FilterState, type OpportunitySort } from '@/lib/filters';
 import { OpportunityCard } from './OpportunityCard';
 import { OpportunityFilters } from './OpportunityFilters';
@@ -11,13 +11,14 @@ import { useStoredPreferences } from '@/hooks/use-preferences';
 import { opportunityCollectionCopy } from '@/lib/opportunity-presentation';
 
 export function OpportunitiesDirectory(){
+  const opportunitiesV2 = usePublicOpportunities();
   const searchParams=useSearchParams(),preferences=useStoredPreferences(),initial=filtersFromSearchParams(new URLSearchParams(searchParams.toString()));
   const [filters,setFilters]=useState<FilterState>(initial);
   const [sort,setSort]=useState<OpportunitySort>(()=>(searchParams.get('sort') as OpportunitySort)||'relevance');
   const [drawer,setDrawer]=useState(false);
   const filterButtonRef=useRef<HTMLButtonElement>(null),closeButtonRef=useRef<HTMLButtonElement>(null);
   const drawerWasOpen=useRef(false);
-  const results=useMemo(()=>sortOpportunities(filterOpportunities(opportunitiesV2,filters),sort,preferences??undefined),[filters,sort,preferences]);
+  const results=useMemo(()=>sortOpportunities(filterOpportunities(opportunitiesV2,filters),sort,preferences??undefined),[filters,sort,preferences,opportunitiesV2]);
   useEffect(()=>{const query=filtersToSearchParams(filters,sort).toString();window.history.replaceState({},'',query?`/opportunities?${query}`:'/opportunities');},[filters,sort]);
   useEffect(()=>{if(!drawer){if(drawerWasOpen.current){filterButtonRef.current?.focus();drawerWasOpen.current=false}return}drawerWasOpen.current=true;closeButtonRef.current?.focus();const onKeyDown=(event:KeyboardEvent)=>{if(event.key==='Escape'){event.preventDefault();setDrawer(false)}};window.addEventListener('keydown',onKeyDown);return()=>window.removeEventListener('keydown',onKeyDown)},[drawer]);
   const update=(key:keyof FilterState,value:string)=>setFilters(current=>({...current,[key]:value}));

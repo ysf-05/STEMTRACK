@@ -1,5 +1,9 @@
 # Supabase opportunity schema plan
 
+Historical proposal, superseded by `supabase-opportunities-v1.md` and the versioned
+migration in the first implementation branch. The current implementation tests all
+controlled types synthetically; it does not import a second real batch.
+
 ## Status and boundary
 
 **READY FOR SECOND-BATCH SCHEMA VALIDATION**

@@ -23,7 +23,11 @@
     "test:real-opportunities": "node tests/real-opportunities-playwright.mjs",
     "typecheck": "tsc --noEmit",
     "validate:opportunities": "node --experimental-strip-types scripts/opportunities/cli.ts validate",
-    "import:opportunities": "node --experimental-strip-types scripts/opportunities/cli.ts import"
+    "import:opportunities": "node --experimental-strip-types scripts/opportunities/cli.ts import",
+    "supabase:prepare": "pnpm validate:opportunities && node --experimental-strip-types scripts/opportunities/database-cli.ts prepare",
+    "supabase:parity": "node --experimental-strip-types scripts/opportunities/database-cli.ts parity",
+    "test:supabase": "node --experimental-strip-types --test tests/supabase-opportunities.test.mjs",
+    "test:supabase:pages": "node --experimental-strip-types tests/supabase-parity-playwright.mjs"
   },
   "dependencies": {
     "@base-ui/react": "1.7.0",
@@ -49,6 +53,7 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.37.1",
     "@cloudflare/workers-types": "4.20260515.1",
+    "@electric-sql/pglite": "0.5.8",
     "@openai/sites-vite-plugin": "0.2.0",
     "@tailwindcss/postcss": "4.2.1",
     "@types/node": "22.19.19",

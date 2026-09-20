@@ -4,7 +4,7 @@ import type { Industry } from '@/data/types';
 import { careersV2 } from '@/data/careers';
 import { companies } from '@/data/companies';
 import { insightsV2 } from '@/data/insights';
-import { opportunitiesV2 } from '@/data/opportunities';
+import type { PublicOpportunity } from '@/data/types';
 import { CareerCard } from '@/components/careers/CareerCard';
 import { OpportunityCard } from '@/components/opportunities/OpportunityCard';
 import { InsightCard } from '@/components/insights/InsightCard';
@@ -13,7 +13,7 @@ import { DetailHeroFooter } from '@/components/shared/DetailHeroFooter';
 import { opportunityCollectionLabel } from '@/lib/opportunity-presentation';
 import { industryOpportunitiesFor } from '@/lib/opportunities/discovery';
 
-export function IndustryDetail({ industry }: { industry: Industry }) {
+export function IndustryDetail({ industry, opportunitiesV2 }: { industry: Industry; opportunitiesV2: PublicOpportunity[] }) {
   const careers = careersV2.filter((career) => industry.careerIds.includes(career.id));
   const employers = companies.filter((company) => industry.companyIds.includes(company.id));
   const opportunities = industryOpportunitiesFor(industry.name, opportunitiesV2);

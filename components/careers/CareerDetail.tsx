@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
 import type { Career } from '@/data/types';
 import { careersV2 } from '@/data/careers';
 import { companies } from '@/data/companies';
-import { opportunitiesV2 } from '@/data/opportunities';
+import type { PublicOpportunity } from '@/data/types';
 import { CareerPathway } from './CareerPathway';
 import { CareerCard } from './CareerCard';
 import { OpportunityCard } from '@/components/opportunities/OpportunityCard';
@@ -13,7 +13,7 @@ import { SaveButton } from '@/components/saved/SaveButton';
 import { opportunityCollectionLabel } from '@/lib/opportunity-presentation';
 import { careerOpportunitiesFor } from '@/lib/relationships';
 
-export function CareerDetail({ career }: { career: Career }) {
+export function CareerDetail({ career, opportunitiesV2 }: { career: Career; opportunitiesV2: PublicOpportunity[] }) {
   const employers = companies.filter((company) =>
       career.exampleCompanyIds.includes(company.id),
     ),

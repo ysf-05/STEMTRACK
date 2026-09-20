@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { AppLink as Link } from '@/components/shared/AppLink';
 import { ArrowRight, Bookmark, Pencil, RotateCcw } from 'lucide-react';
 import type { Preferences, SavedEntityType } from '@/data/types';
-import { opportunitiesV2 } from '@/data/opportunities';
+import { usePublicOpportunities } from '@/components/opportunities/OpportunityDataProvider';
 import { careersV2 } from '@/data/careers';
 import { companies } from '@/data/companies';
 import { industriesV2 } from '@/data/industries';
@@ -57,6 +57,7 @@ function queryPath(path: string, entries: Array<[string, string | undefined]>) {
 }
 
 export function PersonalisationResults({ preferences, hasProfile = true, onEdit, onReset }: { preferences: Preferences; hasProfile?: boolean; onEdit: () => void; onReset: () => void }) {
+  const opportunitiesV2 = usePublicOpportunities();
   const saved = useSavedItems();
   const [showAllSaved, setShowAllSaved] = useState(false);
   const [showAllOpportunities, setShowAllOpportunities] = useState(false);
