@@ -24,6 +24,20 @@ Every future imported record should retain its original title, employer, busines
 5. Record the reason for approval, exclusion or escalation and the review date.
 6. Re-review when the source changes or becomes stale.
 
+## Established listing-level exclusions
+
+Preserve the owner's existing editorial policy. Do not promote roles primarily
+in conventional interest-based lending/credit, investment banking, fixed income,
+interest-rate products, trading/quant trading, quantitative finance, conventional
+asset/portfolio management, hedge funds, conventional private equity/investment
+analysis, or engineering/data/software specifically supporting those activities.
+Also exclude gambling/betting and related software/analytics, alcohol-focused
+production/sales employment, and weapons/missiles/arms/direct weapons engineering.
+Civil/commercial aerospace and a valid unrelated technical unit are not excluded
+merely because the employer has another business area. Mixed umbrella programmes
+including excluded tracks remain held unless a separate eligible requisition can
+be verified. Keep these internal review rules out of ordinary public UI.
+
 ## Neutrality safeguards
 
 - Do not infer suitability from prestige, employer size or featured status.
@@ -34,4 +48,10 @@ Every future imported record should retain its original title, employer, busines
 
 ## Implementation boundary
 
-The local XLSX/CSV importer enforces these fields at the public repository boundary. This does not authorise scraping, automated collection, database changes or deployment. Future collectors must submit records to the same review gate rather than publishing directly.
+The XLSX/CSV importer enforces these fields at the public repository boundary.
+For an explicit owner request to find and add/publish, the agent may now perform
+source research and editorial review through `docs/prompt-opportunity-workflow.md`.
+That workflow preserves the same review gate; it does not grant general scraping,
+schema/access changes, job applications, deployment or scheduled-run authority.
+Research-only requests remain read-only. Ambiguous listings are skipped rather
+than requiring the owner to review each candidate.
