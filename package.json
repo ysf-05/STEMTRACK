@@ -26,6 +26,7 @@
     "import:opportunities": "node --experimental-strip-types scripts/opportunities/cli.ts import",
     "supabase:prepare": "pnpm validate:opportunities && node --experimental-strip-types scripts/opportunities/database-cli.ts prepare",
     "supabase:parity": "node --experimental-strip-types scripts/opportunities/database-cli.ts parity",
+    "opportunities:batch": "node --experimental-strip-types scripts/opportunities/prompt-batch-cli.ts",
     "test:supabase": "node --experimental-strip-types --test tests/supabase-opportunities.test.mjs",
     "test:supabase:pages": "node --experimental-strip-types tests/supabase-parity-playwright.mjs"
   },

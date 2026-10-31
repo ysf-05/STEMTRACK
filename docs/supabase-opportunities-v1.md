@@ -126,6 +126,12 @@ operator's database connection separately.
 
 ## Adding or editing an opportunity after cutover
 
+**For new prompt-driven additions, use [the agent-operated batch workflow](prompt-opportunity-workflow.md).**
+The owner can delegate research and listing-level approval to the agent. Its
+insert-only path cannot overwrite the live collection and does not require the
+owner to inspect every listing. The full-snapshot instructions below remain for
+separately authorized edits/migration work, not routine add-only batches.
+
 There is no new admin portal in V1. The owner supplies/reviews facts; an authorized
 operator runs the validated importer. This does not require React edits or a site
 rebuild for each record change.
