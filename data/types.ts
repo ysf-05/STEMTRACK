@@ -1,3 +1,6 @@
+import type { LocationChoice } from '../lib/geography.ts';
+import type { UniversityStage } from '../lib/opportunities/university.ts';
+
 export type EducationStage =
   | 'School / Sixth Form'
   | 'Undergraduate'
@@ -267,12 +270,12 @@ export interface Company {
 }
 
 export interface Preferences {
-  stage: V1EducationStage[];
+  stage: UniversityStage[];
   undergraduateYears: UndergraduateYear[];
   fields: string[];
   work: WorkStyle[];
   industries: string[];
-  locations: GeographyPreference[];
+  locations: LocationChoice[];
   opportunityTypes: OpportunityType[];
 }
 

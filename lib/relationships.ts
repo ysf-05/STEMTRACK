@@ -37,13 +37,13 @@ export function scoreCareerOpportunity(career: Career, item: Opportunity, now = 
   const work = overlap(career.workStyles, inferredWorkStyles(item));
   // Broad taxonomy overlap or employer membership cannot qualify on its own.
   if (!fields.length || !work.length || !adjacent.length) return undefined;
-  const schoolOnly = item.educationStages.every((stage) => stage === 'School / Sixth Form');
+  if (focus.includes('Data & prediction') && !direct.includes('Data & prediction')) return undefined;
   const operational = /\boperator\b|operations|administration/.test(`${item.title} ${item.roleFamily}`.toLowerCase());
   const score = Math.min(fields.length * 2, 6) + Math.min(industries.length * 3, 6)
     + Math.min(direct.length * 14, 28) + (direct.length ? 0 : 7)
     + Math.min(work.length * 3, 6)
     + (career.exampleCompanyIds.includes(item.companyId ?? '') ? 2 : 0)
-    - (schoolOnly ? 10 : 0) - (operational ? 12 : 0);
+    - (operational ? 12 : 0);
   if (score < 23) return undefined;
   return { item, score, reasons: [direct.length ? 'Direct role evidence' : 'Adjacent technical work', ...adjacent, ...fields, ...work].slice(0, 5) };
 }

@@ -112,7 +112,7 @@ test('related opportunities require meaningful signals and exclude weak, held an
   });
   assert(!results.some(({ item }) => item.id === medtronic.id));
   assert(!results.some(({ item }) => item.id === siemensUae.id));
-  assert.equal(results[0]?.item.companyName, 'Johnson Matthey');
+  assert(!results.some(({ item }) => item.companyName === 'Johnson Matthey'));
   assert(results.every(({ score }) => score >= 8));
 
   const source = await importOpportunitySource(fixture.pathname);

@@ -3,7 +3,10 @@ import { useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Search, X } from 'lucide-react';
 import { companies } from '@/data/companies';
-import { industryNames, locations, stemFields } from '@/data/taxonomies';
+import { employerCountries, locationChoice, locationGroups, locationLabel, locationMatches, opportunityCountries, type CountryCode } from '@/lib/geography';
+import { industryNames, stemFields } from '@/data/taxonomies';
+import { usePublicOpportunities } from '@/components/opportunities/OpportunityDataProvider';
+import { isCurrentPublicOpportunity } from '@/lib/opportunities/discovery';
 import { CompanyCard } from './CompanyCard';
 import { EmptyState } from '@/components/shared/EmptyState';
 
@@ -13,10 +16,21 @@ const COMPANY_BATCH_SIZE = 21;
 
 export function CompaniesExplorer() {
   const params = useSearchParams();
+  const opportunities = usePublicOpportunities();
+  const hiringCountries = useMemo(() => {
+    const byCompany = new Map<string, Set<CountryCode>>();
+    for (const item of opportunities) {
+      if (!item.companyId || !isCurrentPublicOpportunity(item)) continue;
+      const codes = byCompany.get(item.companyId) ?? new Set<CountryCode>();
+      for (const code of opportunityCountries(item)) codes.add(code);
+      byCompany.set(item.companyId, codes);
+    }
+    return byCompany;
+  }, [opportunities]);
   const [query, setQuery] = useState(params.get('q') ?? '');
   const [filters, setFilters] = useState<Record<FilterKey, string>>({
     industry: params.get('industry') ?? '',
-    location: params.get('location') ?? '',
+    location: locationChoice(params.get('location') ?? '') ?? '',
     field: params.get('field') ?? '',
   });
   const [sort, setSort] = useState<Sort>(
@@ -77,9 +91,7 @@ export function CompaniesExplorer() {
             (!filters.industry ||
               company.industries.includes(filters.industry)) &&
             (!filters.location ||
-              company.locations.includes(
-                filters.location as (typeof company.locations)[number],
-              )) &&
+              locationMatches(filters.location, [...employerCountries(company), ...(hiringCountries.get(company.id) ?? [])])) &&
             (!filters.field || company.stemFields.includes(filters.field)),
         )
         .sort((a, b) =>
@@ -88,7 +100,7 @@ export function CompaniesExplorer() {
             : Number(b.featured) - Number(a.featured) ||
               a.name.localeCompare(b.name),
         ),
-    [query, filters, sort],
+    [query, filters, sort, hiringCountries],
   );
   const active = query || Object.values(filters).some(Boolean);
   const visibleCompanies = result.slice(0, visibleCount);
@@ -139,9 +151,7 @@ export function CompaniesExplorer() {
                 onChange={(event) => update('location', event.target.value)}
               >
                 <option value="">All locations</option>
-                {locations.map((item) => (
-                  <option key={item}>{item}</option>
-                ))}
+                {locationGroups.map(group => <optgroup key={group.region} label={group.region}>{[group.region, ...Object.keys(group.countries)].map(value => <option key={value} value={value}>{locationLabel(value)}</option>)}</optgroup>)}
               </select>
             </label>
             <label>

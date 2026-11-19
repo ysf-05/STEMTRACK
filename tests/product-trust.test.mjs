@@ -23,7 +23,7 @@ const invalidVariants = (item) => [
 test('company opportunities require canonical ownership, never fill, and exclude private/closed records', () => {
   for (const id of ['asml', 'siemens-energy', 'medtronic', 'johnson-matthey']) {
     const selected = companyOpportunitiesFor(id, opportunitiesV2, 3, now);
-    assert.equal(selected.length, 3);
+    assert.equal(selected.length, ({ asml: 0, 'siemens-energy': 3, medtronic: 3, 'johnson-matthey': 0 })[id]);
     assert(selected.every((item) => item.companyId === id));
     assert.deepEqual(selected, companyOpportunitiesFor(id, [...opportunitiesV2].reverse(), 3, now));
   }
@@ -38,7 +38,8 @@ test('company opportunities require canonical ownership, never fill, and exclude
 
 test('career role evidence outranks broad overlap and weak school/operator work', () => {
   const materials = career('materials-scientist');
-  const direct = opportunitiesV2.find((item) => item.roleFamily === 'Sorbent Characterisation');
+  const research = opportunitiesV2.find((item) => item.roleFamily === 'Sorbent Characterisation');
+  const direct = { ...research, locationDetails: [{ country: 'United States', region: 'North America' }] };
   const weak = opportunitiesV2.filter((item) => item.companyId === 'johnson-matthey');
   assert(scoreCareerOpportunity(materials, direct, now).score >= 23);
   assert(weak.every((item) => !scoreCareerOpportunity(materials, item, now)));
@@ -58,8 +59,8 @@ test('technical career pages do not pad with unrelated manufacturing and data/co
     assert(selected.every((result) => result.score >= 23));
     assert.deepEqual(selected, careerOpportunitiesFor(career(id), [...opportunitiesV2].reverse(), { now }));
   }
-  assert.equal(careerOpportunitiesFor(career('materials-scientist'), opportunitiesV2, { now }).length, 2);
-  assert.equal(careerOpportunitiesFor(career('technology-consultant'), opportunitiesV2, { now })[0].item.companyId, 'accenture');
+  assert.equal(careerOpportunitiesFor(career('materials-scientist'), opportunitiesV2, { now }).length, 1);
+  assert.equal(careerOpportunitiesFor(career('technology-consultant'), opportunitiesV2, { now })[0].item.companyId, 'basf');
   assert(careerOpportunitiesFor(career('data-scientist'), opportunitiesV2, { now }).every(({ item }) => /Data|Predictive/.test(item.title)));
 });
 

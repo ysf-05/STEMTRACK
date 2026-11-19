@@ -8,6 +8,8 @@ import type {
   WorkStyle,
 } from '@/data/types';
 
+import { employerCountries, locationLabel, locationMatches, opportunityCountries } from './geography.ts';
+
 export type MatchLabel = 'Excellent match' | 'Strong match' | 'Relevant match' | 'Explore further';
 export interface Match<T> {
   item: T;
@@ -53,7 +55,7 @@ export function scoreOpportunity(
   const year = overlap(prefs.undergraduateYears, item.undergraduateYears);
   const fields = overlap(prefs.fields, item.stemFields);
   const industries = overlap(prefs.industries, item.industries);
-  const locations = overlap(prefs.locations, item.locations);
+  const locations = prefs.locations.filter(value => locationMatches(value, opportunityCountries(item))).map(locationLabel);
   const types = prefs.opportunityTypes.filter(
     (value) => value === item.opportunityType,
   );
@@ -119,7 +121,7 @@ export function scoreCompany(
     ),
   );
   const industries = overlap(prefs.industries, item.industries);
-  const locations = overlap(prefs.locations, item.locations);
+  const locations = prefs.locations.filter(value => locationMatches(value, employerCountries(item))).map(locationLabel);
   const score =
     fields.length * 4 +
     work.length * 3 +

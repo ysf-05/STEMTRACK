@@ -77,7 +77,7 @@ export function PersonalisationResults({ preferences, hasProfile = true, onEdit,
   const companyMatches = rankMatches(companies, scoreCompany, preferences);
   const industryMatches = rankMatches(industriesV2, scoreIndustry, preferences);
   const insightMatches = rankMatches(insightsV2, scoreInsight, preferences);
-  const opportunities = opportunityMatches.filter((match) => match.eligible && match.reasons.length > 0).slice(0, 2);
+  const opportunities = opportunityMatches.filter((match) => preferences.stage.length > 0 && match.eligible && match.reasons.length > 0).slice(0, 2);
   const careers = careerMatches.filter((match) => match.score > 0).slice(0, 3);
   const employers = companyMatches.filter((match) => match.score > 0).slice(0, 3);
   const industries = industryMatches.filter((match) => match.score > 0).slice(0, 2);

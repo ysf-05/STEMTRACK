@@ -31,16 +31,16 @@ test('recommendation scoring keeps stage and year hard while preferences remain 
   assert.equal(wrongYear.eligible, false);
 });
 
-test('legacy and current preferences are sanitised into the neutral V1 vocabulary', () => {
+test('legacy and current preferences are sanitised into the university stages and country codes', () => {
   const values = new Map([[LEGACY_PREFERENCES_KEY, JSON.stringify([['Undergraduate'], ['Chemistry'], ['Research & Development'], ['Energy'], ['Saudi Arabia'], ['Internship']])]]);
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
   const migrated = loadPreferences(storage);
   assert.deepEqual(migrated?.work, ['Discover & Research']);
-  assert.deepEqual(migrated?.locations, ['Middle East']);
+  assert.deepEqual(migrated?.locations, ['SA']);
   assert.equal(values.has(LEGACY_PREFERENCES_KEY), false);
   assert.equal(values.has(PREFERENCES_KEY), true);
   const cleaned = sanitisePreferences({ ...emptyPreferences, stage: ['PhD / Doctoral', 'Master’s'], undergraduateYears: ['Second year'], work: ['Invest & Commercialise'], locations: ['Global'], opportunityTypes: ['Career information'] });
-  assert.deepEqual(cleaned?.stage, ['Master’s / Postgraduate']);
+  assert.deepEqual(cleaned?.stage, ['PhD / Doctoral', 'Master’s / Postgraduate']);
   assert.deepEqual(cleaned?.undergraduateYears, ['Intermediate year']);
   assert.deepEqual(cleaned?.work, []);
   assert.deepEqual(cleaned?.locations, []);
@@ -398,7 +398,7 @@ test('SEO metadata, canonicals, robots and sitemap are route-aware', () => {
   const config = readFileSync(new URL('../lib/site-config.ts', import.meta.url), 'utf8');
   assert(metadata.includes('alternates: { canonical: canonicalUrl }'));
   assert(metadata.includes('!isProductionDeployment'));
-  assert(metadata.includes('!isVerifiedOpportunity(item)'));
+  assert(metadata.includes('!isCurrentPublicOpportunity(item)'));
   assert(metadata.includes("title: 'STEM Career Paths'"));
   assert(metadata.includes("title: 'STEM Employers & Companies'"));
   assert(metadata.includes('opportunityMetadataTitle(item)'));
@@ -407,7 +407,7 @@ test('SEO metadata, canonicals, robots and sitemap are route-aware', () => {
   assert(catchall.includes('metadataForPath'));
   assert(robots.includes("disallow: ['/my-track', '/personalise']"));
   assert(robots.includes("disallow: '/'"));
-  assert(sitemap.includes('filter(isVerifiedOpportunity)'));
+  assert(sitemap.includes('listCurrent()'));
   assert(config.includes("url: 'https://stemtrack.org'"));
   assert(!metadata.includes('chatgpt.site'));
 });

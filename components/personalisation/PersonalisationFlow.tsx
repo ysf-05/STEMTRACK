@@ -3,9 +3,7 @@ import { useMemo, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import type { Preferences } from '@/data/types';
 import {
-  educationStages,
   industryNames,
-  locations,
   opportunityPrioritiesFor,
   stemFields,
   undergraduateYears,
@@ -14,6 +12,9 @@ import {
 import { emptyPreferences, savePreferences } from '@/lib/preferences';
 import { useStoredPreferences } from '@/hooks/use-preferences';
 import { PersonalisationResults } from './PersonalisationResults';
+
+import { locationGroups, locationLabel } from '@/lib/geography';
+import { universityStages } from '@/lib/opportunities/university';
 
 type PreferenceKey = keyof Preferences;
 interface Step {
@@ -40,7 +41,7 @@ export function PersonalisationFlow({ trackMode = false }: { trackMode?: boolean
         key: 'stage',
         question: 'What stage are you at?',
         description: 'Choose the stage that best describes you now.',
-        options: educationStages,
+        options: universityStages,
         single: true,
       },
     ];
@@ -76,7 +77,7 @@ export function PersonalisationFlow({ trackMode = false }: { trackMode?: boolean
         key: 'locations',
         question: 'Where would you like to work?',
         description: 'Choose any broad regions you would be open to exploring.',
-        options: locations,
+        options: locationGroups.flatMap(group => [group.region, ...Object.keys(group.countries)]),
       },
       {
         key: 'opportunityTypes',
@@ -87,7 +88,8 @@ export function PersonalisationFlow({ trackMode = false }: { trackMode?: boolean
     ];
   }, [stage, undergraduateYear]);
 
-  if ((saved || trackMode) && !editing)
+  const renewStage = Boolean(saved && saved.stage.length === 0 && !trackMode);
+  if ((saved || trackMode) && !editing && !renewStage)
     return (
       <PersonalisationResults
         preferences={saved ?? emptyPreferences}
@@ -110,7 +112,8 @@ export function PersonalisationFlow({ trackMode = false }: { trackMode?: boolean
   const selected = preferences[step.key] as string[];
   const toggle = (value: string) =>
     setPreferences((current) => {
-      const values = current[step.key] as string[];
+      const baseline = renewStage && !editing && index === 0 && saved && current.stage.length === 0 ? saved : current;
+      const values = baseline[step.key] as string[];
       const next = step.single
         ? values.includes(value)
           ? []
@@ -118,10 +121,10 @@ export function PersonalisationFlow({ trackMode = false }: { trackMode?: boolean
         : values.includes(value)
           ? values.filter((item) => item !== value)
           : [...values, value];
-      const updated = { ...current, [step.key]: next } as Preferences;
+      const updated = { ...baseline, [step.key]: next } as Preferences;
       if (step.key === 'stage') {
         if (value !== 'Undergraduate') updated.undergraduateYears = [];
-        updated.opportunityTypes = [];
+        if (!renewStage || editing) updated.opportunityTypes = [];
       }
       if (step.key === 'undergraduateYears') updated.opportunityTypes = [];
       return updated;
@@ -142,19 +145,24 @@ export function PersonalisationFlow({ trackMode = false }: { trackMode?: boolean
       </p>
       <h1>{step.question}</h1>
       <p>{step.description}</p>
-      <div className="preference-choices">
-        {step.options.map((option) => (
+      {(step.key === 'locations' ? locationGroups.map(group => ({ title: group.region, options: [group.region, ...Object.keys(group.countries)] })) : [{ title: '', options: step.options }]).map(group => (
+      <div key={group.title}>
+        {group.title && <h2>{group.title}</h2>}
+        <div className="preference-choices">
+        {group.options.map((option) => (
           <button
             key={option}
             className={selected.includes(option) ? 'selected' : ''}
             aria-pressed={selected.includes(option)}
             onClick={() => toggle(option)}
           >
-            {option}
+            {option === group.title ? `All supported countries in ${group.title}` : locationLabel(option)}
             <span>{selected.includes(option) ? '✓' : '+'}</span>
           </button>
         ))}
+        </div>
       </div>
+      ))}
       <div className="personalisation-nav">
         <button
           disabled={index === 0}

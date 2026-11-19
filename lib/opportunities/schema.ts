@@ -9,7 +9,7 @@ import type {
   OpportunityType,
   PaidStatus,
   UndergraduateYear,
-  V1EducationStage,
+  EducationStage,
   WorkFormat,
 } from '../../data/types.ts';
 import {
@@ -62,7 +62,8 @@ export const EDUCATION_STAGES = [
   'Undergraduate',
   'Master’s / Postgraduate',
   'Graduate / Early Career',
-] as const satisfies readonly V1EducationStage[];
+  'PhD / Doctoral',
+] as const satisfies readonly EducationStage[];
 
 export const UNDERGRADUATE_YEARS = [
   'First year',

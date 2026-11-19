@@ -19,9 +19,9 @@ is needed per batch. Scheduling needs a separate user request and a tested runti
 with the appropriate connector access. Never claim collection continues after the
 task ends.
 
-## Default collection policy (owner confirmed 31 October 2026)
+## Default collection policy (updated for V2)
 
-- Cover UK, USA, Europe, UAE and Middle East, without a founder/region/employer bias.
+- Cover the university stages and launch countries in [the V2 source policy](v2/opportunity-platform.md).
 - Cover the existing STEM fields and internship, placement, research placement,
   apprenticeship, work experience, insight, school-leaver/entry-level, graduate,
   scholarship/fellowship categories. No experienced/senior role merely retitled as

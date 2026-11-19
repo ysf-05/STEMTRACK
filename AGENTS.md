@@ -11,8 +11,7 @@ For requests to find, add or publish live opportunities, read
 before acting. The owner wants the agent to research, classify and review each
 listing; do not offload routine listing-by-listing review to the owner.
 
-- Default scope: existing site regions (UK, USA, Europe, UAE, Middle East), existing
-  early-career/student opportunity types and a balanced range of STEM fields.
+- Default scope: undergraduates, master’s students, PhD students and recent graduates in the launch countries in `docs/v2/opportunity-platform.md`. Confirm role-level eligibility and cite source evidence.
 - A request to **find and add/publish** authorizes a bounded content batch, not code
   deployments, schema/access changes, applications to jobs or recurring automation.
   Research-only requests must remain read-only.

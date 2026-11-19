@@ -710,7 +710,8 @@ function validateTaxonomySheet(
     const supplied = rows
       .filter((row) => text(row.Category) === category)
       .map((row) => text(row['Allowed value']));
-    if (JSON.stringify(supplied) !== JSON.stringify(allowed))
+    const legacyStages = category === 'Education stage' && JSON.stringify(supplied) === JSON.stringify(EDUCATION_STAGES.filter(stage => stage !== 'PhD / Doctoral'));
+    if (!legacyStages && JSON.stringify(supplied) !== JSON.stringify(allowed))
       diagnostics.push({
         level: 'error',
         sheet: 'Taxonomy',

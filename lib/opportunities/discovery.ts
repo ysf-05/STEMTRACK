@@ -1,5 +1,6 @@
 import type { Opportunity, PublicOpportunity } from '../../data/types.ts';
 import { opportunityStatus } from '../filters.ts';
+import { inUniversityScope } from './university.ts';
 import { isPublishableOpportunity } from './schema.ts';
 
 /** Public projections only: private review records never enter discovery or saves. */
@@ -8,7 +9,7 @@ export function isPublicOpportunity(item: Opportunity): item is PublicOpportunit
 }
 
 export function isCurrentPublicOpportunity(item: Opportunity, now = new Date()): item is PublicOpportunity {
-  return isPublicOpportunity(item) && opportunityStatus(item, now) !== 'Closed';
+  return isPublicOpportunity(item) && inUniversityScope(item) && opportunityStatus(item, now) !== 'Closed';
 }
 
 export const overlap = (left: readonly string[], right: readonly string[]) =>

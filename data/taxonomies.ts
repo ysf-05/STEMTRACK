@@ -2,7 +2,7 @@ import type {
   GeographyPreference,
   OpportunityType,
   UndergraduateYear,
-  V1EducationStage,
+  EducationStage,
   WorkStyle,
 } from './types';
 
@@ -29,7 +29,7 @@ export const workStyles: WorkStyle[] = [
   'Protect & Regulate',
 ];
 
-export const educationStages: V1EducationStage[] = [
+export const educationStages: EducationStage[] = [
   'School / Sixth Form',
   'Undergraduate',
   'Master’s / Postgraduate',
@@ -78,7 +78,7 @@ export const opportunityTypes: readonly OpportunityType[] = [
 ] as const;
 
 export const opportunityTypesByStage: Record<
-  V1EducationStage,
+  EducationStage,
   readonly OpportunityType[]
 > = {
   'School / Sixth Form': [
@@ -102,11 +102,12 @@ export const opportunityTypesByStage: Record<
     'Graduate role',
     'Scholarship / fellowship',
   ],
-  'Graduate / Early Career': ['Graduate role', 'Scholarship / fellowship'],
+  'PhD / Doctoral': ['Internship', 'Research placement', 'Scholarship / fellowship'],
+  'Graduate / Early Career': ['Graduate role', 'Research placement', 'Scholarship / fellowship'],
 };
 
 export function opportunityPrioritiesFor(
-  stage: V1EducationStage | undefined,
+  stage: EducationStage | undefined,
   undergraduateYear: UndergraduateYear | undefined,
 ) {
   if (!stage) return [];

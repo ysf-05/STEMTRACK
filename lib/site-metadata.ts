@@ -5,7 +5,7 @@ import { industriesV2 } from '@/data/industries';
 import { insightsV2 } from '@/data/insights';
 import { loadOpportunityRepository } from './opportunities/source.server';
 import type { PublicOpportunity } from '@/data/types';
-import { isVerifiedOpportunity } from '@/lib/opportunity-presentation';
+import { isCurrentPublicOpportunity } from '@/lib/opportunities/discovery';
 import { absoluteSiteUrl, isProductionDeployment, siteConfig } from '@/lib/site-config';
 
 const routeCopy: Record<string, { title: string; description: string; noindex?: boolean; absoluteTitle?: boolean }> = {
@@ -82,7 +82,7 @@ export async function metadataForPath(pathname: string): Promise<Metadata> {
   }
   if (section === 'opportunities') {
     const item = (await loadOpportunityRepository()).findPublicBySlug(slug);
-    if (item) return buildMetadata(opportunityMetadataTitle(item), item.summary, pathname, !isVerifiedOpportunity(item));
+    if (item) return buildMetadata(opportunityMetadataTitle(item), item.summary, pathname, !isCurrentPublicOpportunity(item));
   }
   return buildMetadata('Page not found', 'The requested STEMTRACK page could not be found.', pathname, true);
 }

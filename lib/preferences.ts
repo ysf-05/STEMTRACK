@@ -1,20 +1,19 @@
 import type {
-  GeographyPreference,
   OpportunityType,
   Preferences,
   UndergraduateYear,
-  V1EducationStage,
   WorkStyle,
 } from '@/data/types';
 import {
-  educationStages,
   industryNames,
-  locations,
   opportunityTypes,
   stemFields,
   undergraduateYears,
   workStyles,
 } from '../data/taxonomies.ts';
+
+import { locationChoice, locationLabel } from './geography.ts';
+import { universityStages, type UniversityStage } from './opportunities/university.ts';
 
 export const PREFERENCES_KEY = 'stemtrack-preferences-v1';
 export const LEGACY_PREFERENCES_KEY = 'orbital-preferences';
@@ -35,8 +34,8 @@ interface StorageLike {
   removeItem: (key: string) => void;
 }
 
-const stageAliases: Record<string, V1EducationStage | undefined> = {
-  'School / Sixth Form': 'School / Sixth Form',
+const stageAliases: Record<string, UniversityStage | undefined> = {
+  'PhD / Doctoral': 'PhD / Doctoral',
   Undergraduate: 'Undergraduate',
   'Master’s': 'Master’s / Postgraduate',
   'Master’s / Postgraduate': 'Master’s / Postgraduate',
@@ -65,14 +64,6 @@ const workAliases: Record<string, WorkStyle | undefined> = {
   'Commercialise & Grow': 'Commercialise & Grow',
   'Teach & Communicate': 'Teach & Communicate',
   'Protect & Regulate': 'Protect & Regulate',
-};
-const locationAliases: Record<string, GeographyPreference | undefined> = {
-  UK: 'UK',
-  USA: 'USA',
-  UAE: 'UAE',
-  Europe: 'Europe',
-  'Middle East': 'Middle East',
-  'Saudi Arabia': 'Middle East',
 };
 const opportunityAliases: Record<string, OpportunityType | undefined> = {
   Internship: 'Internship',
@@ -112,7 +103,7 @@ export function sanitisePreferences(value: unknown): Preferences | null {
   if (typeof value !== 'object' || value === null) return null;
   const candidate = value as Partial<Record<keyof Preferences, unknown>>;
   return {
-    stage: mapValid(strings(candidate.stage), stageAliases, educationStages),
+    stage: mapValid(strings(candidate.stage), stageAliases, universityStages),
     undergraduateYears: mapValid(
       strings(candidate.undergraduateYears),
       yearAliases,
@@ -125,11 +116,7 @@ export function sanitisePreferences(value: unknown): Preferences | null {
     industries: strings(candidate.industries).filter((value) =>
       industryNames.includes(value as (typeof industryNames)[number]),
     ),
-    locations: mapValid(
-      strings(candidate.locations),
-      locationAliases,
-      locations,
-    ),
+    locations: [...new Set(strings(candidate.locations).flatMap(value => locationChoice(value) ?? []))],
     opportunityTypes: mapValid(
       strings(candidate.opportunityTypes),
       opportunityAliases,
@@ -204,7 +191,7 @@ export function profileValues(preferences: Preferences) {
     ...preferences.fields,
     ...preferences.work,
     ...preferences.industries,
-    ...preferences.locations,
+    ...preferences.locations.map(locationLabel),
     ...preferences.opportunityTypes,
   ];
 }
