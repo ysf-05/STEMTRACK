@@ -76,7 +76,7 @@ export function PersonalisationFlow({ trackMode = false }: { trackMode?: boolean
       {
         key: 'locations',
         question: 'Where would you like to work?',
-        description: 'Choose any broad regions you would be open to exploring.',
+        description: 'Choose countries or include every supported country in a region.',
         options: locationGroups.flatMap(group => [group.region, ...Object.keys(group.countries)]),
       },
       {
