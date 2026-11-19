@@ -1,0 +1,190 @@
+import { createHash } from 'node:crypto';
+import { companies } from '../../data/companies.ts';
+import type {
+  GeographyPreference,
+  PrivateReviewOpportunity,
+  WorkFormat,
+} from '../../data/types.ts';
+import {
+  countryCode,
+  locationGroups,
+  locationLabel,
+  type CountryCode,
+} from '../../lib/geography.ts';
+import {
+  opportunityBatchSql,
+  prepareOpportunityBatch,
+  type OpportunitySnapshot,
+} from './prompt-batch.ts';
+import { sources, type SourceId } from './employer-sources.ts';
+import { bindSourceSql } from './source-pilot-store.ts';
+import type { ReviewObservation } from './source-pilot.ts';
+
+interface EditorialCopy {
+  summary: string;
+  description: string;
+  industries: string[];
+  stemFields: string[];
+  policyReason: string;
+  applicationEvidence: string;
+  workFormat?: WorkFormat;
+}
+
+const legacyLocation: Partial<Record<CountryCode, GeographyPreference>> = {
+  GB: 'UK',
+  US: 'USA',
+  AE: 'UAE',
+  FR: 'Europe',
+  DE: 'Europe',
+  SA: 'Middle East',
+};
+
+export function prepareSourcePromotion(
+  catalogue: OpportunitySnapshot,
+  source: SourceId,
+  row: ReviewObservation,
+  copy: EditorialCopy,
+  commit = false,
+  now = new Date(),
+) {
+  const approved = row.eligibilityReview;
+  if (
+    row.status !== 'active' ||
+    !approved ||
+    now.getTime() - Date.parse(row.lastSeen) > 86_400_000
+  ) {
+    throw new Error('Refresh and review the feed observation before promotion');
+  }
+  const config = sources[source];
+  const company = companies.find((entry) => entry.name === config.employer);
+  if (!company)
+    throw new Error(
+      'Add the verified employer profile before publishing its first listing',
+    );
+  const sourcePlatform = `${config.provider}-${config.board.toLowerCase()}`;
+  const sourceIdentityKey = [
+    company.id,
+    sourcePlatform,
+    row.posting.id.toLowerCase(),
+  ].join('|');
+  const hash = createHash('sha256').update(sourceIdentityKey).digest('hex');
+  const id = `opp-${hash.slice(0, 16)}`;
+  const title = row.posting.title;
+  const slug = `${company.id}-${title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 70)}-${hash.slice(0, 8)}`;
+  const locations = [
+    ...new Set(
+      approved.countries.flatMap(
+        (country) => legacyLocation[country as CountryCode] ?? [],
+      ),
+    ),
+  ];
+  if (!locations.length)
+    throw new Error('Reviewed location has no compatible legacy catalogue tag');
+  const locationDetails = approved.countries.map((country) => {
+    const code = countryCode(country);
+    const group = locationGroups.find(
+      (value) => code && Object.hasOwn(value.countries, code),
+    );
+    if (!code || !group)
+      throw new Error('Reviewed country is outside the launch geography');
+    return { country: locationLabel(code), region: group.region };
+  });
+  const date = approved.verifiedAt.slice(0, 10);
+  const record: PrivateReviewOpportunity = {
+    recordKind: 'private-review',
+    id,
+    slug,
+    title,
+    companyId: company.id,
+    companyName: company.name,
+    summary: copy.summary,
+    description: copy.description,
+    opportunityType: approved.programmeType,
+    industries: copy.industries,
+    stemFields: copy.stemFields,
+    educationStages: approved.educationStages,
+    undergraduateYears: [],
+    locations,
+    locationDetails,
+    locationDisplayText: row.posting.location,
+    deadlineType: approved.deadline ? 'Fixed' : 'Not stated',
+    ...(approved.deadline ? { deadline: approved.deadline } : {}),
+    ...(copy.workFormat ? { workFormat: copy.workFormat } : {}),
+    paidStatus: 'Unknown',
+    programmeDetails: [],
+    tags: [...copy.stemFields, ...copy.industries],
+    eligibilityNotes: [
+      approved.requiredQualifications,
+      approved.graduationWindow,
+      approved.studyYear,
+    ].filter((value): value is string => Boolean(value)),
+    sourceUrl: approved.sourceUrl,
+    applicationUrl: approved.applicationUrl,
+    sourcePlatform,
+    sourceJobId: row.posting.id,
+    sourceIdentityKey,
+    sourceIdentityStrategy: 'source-job-id',
+    dateAdded: date,
+    lastVerified: date,
+    firstSeenAt: row.firstSeen,
+    lastSeenAt: approved.verifiedAt,
+    lastImportedAt: now.toISOString(),
+    reviewedAt: approved.verifiedAt,
+    verified: true,
+    featured: false,
+    isDemo: false,
+    reviewStatus: 'Approved',
+    contentPolicyStatus: 'Clear',
+    contentFlags: [],
+    contentFlagCodes: [],
+    publish: true,
+  };
+  const prepared = prepareOpportunityBatch(
+    catalogue,
+    {
+      batchId: `ats-${hash.slice(0, 16)}`,
+      candidates: [
+        {
+          record,
+          evidence: {
+            checkedAt: approved.verifiedAt,
+            officialEmployerUrl: config.homepage,
+            employerSourceRelationship: `Registered employer careers page links to its ${config.provider} board.`,
+            sourceUrl: approved.sourceUrl,
+            applicationUrl: approved.applicationUrl,
+            sourceContentSha256: row.posting.descriptionDigest ?? row.revision,
+            applicationsOpen: approved.applicationsOpen,
+            policyClear: approved.policyClear,
+            earlyCareerFit:
+              approved.requiredQualifications ?? approved.evidence,
+            stemFit: copy.summary,
+            policyReason: copy.policyReason,
+            factsChecked: copy.applicationEvidence,
+          },
+        },
+      ],
+    },
+    now,
+  );
+  if (!prepared.accepted.length)
+    throw new Error(
+      prepared.report.skipped[0]?.reason ??
+        'Candidate did not pass the catalogue gate',
+    );
+  // Keep catalogue insertion and monitoring linkage atomic. The default is rehearsal only.
+  const batch = opportunityBatchSql(prepared, commit);
+  const binding = bindSourceSql(source, row.posting.id, id, row.revision);
+  return {
+    id,
+    sql: batch.replace(
+      /(?:commit|rollback);\n$/,
+      () =>
+        binding.replace(/^begin;\n/, '').replace(/commit;$/, '') +
+        (commit ? 'commit;\n' : 'rollback;\n'),
+    ),
+  };
+}

@@ -11,6 +11,16 @@ type Row = [
 ];
 const rows: Row[] = [
   [
+    'CuspAI',
+    'Uses machine learning and molecular simulation to design materials.',
+    ['Advanced Materials', 'Technology'],
+    ['Chemistry', 'Computer Science', 'Materials Science'],
+    ['Research & Development', 'Engineering'],
+    ['UK'],
+    'Cambridge, UK',
+    'Technology company',
+  ],
+  [
     'Johnson Matthey',
     'Sustainable technologies and specialist materials.',
     ['Advanced Materials', 'Chemicals', 'Climate & Sustainability'],

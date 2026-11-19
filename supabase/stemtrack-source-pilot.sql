@@ -8,3 +8,15 @@ create table if not exists private.opportunity_source_pilot (
 
 alter table private.opportunity_source_pilot enable row level security;
 revoke all on private.opportunity_source_pilot from public, anon, authenticated, service_role;
+
+create table if not exists private.opportunity_source_audit (
+  source_id text not null references private.opportunity_source_pilot(source_id),
+  posting_id text not null,
+  event_type text not null,
+  event_at timestamptz not null,
+  detail jsonb not null,
+  primary key (source_id, posting_id, event_type, event_at)
+);
+
+alter table private.opportunity_source_audit enable row level security;
+revoke all on private.opportunity_source_audit from public, anon, authenticated, service_role;

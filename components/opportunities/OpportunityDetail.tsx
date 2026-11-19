@@ -164,7 +164,7 @@ export function OpportunityDetail({
                 : 'Not recorded'}
             </dd>
           </dl>
-          {canApply && status !== 'Closed' && (
+          {canApply && status !== 'Closed' && status !== 'Needs verification' && (
             <a
               className="btn"
               href={opportunity.applicationUrl}

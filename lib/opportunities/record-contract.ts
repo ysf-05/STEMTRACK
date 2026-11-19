@@ -20,7 +20,8 @@ export function assertPublicRecord(value: unknown): asserts value is PublicOppor
   const fail = () => { throw new Error('Invalid public opportunity snapshot'); };
   if (!value || typeof value !== 'object' || Array.isArray(value)) return fail();
   const record = value as Record<string, unknown>;
-  if (Object.keys(record).some(key => !(publicKeys as readonly string[]).includes(key))) fail();
+  if (Object.keys(record).some(key => key !== 'sourceAvailability' && !(publicKeys as readonly string[]).includes(key))) fail();
+  if ('sourceAvailability' in record && record.sourceAvailability !== 'review' && record.sourceAvailability !== 'closed') fail();
   for (const key of publicStrings) if (typeof record[key] !== 'string' || !record[key]) fail();
   for (const key of optionalStrings) if (key in record && typeof record[key] !== 'string') fail();
   for (const key of publicBooleans) if (typeof record[key] !== 'boolean') fail();

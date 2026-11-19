@@ -4,6 +4,10 @@ Preserve unrelated work. Start development from current remote main on a feature
 branch; do not merge or deploy unless the user asks. Opportunity content updates
 do not require a website deployment.
 
+## Employer-connected opportunity collection
+
+Use the registered ATS sync for routine employer intake. See `docs/v2/employer-connected-opportunities.md` for source onboarding, lifecycle and staging. Use the reviewed batch path below for curated research opportunities and promotion of reviewed records.
+
 ## Prompt-driven opportunity collection
 
 For requests to find, add or publish live opportunities, read

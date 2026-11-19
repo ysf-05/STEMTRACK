@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { companies } from '../data/companies.ts';
 
 const baseURL = process.env.BASE_URL ?? 'http://localhost:3001';
 const auditRoot = path.resolve(process.env.AUDIT_DIR ?? 'artifacts/stemtrack-playwright');
@@ -368,7 +369,7 @@ await run('Companies: one directory supports search, integrated filters, chips, 
   await goto(page,'/companies');
   const initial=await page.locator('.company-directory .company-card').count();
   assert.equal(initial,21);
-  assert((await page.locator('.company-directory__meta').textContent())?.includes('of 74'));
+  assert((await page.locator('.company-directory__meta').textContent())?.includes(`of ${companies.length}`));
   const ids=await page.locator('.company-card').evaluateAll(elements=>elements.map(element=>element.getAttribute('data-company-id')));
   assert.equal(new Set(ids).size,ids.length,'Employer records must not be duplicated');
   assert.equal(await page.locator('.company-monogram').count(),0);

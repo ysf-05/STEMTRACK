@@ -1,5 +1,7 @@
 # V2 roadmap and implementation log
 
+See [Employer-connected opportunities](employer-connected-opportunities.md) for the current primary ATS intake, verified staging runs, and promotion workflow.
+
 | Priority | Deliverable | Effort and ongoing cost |
 | --- | --- | --- |
 | P0 | Shared country and university taxonomy, legacy compatibility, active-first discovery and live-source staging pilot | Medium–high initial effort. Source review and failure triage are the recurring costs. |

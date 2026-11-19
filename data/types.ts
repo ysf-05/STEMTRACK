@@ -139,6 +139,7 @@ export interface PrivateReviewOpportunity extends OpportunityCore {
 
 /** Deliberately small public projection with no collector or review-workflow fields. */
 export interface PublicOpportunity extends OpportunityCore {
+  sourceAvailability?: 'review' | 'closed';
   recordKind: 'public';
   publicProjection: true;
 }

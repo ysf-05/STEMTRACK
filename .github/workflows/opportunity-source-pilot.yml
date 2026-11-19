@@ -1,14 +1,23 @@
-name: Opportunity source staging pilot
+name: Employer opportunity synchronisation
 
 on:
+  schedule:
+    - cron: '23 3 * * *'
   workflow_dispatch:
     inputs:
       source:
         description: Registered source
         required: true
         type: choice
+        default: all
         options:
+          - all
+          - mytos
+          - cuspai
+          - hiya
+          - sierra
           - planet
+          - audiomob
           - cern
       mode:
         description: Validate feed or persist observations in staging
@@ -23,13 +32,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: opportunity-staging-${{ inputs.source }}
+  group: opportunity-staging
   cancel-in-progress: false
 
 jobs:
   collect:
+    if: github.event_name == 'workflow_dispatch' || vars.STEMTRACK_STAGING_SYNC_ENABLED == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     environment: stemtrack-staging
     steps:
       - uses: actions/checkout@v4
@@ -39,6 +49,6 @@ jobs:
       - name: Collect registered source
         env:
           STEMTRACK_STAGING_DATABASE_URL: ${{ secrets.STEMTRACK_STAGING_DATABASE_URL }}
-          PILOT_MODE: ${{ inputs.mode }}
-          PILOT_SOURCE: ${{ inputs.source }}
+          PILOT_MODE: ${{ inputs.mode || 'staging' }}
+          PILOT_SOURCE: ${{ inputs.source || 'all' }}
         run: node --experimental-strip-types scripts/opportunities/source-pilot-cli.ts "$PILOT_MODE" "$PILOT_SOURCE"

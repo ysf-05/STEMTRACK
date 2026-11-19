@@ -9,7 +9,7 @@ export function isPublicOpportunity(item: Opportunity): item is PublicOpportunit
 }
 
 export function isCurrentPublicOpportunity(item: Opportunity, now = new Date()): item is PublicOpportunity {
-  return isPublicOpportunity(item) && inUniversityScope(item) && opportunityStatus(item, now) !== 'Closed';
+  return isPublicOpportunity(item) && inUniversityScope(item) && !['Closed', 'Needs verification'].includes(opportunityStatus(item, now));
 }
 
 export const overlap = (left: readonly string[], right: readonly string[]) =>
