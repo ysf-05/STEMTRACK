@@ -1,0 +1,44 @@
+name: Opportunity source staging pilot
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Registered source
+        required: true
+        type: choice
+        options:
+          - planet
+          - cern
+      mode:
+        description: Validate feed or persist observations in staging
+        required: true
+        default: dry-run
+        type: choice
+        options:
+          - dry-run
+          - staging
+
+permissions:
+  contents: read
+
+concurrency:
+  group: opportunity-staging-${{ inputs.source }}
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: stemtrack-staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Collect registered source
+        env:
+          STEMTRACK_STAGING_DATABASE_URL: ${{ secrets.STEMTRACK_STAGING_DATABASE_URL }}
+          PILOT_MODE: ${{ inputs.mode }}
+          PILOT_SOURCE: ${{ inputs.source }}
+        run: node --experimental-strip-types scripts/opportunities/source-pilot-cli.ts "$PILOT_MODE" "$PILOT_SOURCE"

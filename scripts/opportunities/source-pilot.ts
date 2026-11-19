@@ -1,0 +1,242 @@
+import { digest } from './database-import.ts';
+import { countryCode } from '../../lib/geography.ts';
+import { OPPORTUNITY_TYPES } from '../../lib/opportunities/schema.ts';
+import type { OpportunityType } from '../../data/types.ts';
+import { universityStage, type UniversityStage } from '../../lib/opportunities/university.ts';
+
+export const sources = {
+  planet: { provider: 'greenhouse', board: 'planetlabs', employer: 'Planet', homepage: 'https://www.planet.com/company/careers/' },
+  cern: { provider: 'smartrecruiters', board: 'CERN', employer: 'CERN', homepage: 'https://be-dep-abp.web.cern.ch/job-opportunities' },
+} as const;
+export type SourceId = keyof typeof sources;
+export interface Posting {
+  id: string;
+  title: string;
+  sourceUrl: string;
+  location: string;
+  descriptionDigest?: string;
+  language?: string;
+}
+export interface Snapshot {
+  source: SourceId;
+  collectedAt: string;
+  complete: boolean;
+  postings: Posting[];
+  error?: string;
+}
+
+function objectField(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Expected a feed object');
+  return value as Record<string, unknown>;
+}
+
+function textField(value: unknown): string {
+  if (typeof value !== 'string' || !value.trim()) throw new Error('Missing posting field');
+  return value.trim();
+}
+
+function postingUrl(value: unknown, host: RegExp, board: string) {
+  const url = new URL(textField(value));
+  if (url.protocol !== 'https:' || url.username || url.password || url.port ||
+      !host.test(url.hostname) || url.pathname.split('/')[1]?.toLowerCase() !== board.toLowerCase()) {
+    throw new Error('Posting URL does not belong to the registered source');
+  }
+  return url.href;
+}
+
+async function fetchJson(url: string, fetcher: typeof fetch) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let response: Response;
+    try {
+      response = await fetcher(url, { redirect: 'error', signal: AbortSignal.timeout(8_000) });
+    } catch {
+      if (attempt === 2) throw new Error('Feed request failed after retries');
+      await new Promise(resolve => setTimeout(resolve, 300 * 2 ** attempt));
+      continue;
+    }
+    if (response.ok) return objectField(await response.json());
+    if ((response.status !== 429 && response.status < 500) || attempt === 2) throw new Error(`Feed returned HTTP ${response.status}`);
+    const retryAfter = response.headers.get('Retry-After');
+    const wait = retryAfter ? (/^\d+$/.test(retryAfter) ? Number(retryAfter) * 1_000 : Date.parse(retryAfter) - Date.now()) : 300 * 2 ** attempt;
+    if (!Number.isFinite(wait) || wait > 5_000) throw new Error('Feed requested a later retry');
+    await response.body?.cancel();
+    await new Promise(resolve => setTimeout(resolve, Math.max(wait, 0)));
+  }
+  throw new Error('Feed retry budget exhausted');
+}
+
+export async function collectSource(source: SourceId, fetcher = fetch): Promise<Snapshot> {
+  const config = sources[source];
+  const postings: Posting[] = [];
+  try {
+    let total: number;
+    if (config.provider === 'greenhouse') {
+      const data = await fetchJson(`https://boards-api.greenhouse.io/v1/boards/${config.board}/jobs?content=true`, fetcher);
+      const reportedTotal = objectField(data.meta).total;
+      if (typeof reportedTotal !== 'number') throw new Error('Missing Greenhouse count');
+      total = reportedTotal;
+      if (!Array.isArray(data.jobs) || data.jobs.length > 2_000) throw new Error('Unexpected Greenhouse envelope');
+      for (const value of data.jobs as unknown[]) {
+        const job = objectField(value);
+        if (!Number.isSafeInteger(job.id)) throw new Error('Missing Greenhouse posting ID');
+        postings.push({
+          id: String(job.id), title: textField(job.title),
+          sourceUrl: postingUrl(job.absolute_url, /^(job-boards|boards)\.greenhouse\.io$/, config.board),
+          location: textField(objectField(job.location).name),
+          descriptionDigest: typeof job.content === 'string' ? digest(job.content) : undefined,
+          language: typeof job.language === 'string' ? job.language : undefined,
+        });
+      }
+    } else {
+      const limit = 100;
+      let expectedTotal: number | undefined;
+      for (let offset = 0; offset < 1_000; offset += limit) {
+        const data = await fetchJson(`https://api.smartrecruiters.com/v1/companies/${config.board}/postings?limit=${limit}&offset=${offset}`, fetcher);
+        if (typeof data.totalFound !== 'number' || !Number.isSafeInteger(data.totalFound) || data.totalFound < 0 || !Array.isArray(data.content) ||
+            data.offset !== offset || data.content.length !== Math.min(limit, Math.max(0, data.totalFound - offset)) ||
+            (expectedTotal !== undefined && expectedTotal !== data.totalFound)) throw new Error('Incomplete SmartRecruiters pagination');
+        expectedTotal = data.totalFound;
+        for (const value of data.content as unknown[]) {
+          const job = objectField(value);
+          const location = objectField(job.location);
+          const language = job.language ? objectField(job.language).code : undefined;
+          const id = textField(job.id);
+          if (!/^\d+$/.test(id)) throw new Error('Unexpected SmartRecruiters posting ID');
+          postings.push({
+            id, title: textField(job.name),
+            sourceUrl: `https://jobs.smartrecruiters.com/${config.board}/${id}`,
+            location: [location.city, location.country].filter(value => typeof value === 'string').join(', '),
+            language: typeof language === 'string' ? language : undefined,
+          });
+        }
+        if (postings.length >= expectedTotal) break;
+      }
+      total = expectedTotal ?? -1;
+    }
+    if (total !== postings.length || new Set(postings.map(posting => posting.id)).size !== total) {
+      throw new Error('Feed count or IDs did not reconcile');
+    }
+    return { source, collectedAt: new Date().toISOString(), complete: true, postings };
+  } catch (error) {
+    return { source, collectedAt: new Date().toISOString(), complete: false, postings: [], error: error instanceof Error ? error.message : 'Feed failed' };
+  }
+}
+
+type Status = 'pending verification' | 'active' | 'stale' | 'closed' | 'archived' | 'held';
+export interface EligibilityReview {
+  sourceUrl: string;
+  applicationUrl: string;
+  applicationsOpen: true;
+  policyClear: true;
+  verifiedAt: string;
+  evidence: string;
+  countries: string[];
+  educationStages: UniversityStage[];
+  requiresCompletedDoctorate: boolean;
+  programmeType: OpportunityType;
+  requiredQualifications?: string;
+  graduationWindow?: string;
+  studyYear?: string;
+  deadline?: string;
+}
+
+export interface ReviewObservation {
+  posting: Posting;
+  revision: string;
+  firstSeen: string;
+  lastSeen: string;
+  status: Status;
+  missingSince?: string;
+  needsClosureCheck?: boolean;
+  eligibilityReview?: EligibilityReview;
+  lifecycleDecision?: { kind: string; evidence: string; at: string };
+  history: { at: string; revision: string; posting: Posting }[];
+}
+export interface SourceState {
+  lastRun?: string;
+  lastSuccess?: string;
+  error?: string;
+  observations: ReviewObservation[];
+}
+
+export function reconcileSource(state: SourceState, snapshot: Snapshot): SourceState {
+  if (state.lastRun && Date.parse(snapshot.collectedAt) <= Date.parse(state.lastRun)) return state;
+  const lastRun = snapshot.collectedAt;
+  if (!snapshot.complete) return { ...state, lastRun, error: snapshot.error ?? 'Partial source run' };
+  const incoming = new Map(snapshot.postings.map(posting => [posting.id, posting]));
+  const known = new Map(state.observations.map(row => [row.posting.id, row]));
+  const formerlyVisible = state.observations.filter(row => !row.missingSince && !['archived', 'closed'].includes(row.status));
+  const missing = formerlyVisible.filter(row => !incoming.has(row.posting.id)).length;
+  if (formerlyVisible.length > 0 && (incoming.size === 0 || (missing >= 5 && missing * 2 >= formerlyVisible.length))) {
+    return { ...state, lastRun, error: 'Possible mass removal. Review source health.' };
+  }
+
+  for (const [id, posting] of incoming) {
+    const previous = known.get(id);
+    const revision = digest(JSON.parse(JSON.stringify(posting)));
+    const unchanged = previous?.revision === revision;
+    const history = unchanged ? previous.history : [...(previous?.history ?? []), { at: lastRun, revision, posting }];
+    const preserveStatus = previous && (['closed', 'archived', 'held'].includes(previous.status) || (unchanged && previous.status !== 'stale'));
+    known.set(id, {
+      ...previous,
+      posting, revision, history, firstSeen: previous?.firstSeen ?? lastRun, lastSeen: lastRun,
+      status: preserveStatus ? previous.status : 'pending verification',
+      eligibilityReview: unchanged ? previous?.eligibilityReview : undefined,
+      missingSince: undefined, needsClosureCheck: undefined,
+    });
+  }
+
+  for (const [id, row] of known) {
+    if (incoming.has(id) || ['closed', 'archived', 'held'].includes(row.status)) continue;
+    const missingSince = row.missingSince ?? lastRun;
+    known.set(id, {
+      ...row, status: 'stale', missingSince,
+      needsClosureCheck: Date.parse(lastRun) - Date.parse(missingSince) >= 86_400_000,
+    });
+  }
+  return { lastRun, lastSuccess: lastRun, observations: [...known.values()] };
+}
+
+export function approveObservation(row: ReviewObservation, review: EligibilityReview, now: string): ReviewObservation {
+  const url = new URL(review.applicationUrl);
+  const source = new URL(row.posting.sourceUrl);
+  const age = Date.parse(now) - Date.parse(review.verifiedAt);
+  if (review.sourceUrl !== row.posting.sourceUrl || url.protocol !== 'https:' || url.hostname !== source.hostname ||
+      url.username || url.password || url.port || !(url.pathname === source.pathname || url.pathname.startsWith(source.pathname + '/')) ||
+      review.applicationsOpen !== true || review.policyClear !== true || !Number.isFinite(age) || age < 0 || age > 86_400_000 ||
+      !review.evidence?.trim() || !OPPORTUNITY_TYPES.includes(review.programmeType) ||
+      !Array.isArray(review.countries) || review.countries.length === 0 || review.countries.some(code => countryCode(code) !== code) ||
+      !Array.isArray(review.educationStages) || review.educationStages.length === 0 || !review.educationStages.every(universityStage) ||
+      typeof review.requiresCompletedDoctorate !== 'boolean' ||
+      (review.requiresCompletedDoctorate && review.educationStages.some(stage => stage !== 'Graduate / Early Career'))) {
+    throw new Error('Review requires current, listing-specific evidence and matching university eligibility');
+  }
+  if (review.deadline && (!/^\d{4}-\d{2}-\d{2}$/.test(review.deadline) ||
+      !Number.isFinite(Date.parse(review.deadline)) || new Date(review.deadline).toISOString().slice(0, 10) !== review.deadline ||
+      review.deadline < now.slice(0, 10))) throw new Error('Invalid or expired verified deadline');
+  if (row.status !== 'pending verification') throw new Error('Restore or re-verify the record before approving');
+  return { ...row, eligibilityReview: review, status: 'active' };
+}
+
+export function expireReviewed(state: SourceState, now: string): SourceState {
+  let changed = false;
+  const observations = state.observations.map(row => {
+    const deadline = row.eligibilityReview?.deadline;
+    if (!deadline || deadline >= now.slice(0, 10) || !['active', 'stale'].includes(row.status)) return row;
+    changed = true;
+    return reviewClosure(row, { kind: 'deadline', evidence: deadline }, now);
+  });
+  return changed ? { ...state, observations } : state;
+}
+
+export function reviewClosure(row: ReviewObservation, decision: { kind: 'explicit-closure' | 'absence-confirmed' | 'deadline' | 'restore' | 'hold' | 'archive'; evidence: string }, now: string) {
+  if (!decision.evidence.trim()) throw new Error('Record authoritative evidence or a restoration reason');
+  if (decision.kind === 'absence-confirmed' && !row.needsClosureCheck) throw new Error('Two separated complete source checks required');
+  const status: Status = decision.kind === 'restore' ? 'pending verification'
+    : decision.kind === 'hold' ? 'held' : decision.kind === 'archive' ? 'archived' : 'closed';
+  if (status === 'archived' && row.status !== 'closed') throw new Error('Close the observation before archiving');
+  return {
+    ...row, status,
+    missingSince: undefined, needsClosureCheck: undefined, lifecycleDecision: { ...decision, at: now },
+  };
+}
