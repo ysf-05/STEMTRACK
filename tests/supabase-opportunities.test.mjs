@@ -151,3 +151,23 @@ test('network/config/corruption errors fail closed unless static fallback is exp
   // Legitimate empty database is not an outage or an excuse to resurrect static rows.
   assert.deepEqual((await resolveOpportunitySource(env,prepared.publicRecords,async()=>Response.json([]))).listPublic(),[]);
 });
+
+test('public catalogue recovers from one transient gateway or network error within its original budget', async () => {
+  for (const fail of [() => new Response(null, {status: 503}), () => { throw new TypeError('fetch failed'); }]) {
+    const signals = [];
+    const data = await loadSupabaseOpportunityRepository(config, async (_, options) => {
+      signals.push(options.signal);
+      if (signals.length === 1) return fail();
+      return Response.json(prepared.publicRecords);
+    });
+    assert.equal(data.listPublic().length, 30);
+    assert.equal(signals.length, 2);
+    assert.equal(signals[0], signals[1]);
+  }
+  let reads = 0;
+  await assert.rejects(loadSupabaseOpportunityRepository(config, async () => {
+    reads++;
+    return new Response(null, {status: 401});
+  }), /HTTP 401/);
+  assert.equal(reads, 1);
+});
