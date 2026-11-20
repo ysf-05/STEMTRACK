@@ -25,7 +25,7 @@ export function triagePosting(
 ) {
   const countries = [
     ...new Set(
-      [...explicitCountries, ...location.split(/[,;|]/)].flatMap(
+      [...explicitCountries, ...location.split(/[,;|]|\s+[-–—]\s+/)].flatMap(
         (value) => countryCode(value) ?? [],
       ),
     ),

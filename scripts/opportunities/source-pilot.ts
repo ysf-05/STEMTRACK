@@ -55,6 +55,28 @@ function postingUrl(value: unknown, host: RegExp, board: string) {
   return url.href;
 }
 
+function greenhousePostingUrl(
+  config: { board: string; greenhouseEmbedPath?: string },
+  job: Record<string, unknown>,
+) {
+  if (config.greenhouseEmbedPath) {
+    const url = new URL(textField(job.absolute_url));
+    if (
+      !url.username &&
+      !url.password &&
+      url.origin + url.pathname === config.greenhouseEmbedPath &&
+      url.searchParams.getAll('gh_jid').length === 1 &&
+      url.searchParams.get('gh_jid') === String(job.id)
+    )
+      return url.href;
+  }
+  return postingUrl(
+    job.absolute_url,
+    /^(job-boards|boards)(?:\.eu)?\.greenhouse\.io$/,
+    config.board,
+  );
+}
+
 async function fetchFeed(url: string, fetcher: typeof fetch): Promise<unknown> {
   for (let attempt = 0; attempt < 3; attempt++) {
     let response: Response;
@@ -135,11 +157,7 @@ export async function collectSource(
         postings.push({
           id: String(job.id),
           title: textField(job.title),
-          sourceUrl: postingUrl(
-            job.absolute_url,
-            /^(job-boards|boards)(?:\.eu)?\.greenhouse\.io$/,
-            config.board,
-          ),
+          sourceUrl: greenhousePostingUrl(config, job),
           location: textField(objectField(job.location).name),
           descriptionDigest:
             typeof job.content === 'string' ? digest(job.content) : undefined,
@@ -229,7 +247,7 @@ export async function collectSource(
     } else {
       const limit = 100;
       let expectedTotal: number | undefined;
-      for (let offset = 0; offset < 1_000; offset += limit) {
+      for (let offset = 0; offset < 15_000; offset += limit) {
         const data = await fetchJson(
           `https://api.smartrecruiters.com/v1/companies/${config.board}/postings?limit=${limit}&offset=${offset}`,
           fetcher,
@@ -248,6 +266,13 @@ export async function collectSource(
         expectedTotal = data.totalFound;
         for (const value of data.content as unknown[]) {
           const job = objectField(value);
+          if (job.visibility && job.visibility !== 'PUBLIC') continue;
+          if (
+            job.company &&
+            String(objectField(job.company).identifier).toLowerCase() !==
+              config.board.toLowerCase()
+          )
+            throw new Error('Posting employer differs from registered board');
           const location = objectField(job.location);
           const language = job.language
             ? objectField(job.language).code
@@ -271,7 +296,7 @@ export async function collectSource(
             ),
           });
         }
-        if (postings.length >= expectedTotal) break;
+        if (offset + data.content.length >= expectedTotal) break;
       }
       total = expectedTotal ?? -1;
     }

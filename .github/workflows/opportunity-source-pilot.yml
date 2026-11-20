@@ -8,17 +8,8 @@ on:
       source:
         description: Registered source
         required: true
-        type: choice
+        type: string
         default: all
-        options:
-          - all
-          - mytos
-          - cuspai
-          - hiya
-          - sierra
-          - planet
-          - audiomob
-          - cern
       mode:
         description: Validate feed or persist observations in staging
         required: true

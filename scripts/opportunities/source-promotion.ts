@@ -39,12 +39,10 @@ const legacyLocation: Partial<Record<CountryCode, GeographyPreference>> = {
   SA: 'Middle East',
 };
 
-export function prepareSourcePromotion(
-  catalogue: OpportunitySnapshot,
+export function sourceCandidate(
   source: SourceId,
   row: ReviewObservation,
   copy: EditorialCopy,
-  commit = false,
   now = new Date(),
 ) {
   const approved = row.eligibilityReview;
@@ -143,30 +141,40 @@ export function prepareSourcePromotion(
     contentFlagCodes: [],
     publish: true,
   };
+  return {
+    record,
+    evidence: {
+      checkedAt: approved.verifiedAt,
+      officialEmployerUrl: config.homepage,
+      employerSourceRelationship: `Registered employer careers page links to its ${config.provider} board.`,
+      sourceUrl: approved.sourceUrl,
+      applicationUrl: approved.applicationUrl,
+      sourceContentSha256: row.posting.descriptionDigest ?? row.revision,
+      applicationsOpen: approved.applicationsOpen,
+      policyClear: approved.policyClear,
+      earlyCareerFit: approved.requiredQualifications ?? approved.evidence,
+      stemFit: copy.summary,
+      policyReason: copy.policyReason,
+      factsChecked: copy.applicationEvidence,
+    },
+  };
+}
+
+export function prepareSourcePromotion(
+  catalogue: OpportunitySnapshot,
+  source: SourceId,
+  row: ReviewObservation,
+  copy: EditorialCopy,
+  commit = false,
+  now = new Date(),
+) {
+  const candidate = sourceCandidate(source, row, copy, now);
+  const id = candidate.record.id;
   const prepared = prepareOpportunityBatch(
     catalogue,
     {
-      batchId: `ats-${hash.slice(0, 16)}`,
-      candidates: [
-        {
-          record,
-          evidence: {
-            checkedAt: approved.verifiedAt,
-            officialEmployerUrl: config.homepage,
-            employerSourceRelationship: `Registered employer careers page links to its ${config.provider} board.`,
-            sourceUrl: approved.sourceUrl,
-            applicationUrl: approved.applicationUrl,
-            sourceContentSha256: row.posting.descriptionDigest ?? row.revision,
-            applicationsOpen: approved.applicationsOpen,
-            policyClear: approved.policyClear,
-            earlyCareerFit:
-              approved.requiredQualifications ?? approved.evidence,
-            stemFit: copy.summary,
-            policyReason: copy.policyReason,
-            factsChecked: copy.applicationEvidence,
-          },
-        },
-      ],
+      batchId: 'ats-' + id.slice(4),
+      candidates: [candidate],
     },
     now,
   );
