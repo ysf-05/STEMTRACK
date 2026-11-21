@@ -53,7 +53,6 @@ jobs:
           TARGET: ${{ inputs.target || 'production' }}
           STEMTRACK_SYNC_ARTIFACTS: artifacts/catalogue-private
           SOURCES: ${{ inputs.sources || 'all' }}
-          PGSSLROOTCERT: /etc/ssl/certs/ca-certificates.crt
         run: |
           set -o pipefail
           if [[ -z "$STEMTRACK_CATALOGUE_DATABASE_URL" ]]; then

@@ -83,9 +83,7 @@ test('hosted credentials are pinned to the selected environment and use verified
     /does not match/,
   );
   assert.equal(
-    new URL(catalogueConnection('staging', staging).url).searchParams.get(
-      'sslmode',
-    ),
+    catalogueConnection('staging', staging).postgres.PGSSLMODE,
     'verify-full',
   );
 });

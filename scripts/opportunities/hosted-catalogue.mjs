@@ -1,5 +1,10 @@
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { opportunityProjects } from './prompt-batch.ts';
+
+const supabaseRootCa = fileURLToPath(
+  new URL('../../supabase/prod-ca-2021.crt', import.meta.url),
+);
 
 export const sqlText = (value) =>
   "'" + String(value).replaceAll("'", "''") + "'";
@@ -54,7 +59,7 @@ export function hostedCatalogue(target, value) {
         env: {
           PATH: process.env.PATH,
           ...connection.postgres,
-          PGSSLROOTCERT: process.env.PGSSLROOTCERT ?? 'system',
+          PGSSLROOTCERT: process.env.PGSSLROOTCERT ?? supabaseRootCa,
           PGCONNECT_TIMEOUT: '10',
         },
         input: statement + '\n',
