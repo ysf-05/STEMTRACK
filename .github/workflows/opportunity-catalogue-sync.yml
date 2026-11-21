@@ -54,14 +54,14 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Refresh and publish reviewed opportunities
         env:
-          STEMTRACK_CATALOGUE_DATABASE_URL: ${{ secrets.STEMTRACK_CATALOGUE_DATABASE_URL || (inputs.target == 'staging' && secrets.CONNECTION_STRING) || '' }}
+          STEMTRACK_CATALOGUE_DATABASE_URL: ${{ secrets.STEMTRACK_CATALOGUE_DATABASE_URL || secrets.CONNECTION_STRING }}
           TARGET: ${{ inputs.target || 'production' }}
           STEMTRACK_SYNC_ARTIFACTS: artifacts/catalogue-private
           SOURCES: ${{ inputs.sources || 'all' }}
         run: |
           set -o pipefail
           if [[ -z "$STEMTRACK_CATALOGUE_DATABASE_URL" ]]; then
-            echo "::error::Set STEMTRACK_CATALOGUE_DATABASE_URL in the stemtrack-$TARGET GitHub environment."
+            echo "::error::Set STEMTRACK_CATALOGUE_DATABASE_URL or CONNECTION_STRING in the stemtrack-$TARGET GitHub environment."
             exit 1
           fi
           mkdir -p artifacts/source-sync

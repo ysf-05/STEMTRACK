@@ -12,7 +12,7 @@ The catalogue workflow schedules a full run at **04:17 UTC daily** from GitHub's
 
 GitHub serialises runs by target. Staging shares a concurrency group with the earlier pilot. The hosted runner also takes a database lease, which expires after two hours if a run is interrupted. Within a run the existing source version checks protect observations, and publication uses the existing reviewed, transactional duplicate checks. Private source snapshots stay in the runner workspace. The Actions summary shows planned, reached and failed sources, along with listing additions, verification or fact updates, reviews and closures. Any failed source makes the job fail visibly, even if the overall coverage still qualifies for the heartbeat.
 
-Staging also accepts the existing `CONNECTION_STRING` environment secret. The CLI validates that the connection targets the staging project before issuing SQL.
+Each environment also accepts its existing `CONNECTION_STRING` secret. The CLI checks that the connection targets the selected project before issuing SQL. Production's environment is restricted to `main`.
 
 A full run uses the entire registered source inventory. Partial or unsuccessful sources do not count toward coverage. Completing a full run below 95% records the attempt and its latest coverage while preserving the last qualifying success timestamp. Subset runs leave the aggregate alone. Staging always writes the staging environment marker. A complete eligible production heartbeat is fresh for 36 hours.
 
