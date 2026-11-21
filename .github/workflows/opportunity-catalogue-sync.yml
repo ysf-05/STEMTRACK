@@ -49,7 +49,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Refresh and publish reviewed opportunities
         env:
-          STEMTRACK_CATALOGUE_DATABASE_URL: ${{ secrets.STEMTRACK_CATALOGUE_DATABASE_URL }}
+          STEMTRACK_CATALOGUE_DATABASE_URL: ${{ secrets.STEMTRACK_CATALOGUE_DATABASE_URL || (inputs.target == 'staging' && secrets.CONNECTION_STRING) || '' }}
           TARGET: ${{ inputs.target || 'production' }}
           STEMTRACK_SYNC_ARTIFACTS: artifacts/catalogue-private
           SOURCES: ${{ inputs.sources || 'all' }}
