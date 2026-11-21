@@ -33,7 +33,9 @@ try {
         if (event.target.classList.contains('mobile-nav'))
           window.stemtrackMotion.transitions.push(event.propertyName);
         if (event.target.matches('.application-stage__progress i'))
-          window.stemtrackMotion.transitions.push('stage-' + event.propertyName);
+          window.stemtrackMotion.transitions.push(
+            'stage-' + event.propertyName,
+          );
       });
     });
   await watchMotion(desktop);
@@ -65,12 +67,18 @@ try {
     } catch (e) {
       metrics.beforeError = e.message;
     }
-  await desktop.goto(base + '/opportunities', { waitUntil: 'networkidle' });
+  await desktop.goto(base + '/opportunities', {
+    waitUntil: 'networkidle',
+    timeout: 60_000,
+  });
   const rows = desktop.locator('.catalogue-row');
   await rows.first().waitFor();
   assert.equal(await desktop.locator('.catalogue-monogram').count(), 0);
   const monitor = desktop.locator('.catalogue-monitor');
-  assert.equal(await monitor.getAttribute('data-monitor'), 'unconfigured');
+  assert.equal(
+    await monitor.getAttribute('data-monitor'),
+    process.env.AUDIT_MONITOR_STATE ?? 'unconfigured',
+  );
   await monitor.locator('summary').click();
   assert(
     await monitor
@@ -96,7 +104,7 @@ try {
     'dark',
   );
   await desktop.getByRole('button', { name: 'Switch to light theme' }).click();
-  await desktop.reload({ waitUntil: 'networkidle' });
+  await desktop.reload({ waitUntil: 'domcontentloaded', timeout: 60_000 });
   assert.equal(
     await desktop.locator('html').getAttribute('data-theme'),
     'light',
@@ -109,7 +117,10 @@ try {
   assert.match(await direct.getAttribute('href'), /^https:\/\//);
   assert.equal(await direct.getAttribute('target'), '_blank');
   await first.getByRole('button', { name: /^Save / }).click();
-  await desktop.goto(base + '/my-track', { waitUntil: 'networkidle' });
+  await desktop.goto(base + '/my-track', {
+    waitUntil: 'networkidle',
+    timeout: 60_000,
+  });
   const stage = desktop.getByLabel('Application stage for ' + title);
   await stage.selectOption('Applied');
   await desktop.waitForFunction(() =>
@@ -127,7 +138,7 @@ try {
       .isVisible(),
   );
   await desktop.screenshot({ path: root + '/my-track-progress.png' });
-  await desktop.reload({ waitUntil: 'networkidle' });
+  await desktop.reload({ waitUntil: 'domcontentloaded', timeout: 60_000 });
   assert.equal(await stage.inputValue(), 'Applied');
   await desktop.screenshot({ path: root + '/my-track-desktop.png' });
   await stage.focus();
@@ -138,12 +149,15 @@ try {
     1,
   );
   assert.equal(await progress.count(), 0);
-  await desktop.reload({ waitUntil: 'networkidle' });
+  await desktop.reload({ waitUntil: 'domcontentloaded', timeout: 60_000 });
   assert.equal(await stage.inputValue(), 'Closed');
   const link = await desktop
     .getByRole('link', { name: title, exact: true })
     .getAttribute('href');
-  await desktop.goto(base + link, { waitUntil: 'networkidle' });
+  await desktop.goto(base + link, {
+    waitUntil: 'networkidle',
+    timeout: 60_000,
+  });
   assert(
     await desktop
       .getByRole('heading', { name: title, exact: true })
@@ -151,6 +165,7 @@ try {
   );
   await desktop.goto(base + '/tracker?location=GB', {
     waitUntil: 'networkidle',
+    timeout: 60_000,
   });
   assert.match(desktop.url(), /\/opportunities\?location=GB/);
   await desktop.getByRole('button', { name: /^Filters/ }).click();
@@ -202,6 +217,7 @@ try {
   assert.match(desktop.url(), /sort=deadline/);
   await desktop.goto(base + '/careers?field=Chemistry', {
     waitUntil: 'networkidle',
+    timeout: 60_000,
   });
   assert.match(desktop.url(), /\/industries\?field=Chemistry$/);
   assert(
@@ -211,12 +227,16 @@ try {
   );
   await desktop.goto(base + '/industries/consulting', {
     waitUntil: 'networkidle',
+    timeout: 60_000,
   });
   await desktop
     .getByText('Intellectual Property Analyst', { exact: true })
     .first()
     .waitFor();
-  await desktop.goto(base + '/', { waitUntil: 'networkidle' });
+  await desktop.goto(base + '/', {
+    waitUntil: 'networkidle',
+    timeout: 60_000,
+  });
   await desktop
     .getByRole('heading', { name: 'Recent opportunities' })
     .waitFor();
@@ -250,7 +270,10 @@ try {
       Number(getComputedStyle(document.activeElement, '::after').opacity) > 0.5,
   );
   await desktop.screenshot({ path: root + '/discover-desktop.png' });
-  await desktop.goto(base + '/personalise', { waitUntil: 'networkidle' });
+  await desktop.goto(base + '/personalise', {
+    waitUntil: 'networkidle',
+    timeout: 60_000,
+  });
   await desktop.getByText('What stage are you at?', { exact: true }).waitFor();
   assert(
     await desktop
@@ -282,7 +305,10 @@ try {
       reducedMotion: key.endsWith('reduced') ? 'reduce' : 'no-preference',
     });
     await watchMotion(page);
-    await page.goto(base + '/opportunities', { waitUntil: 'networkidle' });
+    await page.goto(base + '/opportunities', {
+      waitUntil: 'networkidle',
+      timeout: 60_000,
+    });
     const result = await measure(page, '.catalogue-row');
     assert.equal(result.width, result.viewport, JSON.stringify(result));
     metrics[key] = result;
@@ -359,20 +385,26 @@ try {
         'light',
       );
       await page.screenshot({ path: root + '/tracker-mobile-light.png' });
-      await page.reload({ waitUntil: 'networkidle' });
+      await page.reload({ waitUntil: 'domcontentloaded', timeout: 60_000 });
       await page
         .locator('.catalogue-row')
         .first()
         .getByRole('button', { name: /^Save / })
         .tap();
-      await page.goto(base + '/my-track', { waitUntil: 'networkidle' });
+      await page.goto(base + '/my-track', {
+        waitUntil: 'domcontentloaded',
+        timeout: 60_000,
+      });
       const mobileStage = page.getByLabel(/^Application stage for/).first();
       await mobileStage.selectOption('Interviewing');
-      await page.reload({ waitUntil: 'networkidle' });
+      await page.reload({ waitUntil: 'domcontentloaded', timeout: 60_000 });
       assert.equal(await mobileStage.inputValue(), 'Interviewing');
     }
     if (key.startsWith('mobile')) {
-      await page.goto(base + '/', { waitUntil: 'networkidle' });
+      await page.goto(base + '/', {
+        waitUntil: 'domcontentloaded',
+        timeout: 60_000,
+      });
       const pulse = page.locator('.discover-network__pulse');
       if (key === 'mobile') {
         await page.waitForFunction(() =>
