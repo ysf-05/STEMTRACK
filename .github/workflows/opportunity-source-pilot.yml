@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: Registered source
+        description: Registered source, all, or catalogue:all for a full staging rehearsal
         required: true
         type: string
         default: all
@@ -22,13 +22,14 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: opportunity-staging
-  cancel-in-progress: false
-
 jobs:
   collect:
-    if: github.event_name == 'workflow_dispatch' || vars.STEMTRACK_STAGING_SYNC_ENABLED == 'true'
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.source != 'catalogue:all') ||
+      (github.event_name == 'schedule' && vars.STEMTRACK_STAGING_SYNC_ENABLED == 'true')
+    concurrency:
+      group: opportunity-staging
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: stemtrack-staging
@@ -43,3 +44,12 @@ jobs:
           PILOT_MODE: ${{ inputs.mode || 'staging' }}
           PILOT_SOURCE: ${{ inputs.source || 'all' }}
         run: node --experimental-strip-types scripts/opportunities/source-pilot-cli.ts "$PILOT_MODE" "$PILOT_SOURCE"
+  rehearsal:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'staging' && inputs.source == 'catalogue:all'
+    uses: ./.github/workflows/opportunity-catalogue-sync.yml
+    with:
+      target: staging
+      sources: all
+    secrets:
+      STEMTRACK_CATALOGUE_DATABASE_URL: ${{ secrets.STEMTRACK_CATALOGUE_DATABASE_URL }}
+      CONNECTION_STRING: ${{ secrets.CONNECTION_STRING }}

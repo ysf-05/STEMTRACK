@@ -1,55 +1,93 @@
-import { collectSource, sources } from './source-pilot.ts';
+import { collectSource, sources, pinpointDescription } from './source-pilot.ts';
+import {
+  earlyCareerTitle,
+  earlyCareerEvidence,
+} from './eligibility-evidence.mjs';
 import { pathToFileURL } from 'node:url';
 import { writeFile, mkdir } from 'node:fs/promises';
-const dir = 'artifacts/backfill';
+const dir = process.env.STEMTRACK_SYNC_ARTIFACTS ?? 'artifacts/backfill';
+const placement = (title) =>
+  /\b(?:intern(?:ship)?|undergraduate|placement|co-op)\b/i.test(title);
 export async function collectSmartDetails(keys) {
   await mkdir(dir, { recursive: true });
   for (const key of keys) {
     if (!Object.hasOwn(sources, key)) throw Error('Unknown employer source');
     const provider = sources[key].provider;
     const inline = new Map();
-    const snapshot = await collectSource(key, async (url, options) => {
-      const response = await fetch(url, options);
-      if (response.ok && provider !== 'smartrecruiters') {
-        const data = await response.clone().json();
-        for (const job of Array.isArray(data) ? data : (data.jobs ?? [])) {
-          if (provider === 'ashby' && job.isListed === false) continue;
-          const id =
-            provider === 'ashby'
-              ? new URL(job.jobUrl).pathname.split('/')[2]
-              : String(job.id);
-          inline.set(id, job);
+    const snapshot = await collectSource(
+      key,
+      async (url, options) => {
+        const response = await fetch(url, options);
+        if (
+          response.ok &&
+          !['smartrecruiters', 'teamtailor'].includes(provider)
+        ) {
+          const data = await response.clone().json();
+          for (const job of Array.isArray(data)
+            ? data
+            : (data.jobs ?? data.data ?? [])) {
+            if (provider === 'ashby' && job.isListed === false) continue;
+            const id =
+              provider === 'ashby'
+                ? new URL(job.jobUrl).pathname.split('/')[2]
+                : String(provider === 'workable' ? job.shortcode : job.id);
+            inline.set(
+              id,
+              provider === 'pinpoint'
+                ? {
+                    descriptionPlain: pinpointDescription(job),
+                    deadline_at: job.deadline_at,
+                  }
+                : job,
+            );
+          }
         }
-      }
-      return response;
-    });
+        return response;
+      },
+      sources[key],
+      (id, detail) => inline.set(id, detail),
+    );
     await writeFile(dir + '/' + key + '.json', JSON.stringify(snapshot));
-    const eligible = snapshot.postings.filter(
+    const eligible = (snapshot.complete ? snapshot.postings : []).filter(
       (p) =>
         p.triage.countries.length &&
         (provider !== 'smartrecruiters' ||
           /^en(?:-|$)/i.test(p.language ?? '')) &&
-        /intern\b|internship|graduate\b|entry.level|placement|co.op|year.in.industry|studentship|summer researcher|research assistant/i.test(
-          p.title,
-        ),
+        (earlyCareerTitle.test(p.title) ||
+          /\b(?:summer placement|sandwich placement|placement year|undergraduate placement)\b/i.test(
+            p.title,
+          ) ||
+          (/\b(?:analyst|associate|engineer|consultant|researcher)\b/i.test(
+            p.title,
+          ) &&
+            !/\b(?:senior|principal|staff|director|lead|head)\b/i.test(
+              p.title,
+            ) &&
+            earlyCareerEvidence.test(
+              inline.get(p.id)?.descriptionPlain ??
+                inline.get(p.id)?.content ??
+                inline.get(p.id)?.description ??
+                '',
+            ))),
     );
-    console.log(
-      key,
-      snapshot.complete,
-      snapshot.error,
-      snapshot.postings.length,
-      eligible.length,
+    eligible.sort(
+      (a, b) =>
+        Number(placement(b.title)) - Number(placement(a.title)) ||
+        b.triage.priority - a.triage.priority,
     );
+    let detailRetrieved = 0;
     for (let i = 0; i < eligible.length; i += 3) {
       await Promise.all(
         eligible.slice(i, i + 3).map(async (p) => {
           try {
             if (provider !== 'smartrecruiters') {
-              if (inline.has(p.id))
+              if (inline.has(p.id)) {
                 await writeFile(
                   dir + '/' + key + '-' + p.id + '.json',
                   JSON.stringify({ inline: inline.get(p.id) }),
                 );
+                detailRetrieved++;
+              }
               return;
             }
             const r = await fetch(
@@ -59,11 +97,13 @@ export async function collectSmartDetails(keys) {
                 p.id,
               { signal: AbortSignal.timeout(10000), redirect: 'error' },
             );
-            if (r.ok)
+            if (r.ok) {
               await writeFile(
                 dir + '/' + key + '-' + p.id + '.json',
                 JSON.stringify(await r.json()),
               );
+              detailRetrieved++;
+            }
           } catch (error) {
             console.error(key, p.id, 'detail unavailable', error.name);
           }
@@ -71,6 +111,27 @@ export async function collectSmartDetails(keys) {
       );
       await new Promise((r) => setTimeout(r, 200));
     }
+    console.log(
+      JSON.stringify({
+        event: 'feed',
+        source: key,
+        complete: snapshot.complete,
+        error: snapshot.error,
+        method: sources[key].focus ?? 'general-ats',
+        raw: snapshot.postings.length,
+        detailRetrieved,
+        detected: snapshot.postings.length,
+        earlyCareerCandidates: eligible.length,
+        undergraduateSignals: eligible.filter(
+          (posting) =>
+            placement(posting.title) ||
+            /\bundergraduate\b/i.test(
+              inline.get(posting.id)?.descriptionPlain ?? '',
+            ),
+        ).length,
+        detailCandidates: eligible.length,
+      }),
+    );
   }
 }
 if (import.meta.url === pathToFileURL(process.argv[1]).href)

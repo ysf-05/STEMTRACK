@@ -71,12 +71,17 @@ function sourceIdentity(record: PrivateReviewOpportunity) {
     throw new Error('Use the existing importer to generate canonical identity');
   }
 }
+function samePublicUrl(a: string | undefined, b: string | undefined) {
+  if (!a || !b) return false;
+  try { return canonicalUrl(a) === canonicalUrl(b); }
+  catch { return false; }
+}
 function duplicate(a: PrivateReviewOpportunity, b: PrivateReviewOpportunity) {
   return a.id === b.id || a.slug === b.slug || a.sourceIdentityKey === b.sourceIdentityKey ||
+    samePublicUrl(a.sourceUrl, b.sourceUrl) ||
+    samePublicUrl(a.applicationUrl, b.applicationUrl) ||
     (a.companyId === b.companyId && (
       (Boolean(a.sourceJobId) && a.sourceJobId?.toLowerCase() === b.sourceJobId?.toLowerCase()) ||
-      canonicalUrl(a.sourceUrl) === canonicalUrl(b.sourceUrl) ||
-      canonicalUrl(a.applicationUrl!) === canonicalUrl(b.applicationUrl!) ||
       (a.title.trim().toLowerCase() === b.title.trim().toLowerCase() &&
         (a.locationDisplayText ?? '').trim().toLowerCase() === (b.locationDisplayText ?? '').trim().toLowerCase())
     ));

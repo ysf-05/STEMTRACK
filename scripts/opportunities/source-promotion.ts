@@ -21,6 +21,7 @@ import { bindSourceSql } from './source-pilot-store.ts';
 import type { ReviewObservation } from './source-pilot.ts';
 
 interface EditorialCopy {
+  roleFamily?: string;
   summary: string;
   description: string;
   industries: string[];
@@ -92,6 +93,10 @@ export function sourceCandidate(
     return { country: locationLabel(code), region: group.region };
   });
   const date = approved.verifiedAt.slice(0, 10);
+  const publishedEligibility =
+    config.provider === 'teamtailor'
+      ? 'See the employer’s vacancy for its degree, study and application requirements.'
+      : approved.requiredQualifications;
   const record: PrivateReviewOpportunity = {
     recordKind: 'private-review',
     id,
@@ -116,7 +121,7 @@ export function sourceCandidate(
     programmeDetails: [],
     tags: [...copy.stemFields, ...copy.industries],
     eligibilityNotes: [
-      approved.requiredQualifications,
+      publishedEligibility,
       approved.graduationWindow,
       approved.studyYear,
     ].filter((value): value is string => Boolean(value)),
@@ -126,7 +131,12 @@ export function sourceCandidate(
     sourceJobId: row.posting.id,
     sourceIdentityKey,
     sourceIdentityStrategy: 'source-job-id',
-    dateAdded: date,
+    dateAdded: row.firstSeen.slice(0, 10),
+    ...(copy.roleFamily ? { roleFamily: copy.roleFamily } : {}),
+    ...(row.posting.sourcePostedDate &&
+    /^\d{4}-\d{2}-\d{2}$/.test(row.posting.sourcePostedDate)
+      ? { sourcePostedDate: row.posting.sourcePostedDate }
+      : {}),
     lastVerified: date,
     firstSeenAt: row.firstSeen,
     lastSeenAt: approved.verifiedAt,
@@ -152,7 +162,10 @@ export function sourceCandidate(
       sourceContentSha256: row.posting.descriptionDigest ?? row.revision,
       applicationsOpen: approved.applicationsOpen,
       policyClear: approved.policyClear,
-      earlyCareerFit: approved.requiredQualifications ?? approved.evidence,
+      earlyCareerFit:
+        config.provider === 'teamtailor'
+          ? 'The employer’s vacancy supports the recorded stage and degree-level scope. Full evidence is retained in the private source review.'
+          : (approved.requiredQualifications ?? approved.evidence),
       stemFit: copy.summary,
       policyReason: copy.policyReason,
       factsChecked: copy.applicationEvidence,
