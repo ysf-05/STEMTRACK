@@ -11,6 +11,11 @@ on:
       sources:
         type: string
         default: all
+    secrets:
+      STEMTRACK_CATALOGUE_DATABASE_URL:
+        required: false
+      CONNECTION_STRING:
+        required: false
   workflow_dispatch:
     inputs:
       target:

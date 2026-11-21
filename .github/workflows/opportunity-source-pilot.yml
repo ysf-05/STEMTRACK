@@ -50,3 +50,6 @@ jobs:
     with:
       target: staging
       sources: all
+    secrets:
+      STEMTRACK_CATALOGUE_DATABASE_URL: ${{ secrets.STEMTRACK_CATALOGUE_DATABASE_URL }}
+      CONNECTION_STRING: ${{ secrets.CONNECTION_STRING }}
