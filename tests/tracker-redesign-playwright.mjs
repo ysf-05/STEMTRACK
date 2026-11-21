@@ -72,10 +72,15 @@ try {
   const rows = desktop.locator('.catalogue-row');
   await rows.first().waitFor();
   const unclassifiedMarker = () =>
-    desktop
-      .locator('.catalogue-row:not([data-role-category])')
-      .first()
-      .evaluate((row) => getComputedStyle(row, '::before').backgroundColor);
+    rows.first().evaluate((row) => {
+      const unclassifiedRow = document.createElement('article');
+      unclassifiedRow.className = 'catalogue-row';
+      row.after(unclassifiedRow);
+      const marker = getComputedStyle(unclassifiedRow, '::before');
+      const color = marker.content === 'none' ? null : marker.backgroundColor;
+      unclassifiedRow.remove();
+      return color;
+    });
   assert.equal(await unclassifiedMarker(), 'rgb(168, 184, 174)');
   assert.equal(await desktop.locator('.catalogue-monogram').count(), 0);
   const monitor = desktop.locator('.catalogue-monitor');
