@@ -17,7 +17,7 @@ export async function collectSmartDetails(keys) {
           const id =
             provider === 'ashby'
               ? new URL(job.jobUrl).pathname.split('/')[2]
-              : String(job.id);
+              : String(provider === 'workable' ? job.shortcode : job.id);
           inline.set(id, job);
         }
       }
@@ -34,11 +34,14 @@ export async function collectSmartDetails(keys) {
         ),
     );
     console.log(
-      key,
-      snapshot.complete,
-      snapshot.error,
-      snapshot.postings.length,
-      eligible.length,
+      JSON.stringify({
+        event: 'feed',
+        source: key,
+        complete: snapshot.complete,
+        error: snapshot.error,
+        raw: snapshot.postings.length,
+        detailCandidates: eligible.length,
+      }),
     );
     for (let i = 0; i < eligible.length; i += 3) {
       await Promise.all(

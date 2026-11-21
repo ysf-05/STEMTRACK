@@ -1,4 +1,17 @@
-export const sources = {
+import { companies } from '../../data/companies.ts';
+import approvedBoards from './approved-employer-boards.json' with { type: 'json' };
+
+export interface EmployerSource {
+  provider: 'greenhouse' | 'lever' | 'ashby' | 'smartrecruiters' | 'workable';
+  board: string;
+  employer: string;
+  homepage: string;
+  market: string;
+  greenhouseEmbedPath?: string;
+}
+export type SourceId = string;
+
+const builtIn: Record<SourceId, EmployerSource> = {
   mytos: {
     provider: 'lever',
     board: 'mytos',
@@ -506,7 +519,25 @@ export const sources = {
   },
 } as const;
 
-export type SourceId = keyof typeof sources;
+export const sources: Record<SourceId, EmployerSource> = { ...builtIn };
+for (const [id, row] of Object.entries(approvedBoards) as [
+  string,
+  EmployerSource,
+][]) {
+  if (
+    !/^[a-z][a-z0-9-]{1,63}$/.test(id) ||
+    Object.hasOwn(sources, id) ||
+    !/^[a-z0-9-]+$/i.test(row.board) ||
+    !['greenhouse', 'lever', 'ashby', 'smartrecruiters', 'workable'].includes(
+      row.provider,
+    ) ||
+    !companies.some((company) => company.name === row.employer) ||
+    new URL(row.homepage).protocol !== 'https:' ||
+    row.greenhouseEmbedPath !== undefined
+  )
+    throw Error('Invalid approved employer registry entry: ' + id);
+  sources[id] = Object.freeze(row);
+}
 
 // The market orders source checks. The listing location supplies eligibility.
 export const sourceOrder = Object.keys(sources) as SourceId[];

@@ -7,7 +7,11 @@ import {
   type UniversityStage,
 } from '../../lib/opportunities/university.ts';
 
-import { sources, type SourceId } from './employer-sources.ts';
+import {
+  sources,
+  type EmployerSource,
+  type SourceId,
+} from './employer-sources.ts';
 import { triagePosting } from './source-triage.ts';
 export { sources, type SourceId } from './employer-sources.ts';
 export interface Posting {
@@ -133,8 +137,9 @@ async function fetchLeverBoard(
 export async function collectSource(
   source: SourceId,
   fetcher = fetch,
+  config: EmployerSource = sources[source],
 ): Promise<Snapshot> {
-  const config = sources[source];
+  if (!config) throw new Error('Unknown recruitment source');
   const board = encodeURIComponent(config.board);
   const postings: Posting[] = [];
   try {
@@ -167,6 +172,46 @@ export async function collectSource(
             typeof job.content === 'string' ? job.content : '',
             textField(objectField(job.location).name),
           ),
+        });
+      }
+    } else if (config.provider === 'workable') {
+      // Workable's public accounts endpoint redirects here for published jobs.
+      const data = await fetchJson(
+        `https://apply.workable.com/api/v1/widget/accounts/${board}?details=true`,
+        fetcher,
+      );
+      if (
+        textField(data.name).toLowerCase() !== config.employer.toLowerCase() ||
+        !Array.isArray(data.jobs) ||
+        data.jobs.length > 2_000
+      )
+        throw new Error('Unexpected Workable employer or envelope');
+      total = data.jobs.length;
+      for (const value of data.jobs) {
+        const job = objectField(value);
+        const id = textField(job.shortcode);
+        if (!/^[A-F0-9]{10}$/.test(id))
+          throw new Error('Invalid Workable posting ID');
+        const root = 'https://apply.workable.com/j/' + id;
+        if (job.url !== root || job.application_url !== root + '/apply')
+          throw new Error(
+            'Workable link does not match its published posting ID',
+          );
+        const title = textField(job.title);
+        const country = textField(job.country);
+        const location = [job.city, job.state, country]
+          .filter((value) => typeof value === 'string' && value)
+          .join(', ');
+        const description =
+          typeof job.description === 'string' ? job.description : '';
+        postings.push({
+          id,
+          title,
+          location,
+          sourceUrl: root,
+          applicationUrl: root + '/apply',
+          descriptionDigest: digest(description),
+          triage: triagePosting(title, description, location),
         });
       }
     } else if (config.provider === 'lever' || config.provider === 'ashby') {

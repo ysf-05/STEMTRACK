@@ -1,0 +1,16 @@
+{
+  "cambridge-gan": {
+    "provider": "workable",
+    "board": "cambridge-gan-devices",
+    "employer": "Cambridge GaN Devices",
+    "homepage": "https://camgandevices.com/p/careers/",
+    "market": "GB"
+  },
+  "neutreeno": {
+    "provider": "workable",
+    "board": "neutreeno-1",
+    "employer": "Neutreeno",
+    "homepage": "https://neutreeno.com/careers",
+    "market": "GB"
+  }
+}

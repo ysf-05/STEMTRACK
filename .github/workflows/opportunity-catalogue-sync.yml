@@ -1,0 +1,58 @@
+name: Public opportunity catalogue sync
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        options: [staging, production]
+        default: staging
+      sources:
+        description: 'Space-separated registered source keys or all'
+        type: string
+        default: all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalogue-sync-${{ inputs.target || 'production' }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: (github.event_name == 'workflow_dispatch' && inputs.target == 'staging') || (github.ref == 'refs/heads/main' && vars.STEMTRACK_PRODUCTION_SYNC_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 95
+    environment: stemtrack-${{ inputs.target || 'production' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - run: pnpm install --frozen-lockfile
+      - name: Refresh and publish reviewed opportunities
+        env:
+          STEMTRACK_CATALOGUE_DATABASE_URL: ${{ secrets.STEMTRACK_CATALOGUE_DATABASE_URL }}
+          TARGET: ${{ inputs.target || 'production' }}
+          SOURCES: ${{ inputs.sources || 'all' }}
+        run: |
+          set -o pipefail
+          mkdir -p artifacts/source-sync
+          read -r -a selection <<< "$SOURCES"
+          node scripts/opportunities/local-backfill.mjs hosted-sync "$TARGET" "${selection[@]}" | tee artifacts/source-sync/refresh.ndjson
+      - name: Summarize feed and catalogue changes
+        if: always()
+        run: |
+          if test -s artifacts/source-sync/refresh.ndjson; then
+            node scripts/opportunities/sync-report.mjs artifacts/source-sync/refresh.ndjson > artifacts/source-sync/summary.json
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: source-sync-report
+          path: artifacts/source-sync/
+          retention-days: 14

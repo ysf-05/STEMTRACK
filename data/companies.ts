@@ -11,6 +11,26 @@ type Row = [
 ];
 const rows: Row[] = [
   [
+    'Neutreeno',
+    'Develops software to measure and reduce industrial supply-chain emissions.',
+    ['Climate & Sustainability'],
+    ['Engineering', 'Computer Science'],
+    [],
+    ['UK'],
+    'Cambridge, UK',
+    'Technology company',
+  ],
+  [
+    'Cambridge GaN Devices',
+    'Develops gallium nitride power semiconductors.',
+    ['Semiconductors'],
+    ['Engineering', 'Physics'],
+    [],
+    ['UK'],
+    'Cambridge, UK',
+    'Technology company',
+  ],
+  [
     'University of Cambridge',
     'Hosts university research and student placements in Cambridge.',
     ['Biotechnology'],

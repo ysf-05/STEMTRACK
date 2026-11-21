@@ -11,6 +11,7 @@ import {
 import { collectSmartDetails } from './collect-smart-details.mjs';
 import { classifyDetail } from './smart-detail-review.mjs';
 import { sourceCandidate } from './source-promotion.ts';
+import { hostedCatalogue, sqlText } from './hosted-catalogue.mjs';
 import { writeSourceSql, stagingProject } from './source-pilot-store.ts';
 import {
   prepareOpportunityBatch,
@@ -20,9 +21,18 @@ import { databaseImportSql } from './database-import.ts';
 import { createOpportunityRepository } from '../../lib/opportunities/repository.ts';
 const directory = 'artifacts/backfill';
 await mkdir(directory, { recursive: true });
-const db = new PGlite(directory + '/database');
+const [mode, target, ...requestedSources] = process.argv.slice(2);
+const hosted = mode === 'hosted-sync';
+const db = hosted
+  ? hostedCatalogue(target, process.env.STEMTRACK_CATALOGUE_DATABASE_URL)
+  : new PGlite(
+      process.env.STEMTRACK_LOCAL_CATALOGUE_DIRECTORY ??
+        directory + '/database',
+    );
+const projectId = db.projectId ?? stagingProject;
 const json = async (path) => JSON.parse(await readFile(path, 'utf8'));
 if (
+  !hosted &&
   !(await db.query("select to_regclass('private.opportunity_reviews') as t"))
     .rows[0].t
 ) {
@@ -54,7 +64,19 @@ async function publicRows() {
     await db.query('select public.stemtrack_public_opportunities() as records')
   ).rows[0].records;
 }
-if (process.argv[2] === 'serve') {
+if (hosted || mode === 'sync') {
+  if (!hosted && target !== 'local')
+    throw Error('Use sync local [source keys or all]');
+  const boards =
+    requestedSources.length && requestedSources[0] !== 'all'
+      ? requestedSources
+      : Object.keys(sources);
+  try {
+    await syncBoards(boards);
+  } finally {
+    await db.close();
+  }
+} else if (mode === 'serve') {
   createServer(async (req, res) => {
     if (
       req.url !== '/rest/v1/rpc/stemtrack_public_opportunities' ||
@@ -76,14 +98,7 @@ if (process.argv[2] === 'serve') {
     const boards = Object.keys(sources);
     async function refresh() {
       try {
-        for (const key of boards) {
-          try {
-            await collectSmartDetails([key]);
-            await importBoards([key]);
-          } catch (error) {
-            console.error(key, 'refresh failed', error.message);
-          }
-        }
+        await syncBoards(boards);
       } finally {
         setTimeout(refresh, 86_400_000);
       }
@@ -119,7 +134,20 @@ if (process.argv[2] === 'serve') {
   }
 }
 
-async function importBoards(keys) {
+async function syncBoards(keys) {
+  for (const key of keys) {
+    try {
+      await collectSmartDetails([key]);
+      await importBoards([key], false);
+    } catch (error) {
+      process.exitCode = 1;
+      console.log(JSON.stringify({ source: key, error: error.message }));
+    }
+  }
+  await reportCatalogue();
+}
+
+async function importBoards(keys, summarize = true) {
   for (const key of keys) {
     if (!Object.hasOwn(sources, key)) throw Error('Unknown source');
     const file = directory + '/' + key + '.json';
@@ -151,6 +179,18 @@ async function importBoards(keys) {
     const bound = new Map(
       existing.map((item) => [item.posting_id, item.record]),
     );
+    const platform =
+      sources[key].provider + '-' + sources[key].board.toLowerCase();
+    const unlinked = (
+      await db.query(
+        "select id, record from private.opportunity_reviews where publishable and record->>'sourcePlatform'=$1 and not exists (select 1 from private.opportunity_source_links where opportunity_id=id)",
+        [platform],
+      )
+    ).rows;
+    const adoptable = new Map(
+      unlinked.map((item) => [item.record.sourceJobId, item]),
+    );
+    const adoptions = [];
     const prior = new Map(
       saved?.state.observations.map((item) => [item.posting.id, item]),
     );
@@ -233,6 +273,32 @@ async function importBoards(keys) {
           throw Error('duplicate requisition');
         reqNumbers.add(requisition);
         const candidate = sourceCandidate(key, approved, copy);
+        const original = adoptable.get(row.posting.id);
+        if (
+          !published &&
+          original &&
+          [
+            'id',
+            'sourceUrl',
+            'applicationUrl',
+            'title',
+            'educationStages',
+            'deadline',
+            'opportunityType',
+          ].every(
+            (field) =>
+              JSON.stringify(candidate.record[field]) ===
+              JSON.stringify(original.record[field]),
+          )
+        ) {
+          Object.assign(row, {
+            eligibilityReview: approved.eligibilityReview,
+            detailDigest: hash,
+            status: 'active',
+          });
+          adoptions.push([key, row.posting.id, original.id]);
+          continue;
+        }
         if (published) {
           if (published.sourceJobId !== row.posting.id)
             throw Error('bound posting identity mismatch');
@@ -296,7 +362,32 @@ async function importBoards(keys) {
         else if (published) count('bound detail unavailable');
       }
     }
-    await db.exec(writeSourceSql(key, saved?.version ?? 0, state));
+    const write = await db.exec(
+      writeSourceSql(key, saved?.version ?? 0, state),
+    );
+    const updated = write.at(-1)?.rows[0];
+    if (!updated)
+      throw Error('Concurrent source update; the next run can retry');
+    report.lastSuccessfulRefresh = state.lastSuccess ?? null;
+    report.held = state.observations.filter(
+      (row) => row.status === 'pending verification',
+    ).length;
+    report.retired = state.observations.filter(
+      (row) =>
+        row.status === 'closed' &&
+        prior.get(row.posting.id)?.status !== 'closed',
+    ).length;
+    const linksSql = (links) =>
+      'insert into private.opportunity_source_links (source_id,posting_id,opportunity_id) values ' +
+      links.map((link) => '(' + link.map(sqlText).join(',') + ')').join(',') +
+      ';\n' +
+      'update private.opportunity_source_pilot set state=state where source_id=' +
+      sqlText(key) +
+      ';\n';
+    if (adoptions.length) {
+      await db.exec('begin;\n' + linksSql(adoptions) + 'commit;\n');
+      report.adopted = adoptions.length;
+    }
     for (let i = 0; i < candidates.length; i += 20) {
       const chunk = candidates.slice(i, i + 20);
       const rows = (
@@ -307,7 +398,7 @@ async function importBoards(keys) {
       const batch = prepareOpportunityBatch(
         {
           rows,
-          projectId: stagingProject,
+          projectId,
           capturedAt: new Date().toISOString(),
         },
         {
@@ -322,26 +413,21 @@ async function importBoards(keys) {
         x.record.sourceJobId,
         x.record.id,
       ]);
-      await db.transaction(async (tx) => {
-        await tx.exec(
-          opportunityBatchSql(batch, true)
-            .replace('begin;', '')
-            .replace(/commit;\n$/, ''),
-        );
-        for (const link of links)
-          await tx.query(
-            'insert into private.opportunity_source_links values ($1,$2,$3)',
-            link,
-          );
-        await tx.query(
-          'update private.opportunity_source_pilot set state=state where source_id=$1',
-          [key],
-        );
-      });
+      await db.exec(
+        opportunityBatchSql(batch, true).replace(
+          /commit;\n$/,
+          () => linksSql(links) + 'commit;\n',
+        ),
+      );
       report.added = (report.added ?? 0) + links.length;
     }
-    console.log(key, JSON.stringify(report));
+    console.log(JSON.stringify({ source: key, ...report }));
+    if (state.error) process.exitCode = 1;
   }
+  if (summarize) await reportCatalogue();
+}
+
+async function reportCatalogue() {
   const current = createOpportunityRepository(await publicRows()).listCurrent();
   console.log(
     JSON.stringify({

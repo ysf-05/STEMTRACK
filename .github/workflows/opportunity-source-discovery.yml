@@ -1,0 +1,29 @@
+name: Employer recruitment source discovery
+
+on:
+  schedule:
+    - cron: '43 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: opportunity-source-discovery
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - run: node scripts/opportunities/discover-boards.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: employer-board-review-queue
+          path: artifacts/source-discovery/queue.json
+          retention-days: 30
