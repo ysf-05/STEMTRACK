@@ -1,0 +1,76 @@
+import { spawnSync } from 'node:child_process';
+import { opportunityProjects } from './prompt-batch.ts';
+
+export const sqlText = (value) =>
+  "'" + String(value).replaceAll("'", "''") + "'";
+
+export function catalogueConnection(target, value) {
+  if (!Object.hasOwn(opportunityProjects, target))
+    throw Error('Choose staging or production');
+  const projectId = opportunityProjects[target];
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    throw Error('Missing hosted catalogue Postgres connection');
+  }
+  const direct =
+    url.hostname === 'db.' + projectId + '.supabase.co' &&
+    url.username === 'postgres';
+  const pooler =
+    /^[a-z0-9-]+\.pooler\.supabase\.com$/.test(url.hostname) &&
+    url.username === 'postgres.' + projectId;
+  if (
+    !['postgres:', 'postgresql:'].includes(url.protocol) ||
+    url.pathname !== '/postgres' ||
+    (!direct && !pooler) ||
+    !url.password ||
+    [...url.searchParams].some(([key]) => key !== 'sslmode')
+  ) {
+    throw Error(
+      'Connection does not match the approved hosted catalogue project',
+    );
+  }
+  url.searchParams.set('sslmode', 'verify-full');
+  return { projectId, url: url.href };
+}
+
+export function hostedCatalogue(target, value) {
+  const connection = catalogueConnection(target, value);
+  async function exec(statement) {
+    const result = spawnSync('psql', ['-X', '-qAt', '-v', 'ON_ERROR_STOP=1'], {
+      env: {
+        PATH: process.env.PATH,
+        PGDATABASE: connection.url,
+        PGSSLROOTCERT: process.env.PGSSLROOTCERT ?? 'system',
+        PGCONNECT_TIMEOUT: '10',
+      },
+      input: statement + '\n',
+      encoding: 'utf8',
+      maxBuffer: 48 * 1024 * 1024,
+      timeout: 45_000,
+    });
+    if (result.error || result.status !== 0)
+      throw Error(
+        'Hosted catalogue SQL failed. Check the connection, lifecycle schema and transaction parity.',
+      );
+    return [
+      { rows: result.stdout.trim() ? [{ value: result.stdout.trim() }] : [] },
+    ];
+  }
+
+  return {
+    projectId: connection.projectId,
+    exec,
+    async query(statement, parameters = []) {
+      const select = statement.replace(/\$(\d+)\b/g, (_, i) =>
+        sqlText(parameters[Number(i) - 1]),
+      );
+      const result = await exec(
+        "select coalesce(jsonb_agg(item),'[]') from (" + select + ') as item;',
+      );
+      return { rows: JSON.parse(result[0].rows[0].value) };
+    },
+    async close() {},
+  };
+}

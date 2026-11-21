@@ -1,0 +1,85 @@
+name: Public opportunity catalogue sync
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_call:
+    inputs:
+      target:
+        type: string
+        required: true
+      sources:
+        type: string
+        default: all
+  workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        options: [staging, production]
+        default: staging
+      sources:
+        description: 'Space-separated registered source keys or all'
+        type: string
+        default: all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ inputs.target == 'staging' && 'opportunity-staging' || 'catalogue-sync-production' }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.target == 'staging') ||
+      (github.ref == 'refs/heads/main' && vars.STEMTRACK_PRODUCTION_SYNC_ENABLED == 'true' &&
+        (github.event_name == 'schedule' || inputs.target == 'production'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 95
+    environment: stemtrack-${{ inputs.target || 'production' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - name: Refresh and publish reviewed opportunities
+        env:
+          STEMTRACK_CATALOGUE_DATABASE_URL: ${{ secrets.STEMTRACK_CATALOGUE_DATABASE_URL }}
+          TARGET: ${{ inputs.target || 'production' }}
+          STEMTRACK_SYNC_ARTIFACTS: artifacts/catalogue-private
+          SOURCES: ${{ inputs.sources || 'all' }}
+          PGSSLROOTCERT: /etc/ssl/certs/ca-certificates.crt
+        run: |
+          set -o pipefail
+          if [[ -z "$STEMTRACK_CATALOGUE_DATABASE_URL" ]]; then
+            echo "::error::Set STEMTRACK_CATALOGUE_DATABASE_URL in the stemtrack-$TARGET GitHub environment."
+            exit 1
+          fi
+          mkdir -p artifacts/source-sync
+          read -r -a selection <<< "$SOURCES"
+          node scripts/opportunities/local-backfill.mjs hosted-sync "$TARGET" "${selection[@]}" | tee artifacts/source-sync/refresh.ndjson
+      - name: Summarize feed and catalogue changes
+        if: always()
+        run: |
+          if test -s artifacts/source-sync/refresh.ndjson; then
+            node scripts/opportunities/sync-report.mjs artifacts/source-sync/refresh.ndjson > artifacts/source-sync/summary.json
+            node -e '
+              const run = require("./artifacts/source-sync/summary.json").history.at(-1);
+              console.log("### Catalogue sync");
+              console.log(`Full registry attempted  **${run.full ? "Yes" : "No"}**`);
+              console.log(`Sources planned / reached / failed  **${run.planned ?? "Unknown"} / ${run.reached} / ${run.failed ?? "Unknown"}**`);
+              console.log(`Listings added / updated / held / closed  **${run.published} / ${run.updated} / ${run.held} / ${run.retired}**`);
+              if (!run.finished) console.log("The sync was interrupted or failed before completion.");
+            ' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: source-sync-report
+          path: artifacts/source-sync/
+          retention-days: 14

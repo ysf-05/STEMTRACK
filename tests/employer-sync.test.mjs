@@ -10,6 +10,7 @@ import {
   writeSourceSql,
 } from '../scripts/opportunities/source-pilot-store.ts';
 import { triagePosting } from '../scripts/opportunities/source-triage.ts';
+import { prepareSourceRefresh } from '../scripts/opportunities/source-refresh.ts';
 import { prepareSourcePromotion } from '../scripts/opportunities/source-promotion.ts';
 import { createOpportunityRepository } from '../lib/opportunities/repository.ts';
 import { assertPublicSnapshot } from '../lib/opportunities/record-contract.ts';
@@ -62,6 +63,18 @@ test('a reviewed source promotes and binds atomically without a fabricated deadl
     assert.equal(record.deadlineType, 'Not stated');
     assert(!('deadline' in record));
     assert.equal((await db.query('select posting_id from private.opportunity_source_links where opportunity_id = $1', [publish.id])).rows[0].posting_id, id);
+    const previous = (await db.query('select record from private.opportunity_reviews where id=$1',[publish.id])).rows[0].record;
+    const observed = { ...previous, deadlineType: 'Fixed', deadline: '2027-04-18' };
+    assert.equal(prepareSourceRefresh(previous, { ...observed, educationStages: ['Undergraduate'] }), null);
+    const fresh = prepareSourceRefresh(previous, observed);
+    await db.query('update private.opportunity_reviews set record=$1,public_record=$2 where id=$3', [fresh.record,fresh.public_record,publish.id]);
+    const updated = (await publicSnapshot(db)).find(record => record.id === publish.id);
+    assert.equal(updated.deadline, '2027-04-18');
+    assert.equal(updated.slug, record.slug);
+    await db.exec(writeSourceSql('cuspai', 2, { lastRun: timestamp, lastSuccess: timestamp, observations: [{...row,status:'closed'}] }));
+    assert.equal((await publicSnapshot(db)).find(record => record.id === publish.id).sourceAvailability, 'closed');
+    assert.equal(createOpportunityRepository(await publicSnapshot(db)).listCurrent().some(item=>item.id===publish.id),false);
+
   } finally {
     await db.close();
   }

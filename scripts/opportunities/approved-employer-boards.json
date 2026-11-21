@@ -1,0 +1,169 @@
+{
+  "cambridge-gan": {
+    "provider": "workable",
+    "board": "cambridge-gan-devices",
+    "employer": "Cambridge GaN Devices",
+    "homepage": "https://camgandevices.com/p/careers/",
+    "market": "GB"
+  },
+  "neutreeno": {
+    "provider": "workable",
+    "board": "neutreeno-1",
+    "employer": "Neutreeno",
+    "homepage": "https://neutreeno.com/careers",
+    "market": "GB"
+  },
+  "prolific": {
+    "provider": "greenhouse",
+    "board": "prolific",
+    "employer": "Prolific",
+    "homepage": "https://www.prolific.com/careers",
+    "market": "GB"
+  },
+  "relation-therapeutics": {
+    "provider": "ashby",
+    "board": "relationrx",
+    "employer": "Relation Therapeutics",
+    "homepage": "https://www.relationrx.com/careers",
+    "market": "GB"
+  },
+  "altos-labs": {
+    "provider": "greenhouse",
+    "board": "altoslabs",
+    "employer": "Altos Labs",
+    "homepage": "https://www.altoslabs.com/careers",
+    "market": "GB"
+  },
+  "dataiku": {
+    "provider": "greenhouse",
+    "board": "dataiku",
+    "employer": "Dataiku",
+    "homepage": "https://www.dataiku.com/careers/",
+    "market": "GB"
+  },
+  "canonical": {
+    "provider": "greenhouse",
+    "board": "canonical",
+    "employer": "Canonical",
+    "homepage": "https://canonical.com/careers",
+    "market": "GB"
+  },
+  "vertical-aerospace": {
+    "provider": "ashby",
+    "board": "vertical-aerospace",
+    "employer": "Vertical Aerospace",
+    "homepage": "https://vertical-aerospace.com/careers/",
+    "market": "GB"
+  },
+  "modo-energy": {
+    "provider": "greenhouse",
+    "board": "modoenergy",
+    "employer": "Modo Energy",
+    "homepage": "https://modoenergy.com/careers",
+    "market": "GB"
+  },
+  "carbonchain": {
+    "provider": "greenhouse",
+    "board": "carbonchain",
+    "employer": "CarbonChain",
+    "homepage": "https://www.carbonchain.com/careers",
+    "market": "GB"
+  },
+  "public-digital": {
+    "provider": "workable",
+    "board": "public-digital-1",
+    "employer": "Public Digital",
+    "homepage": "https://public.digital/careers",
+    "market": "GB"
+  },
+  "commonwealth-fusion-systems": {
+    "provider": "lever",
+    "board": "cfsenergy",
+    "employer": "Commonwealth Fusion Systems",
+    "homepage": "https://cfs.energy/careers/",
+    "market": "US"
+  },
+  "helion": {
+    "provider": "ashby",
+    "board": "helion",
+    "employer": "Helion",
+    "homepage": "https://www.helionenergy.com/careers",
+    "market": "US"
+  },
+  "kobold-metals": {
+    "provider": "greenhouse",
+    "board": "koboldmetals",
+    "employer": "KoBold Metals",
+    "homepage": "https://www.koboldmetals.com/careers/",
+    "market": "US"
+  },
+  "benchling": {
+    "provider": "ashby",
+    "board": "benchling",
+    "employer": "Benchling",
+    "homepage": "https://www.benchling.com/careers",
+    "market": "US"
+  },
+  "accenture-uk": {
+    "provider": "pinpoint",
+    "board": "accenture",
+    "employer": "Accenture",
+    "homepage": "https://www.accenture.com/gb-en/careers/life-at-accenture/entry-level",
+    "market": "GB"
+  },
+  "field-energy": {
+    "provider": "pinpoint",
+    "board": "field",
+    "employer": "Field",
+    "homepage": "https://www.field.energy/careers",
+    "market": "GB"
+  },
+  "pod-point": {
+    "provider": "pinpoint",
+    "board": "pod-point",
+    "employer": "Pod Point",
+    "homepage": "https://pod-point.com/careers",
+    "market": "GB",
+    "pinpointCareerOrigin": "https://careers.pod-point.com"
+  },
+  "hollis": {
+    "provider": "teamtailor",
+    "board": "hollis",
+    "employer": "Hollis",
+    "homepage": "https://www.hollisglobal.com/careers/emerging-talent/work-placements",
+    "market": "GB",
+    "focus": "early-careers"
+  },
+  "southern-water-early": {
+    "provider": "teamtailor",
+    "board": "southernwaterearlycareers",
+    "employer": "Southern Water",
+    "homepage": "https://www.southernwater.co.uk/about-us/careers/graduate-opportunities/",
+    "market": "GB",
+    "focus": "early-careers"
+  },
+  "zenobe": {
+    "provider": "teamtailor",
+    "board": "zenobe",
+    "employer": "Zenobē",
+    "homepage": "https://www.zenobe.com/careers/",
+    "market": "GB",
+    "teamtailorOrigin": "https://careers.zenobe.com",
+    "teamtailorTitle": "Zenobē"
+  },
+  "anthony-nolan": {
+    "provider": "teamtailor",
+    "board": "anthonynolan",
+    "employer": "Anthony Nolan",
+    "homepage": "https://www.anthonynolan.org/jobs",
+    "market": "GB",
+    "focus": "research"
+  },
+  "property-finder": {
+    "provider": "teamtailor",
+    "board": "propertyfinder",
+    "employer": "Property Finder",
+    "homepage": "https://www.propertyfinder.com/careers/job-search/",
+    "market": "AE"
+  }
+}

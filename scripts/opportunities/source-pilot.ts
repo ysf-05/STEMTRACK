@@ -1,3 +1,4 @@
+import { readTeamtailorBoard } from './teamtailor-rss.ts';
 import { digest } from './database-import.ts';
 import { countryCode } from '../../lib/geography.ts';
 import { OPPORTUNITY_TYPES } from '../../lib/opportunities/schema.ts';
@@ -7,7 +8,11 @@ import {
   type UniversityStage,
 } from '../../lib/opportunities/university.ts';
 
-import { sources, type SourceId } from './employer-sources.ts';
+import {
+  sources,
+  type EmployerSource,
+  type SourceId,
+} from './employer-sources.ts';
 import { triagePosting } from './source-triage.ts';
 export { sources, type SourceId } from './employer-sources.ts';
 export interface Posting {
@@ -16,6 +21,7 @@ export interface Posting {
   sourceUrl: string;
   location: string;
   descriptionDigest?: string;
+  sourcePostedDate?: string;
   language?: string;
   applicationUrl?: string;
   triage?: ReturnType<typeof triagePosting>;
@@ -130,11 +136,23 @@ async function fetchLeverBoard(
   throw new Error('Lever pagination exceeded the configured board budget');
 }
 
+export function pinpointDescription(job: Record<string, unknown>): string {
+  return [
+    job.description,
+    job.key_responsibilities,
+    job.skills_knowledge_expertise,
+  ]
+    .filter((value): value is string => typeof value === 'string')
+    .join(' ');
+}
+
 export async function collectSource(
   source: SourceId,
   fetcher = fetch,
+  config: EmployerSource = sources[source],
+  onInline?: (id: string, description: { descriptionPlain: string }) => void,
 ): Promise<Snapshot> {
-  const config = sources[source];
+  if (!config) throw new Error('Unknown recruitment source');
   const board = encodeURIComponent(config.board);
   const postings: Posting[] = [];
   try {
@@ -167,6 +185,108 @@ export async function collectSource(
             typeof job.content === 'string' ? job.content : '',
             textField(objectField(job.location).name),
           ),
+        });
+      }
+    } else if (config.provider === 'teamtailor') {
+      const entries = await readTeamtailorBoard(config, fetcher);
+      total = entries.length;
+      for (const { description, countries, ...posting } of entries) {
+        onInline?.(posting.id, { descriptionPlain: description });
+        postings.push({
+          ...posting,
+          descriptionDigest: digest(description),
+          triage: triagePosting(
+            posting.title,
+            description,
+            posting.location,
+            countries,
+          ),
+        });
+      }
+    } else if (config.provider === 'pinpoint') {
+      const origin = `https://${config.board}.pinpointhq.com`;
+      const data = await fetchJson(origin + '/postings.json', fetcher);
+      if (!Array.isArray(data.data) || data.data.length > 2_000)
+        throw new Error('Unexpected Pinpoint public board envelope');
+      total = data.data.length;
+      for (const value of data.data) {
+        const job = objectField(value);
+        const id = textField(job.id);
+        const sourceUrl = new URL(textField(job.url));
+        if (
+          !/^\d+$/.test(id) ||
+          (sourceUrl.origin !== origin &&
+            sourceUrl.origin !== config.pinpointCareerOrigin) ||
+          sourceUrl.username ||
+          sourceUrl.password ||
+          sourceUrl.search ||
+          sourceUrl.hash ||
+          !/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?postings\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(
+            sourceUrl.pathname,
+          )
+        )
+          throw new Error('Invalid Pinpoint posting identity');
+        const title = textField(job.title);
+        const office = objectField(job.location ?? {});
+        const location = [
+          ...new Set(
+            [office.name, office.province]
+              .filter(
+                (part): part is string =>
+                  typeof part === 'string' && Boolean(part.trim()),
+              )
+              .map((part) => part.trim()),
+          ),
+        ].join(', ');
+        const description = pinpointDescription(job);
+        postings.push({
+          id,
+          title,
+          location,
+          sourceUrl: sourceUrl.href,
+          applicationUrl: sourceUrl.href + '/applications/new',
+          descriptionDigest: digest([description, job.deadline_at]),
+          triage: triagePosting(title, description, location),
+        });
+      }
+    } else if (config.provider === 'workable') {
+      // Workable's public accounts endpoint redirects here for published jobs.
+      const data = await fetchJson(
+        `https://apply.workable.com/api/v1/widget/accounts/${board}?details=true`,
+        fetcher,
+      );
+      if (
+        textField(data.name).toLowerCase() !== config.employer.toLowerCase() ||
+        !Array.isArray(data.jobs) ||
+        data.jobs.length > 2_000
+      )
+        throw new Error('Unexpected Workable employer or envelope');
+      total = data.jobs.length;
+      for (const value of data.jobs) {
+        const job = objectField(value);
+        const id = textField(job.shortcode);
+        if (!/^[A-F0-9]{10}$/.test(id))
+          throw new Error('Invalid Workable posting ID');
+        const root = 'https://apply.workable.com/j/' + id;
+        if (job.url !== root || job.application_url !== root + '/apply')
+          throw new Error(
+            'Workable link does not match its published posting ID',
+          );
+        const title = textField(job.title);
+        const country = textField(job.country);
+        const location = [job.city, job.state, country]
+          .filter((value) => typeof value === 'string' && value)
+          .join(', ');
+        const description =
+          typeof job.description === 'string' ? job.description : '';
+        postings.push({
+          id,
+          title,
+          location,
+          sourceUrl: root,
+          applicationUrl: root + '/apply',
+          descriptionDigest: digest(description),
+          triage: triagePosting(title, description, location),
         });
       }
     } else if (config.provider === 'lever' || config.provider === 'ashby') {
@@ -388,9 +508,14 @@ export function reconcileSource(
   const missing = formerlyVisible.filter(
     (row) => !incoming.has(row.posting.id),
   ).length;
+  // A validated one-vacancy Teamtailor channel can legitimately become empty.
+  // It still needs a second healthy observation and a direct closure check.
+  const singleTeamtailorVacancy =
+    formerlyVisible.length === 1 &&
+    sources[snapshot.source]?.provider === 'teamtailor';
   if (
     formerlyVisible.length > 0 &&
-    (incoming.size === 0 ||
+    ((incoming.size === 0 && !singleTeamtailorVacancy) ||
       (missing >= 5 && missing * 2 >= formerlyVisible.length))
   ) {
     return {
@@ -460,8 +585,10 @@ export async function confirmMissingPostings(
         ? `https://boards-api.greenhouse.io/v1/boards/${board}/jobs/${id}`
         : config.provider === 'smartrecruiters'
           ? `https://api.smartrecruiters.com/v1/companies/${board}/postings/${id}`
-          : undefined;
-    // Lever and Ashby missing records stay in the closure review queue.
+          : config.provider === 'teamtailor'
+            ? row.posting.sourceUrl
+            : undefined;
+    // Providers with no verified detail route stay in the closure review queue.
     if (!apiUrl) continue;
     try {
       const response = await fetcher(apiUrl, {

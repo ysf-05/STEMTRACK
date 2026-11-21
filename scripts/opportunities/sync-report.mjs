@@ -1,0 +1,113 @@
+import { readFile } from 'node:fs/promises';
+
+const files = process.argv.slice(2);
+if (!files.length)
+  throw Error('Pass one or more sync NDJSON logs, oldest first');
+const current = new Map();
+const history = [];
+for (const file of files) {
+  const rows = (await readFile(file, 'utf8'))
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+  const feeds = rows.filter((row) => row.event === 'feed');
+  for (const feed of feeds)
+    current.set(feed.source, {
+      lastSuccessfulRefresh: current.get(feed.source)?.lastSuccessfulRefresh,
+      ...feed,
+    });
+  const outcomes = rows.filter((row) => row.source && !row.event);
+  const started = rows.findLast((row) => row.event === 'run-start');
+  const completed = rows.findLast((row) => row.event === 'run');
+  for (const outcome of outcomes) {
+    const previous = current.get(outcome.source);
+    current.set(outcome.source, {
+      ...previous,
+      ...outcome,
+      lastSuccessfulRefresh:
+        outcome.lastSuccessfulRefresh ?? previous?.lastSuccessfulRefresh,
+    });
+  }
+  const metadata = new Set([
+    'source',
+    'observed',
+    'held',
+    'retired',
+    'added',
+    'updated',
+    'adopted',
+    'lastSuccessfulRefresh',
+    'error',
+    'existing verified',
+    'applicationLinksVerified',
+    'deadlineUpdates',
+  ]);
+  const reasons = {};
+  for (const row of outcomes)
+    for (const [key, value] of Object.entries(row))
+      if (!metadata.has(key) && typeof value === 'number')
+        reasons[key] = (reasons[key] ?? 0) + value;
+  const methods = {};
+  for (const feed of feeds) {
+    const method = feed.method ?? 'general-ats';
+    const group = (methods[method] ??= {
+      discovered: 0,
+      retrieved: 0,
+      detailChecks: 0,
+      earlyCareer: 0,
+      undergraduateSignals: 0,
+      held: 0,
+      confirmedApplications: 0,
+      netNew: 0,
+      duplicates: 0,
+    });
+    const outcome = outcomes.find((row) => row.source === feed.source) ?? {};
+    group.discovered += feed.detected ?? feed.raw;
+    group.retrieved += feed.raw;
+    group.detailChecks += feed.detailRetrieved ?? feed.detailCandidates;
+    group.earlyCareer += feed.earlyCareerCandidates ?? feed.detailCandidates;
+    group.undergraduateSignals += feed.undergraduateSignals ?? 0;
+    group.held += Math.max(
+      0,
+      (feed.detailRetrieved ?? feed.detailCandidates) -
+        (outcome.added ?? 0) -
+        (outcome.adopted ?? 0) -
+        (outcome['existing verified'] ?? 0),
+    );
+    group.confirmedApplications += outcome.applicationLinksVerified ?? 0;
+    group.netNew += outcome.added ?? 0;
+    group.duplicates += Object.entries(outcome)
+      .filter(([key]) => /duplicate/i.test(key))
+      .reduce((sum, [, value]) => sum + (Number(value) || 0), 0);
+  }
+  for (const group of Object.values(methods))
+    group.netNewPerDetail = group.detailChecks
+      ? group.netNew / group.detailChecks
+      : null;
+  history.push({
+    methods,
+    file,
+    full: started?.full ?? false,
+    finished: Boolean(completed),
+    planned: started?.planned ?? completed?.planned ?? null,
+    reached: completed?.successful ?? outcomes.filter((row) => !row.error).length,
+    failed: completed?.failed ?? null,
+    checked: feeds.length,
+    complete: feeds.filter((feed) => feed.complete).length,
+    raw: feeds.reduce((sum, feed) => sum + feed.raw, 0),
+    detailCandidates: feeds.reduce(
+      (sum, feed) => sum + feed.detailCandidates,
+      0,
+    ),
+    published: outcomes.reduce((sum, row) => sum + (row.added ?? 0), 0),
+    updated: outcomes.reduce((sum, row) => sum + (row.updated ?? 0), 0),
+    held: outcomes.reduce((sum, row) => sum + (row.held ?? 0), 0),
+    linked: outcomes.reduce((sum, row) => sum + (row.adopted ?? 0), 0),
+    retired: outcomes.reduce((sum, row) => sum + (row.retired ?? 0), 0),
+    reviewReasons: reasons,
+    catalogue: rows.findLast((row) => Number.isInteger(row.active)) ?? null,
+  });
+}
+console.log(
+  JSON.stringify({ history, sources: [...current.values()] }, null, 2),
+);

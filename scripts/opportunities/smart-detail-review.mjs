@@ -1,4 +1,7 @@
 // Limit automatic review to public English requisitions with explicit degree evidence.
+import { transferableFunction } from '../../lib/opportunities/career-function.ts';
+import { earlyCareerEvidence, ethicalReview } from './eligibility-evidence.mjs';
+import { companies } from '../../data/companies.ts';
 import { countryCode } from '../../lib/geography.ts';
 import { sources, approveObservation } from './source-pilot.ts';
 
@@ -52,12 +55,12 @@ export function classifyDetail(source, observation, detail, checkedAt) {
   const duties = plain(
     inline
       ? (inline.descriptionPlain ?? inline.content ?? inline.description)
-      : sections.jobDescription?.text,
+      : sections?.jobDescription?.text,
   );
   // Embedded feeds include requirements in the same body as responsibilities.
   const qualifications = inline
     ? duties
-    : plain(sections.qualifications?.text) || duties;
+    : plain(sections?.qualifications?.text) || duties;
   const facts = [
     posting.title,
     duties,
@@ -67,11 +70,16 @@ export function classifyDetail(source, observation, detail, checkedAt) {
     .join(' ')
     .replace(/military (?:and veteran )?status/gi, '');
   const deadlineLabel =
-    /(?:applications? deadline|closing date|apply by)\s*[:–-]?\s*/i;
+    /(?:applications? deadline|closing date|apply by|applications? (?:are scheduled to )?(?:close|end) on)\s*[:–-]?\s*/i;
   const explicitDate = facts.match(
-    /(?:applications? deadline|closing date|apply by)\s*[:–-]?\s*(?:midnight[,]?\s*)?(\d{1,2})\s*(?:st|nd|rd|th)?\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(20\d{2})/i,
+    /(?:applications? deadline|closing date|apply by|applications? (?:are scheduled to )?(?:close|end) on)\s*[:–-]?\s*(?:midnight[,]?\s*)?(\d{1,2})\s*(?:st|nd|rd|th)?\s+(January|February|March|April|May|June|July|August|September|October|November|December)\s+(20\d{2})/i,
   );
-  const deadline =
+  const structuredDeadline =
+    provider === 'pinpoint' &&
+    /^\d{4}-\d{2}-\d{2}T/.test(inline?.deadline_at ?? '')
+      ? inline.deadline_at.slice(0, 10)
+      : undefined;
+  const parsedDeadline =
     explicitDate &&
     new Date(
       Date.parse(
@@ -85,27 +93,64 @@ export function classifyDetail(source, observation, detail, checkedAt) {
     )
       .toISOString()
       .slice(0, 10);
-  if (deadline && Number(deadline.slice(-2)) !== Number(explicitDate[1]))
+  if (
+    parsedDeadline &&
+    Number(parsedDeadline.slice(-2)) !== Number(explicitDate[1])
+  )
     throw Error('deadline review');
-  if (deadlineLabel.test(facts) && !deadline) throw Error('deadline review');
+  if (
+    parsedDeadline &&
+    structuredDeadline &&
+    parsedDeadline !== structuredDeadline
+  )
+    throw Error('deadline review');
+  const deadline = structuredDeadline ?? parsedDeadline;
+  const unresolvedDeadline = facts.replace(
+    /\b(?:we )?don['’]t (?:post|publish|list) application deadlines?\b/gi,
+    '',
+  );
+  if (deadlineLabel.test(unresolvedDeadline) && !deadline)
+    throw Error('deadline review');
   if (deadline && deadline < checkedAt.slice(0, 10))
     throw Error('closed deadline');
+  const policy = ethicalReview(posting.title, duties, facts);
+  if (policy) throw Error(policy);
   if (
-    /weapon|missile|munitions|defen[cs]e|military|gambling|betting|distill(?:ery|ing)|brewery|alcohol|trading|investment bank|\blending\b|credit risk|hedge fund|asset management|portfolio management|private equity|fixed income|interest.rate|talent pool|expression of interest|hiring event|register your interest/i.test(
+    /\b(?:talent pool|expression of interest|hiring event|register your interest)\b/i.test(
       facts,
     )
   )
     throw Error('policy or intake review');
-  const internship =
-    /\bintern(?:ships?|s)?\b|industrial placement|year.in.industry|co-op/i.test(
+  if (
+    /\b(?:senior|principal|staff engineer|director|head of|lead engineer)\b/i.test(
       posting.title,
+    )
+  )
+    throw Error('experienced role');
+  const internship =
+    /\bintern(?:ships?|s)?\b|industrial placement|summer placement|sandwich placement|year.in.industry|co-op|placement student|summer analyst|studentship|summer researcher/i.test(
+      posting.title,
+    ) ||
+    /\b(?:this (?:internship|placement) (?:is|offers|will)|employment type[: ]+internship)\b/i.test(
+      duties,
+    ) ||
+    /^(?:intern|internship)$/i.test(
+      inline?.employmentType ?? inline?.employment_type ?? '',
     );
   if (/\bpre[ -]?graduate\b/i.test(posting.title))
     throw Error('programme review');
-  const graduate = /\bgraduate\b|entry.level|new grad/i.test(posting.title);
+  const graduate =
+    /\bgraduate\b|entry.level|new grad/i.test(posting.title) ||
+    (/\b(?:associate|analyst|junior|research assistant)\b/i.test(
+      posting.title,
+    ) &&
+      earlyCareerEvidence.test(qualifications) &&
+      /recent graduate|early career|entry.level|0\s*(?:to|–|-)\s*[12] years/i.test(
+        qualifications,
+      ));
   if (!internship && !graduate) throw Error('programme review');
   const degree =
-    /bachelor|\bB\.?Sc\b|\bBS\b|\bBEng\b|master.s degree|degree in|degree programme|degree level|university degree|relevant degree|degree (?:such as|or PhD)|degree.{0,25}(?:computer science|engineering|physics|mathematics)/i.test(
+    /bachelor|\bB\.?Sc\b|\bBS\b|\bBEng\b|master.s degree|degree in|degree programme|degree level|university degree|relevant degree|degree (?:such as|or PhD)|degree.{0,25}(?:computer science|engineering|physics|mathematics)|recent graduate in a STEM field|for graduates from (?:chemical engineering|environmental science)|\b(?:predicted or achieved|minimum)\s+(?:a\s+)?2:2 degree/i.test(
       qualifications,
     );
   const explicitlyEligible =
@@ -131,8 +176,20 @@ export function classifyDetail(source, observation, detail, checkedAt) {
     /\b(?:pursuing|enrolled in|studying for)\s+(?:an?\s+)?master|master studies in the field|currently studying (?:towards|for) (?:an? )?MEng/i.test(
       qualifications,
     );
+  const completedDoctorate =
+    /\b(?:completed|hold|have earned) (?:an? )?(?:ph\.?d|doctorate)|\b(?:ph\.?d|doctorate)(?: degree)? (?:is )?required\b/i.test(
+      qualifications,
+    );
+  if (
+    completedDoctorate &&
+    (internship ||
+      postgrad ||
+      /master.s.{0,18}(?:or|and)\s+(?:a\s+)?ph\.?d/i.test(qualifications))
+  )
+    throw Error('doctoral eligibility review');
   if (
     (!degree &&
+      !completedDoctorate &&
       !enrolled &&
       !postgrad &&
       !masters &&
@@ -149,7 +206,9 @@ export function classifyDetail(source, observation, detail, checkedAt) {
     )
   )
     throw Error('qualification review');
-  if (/\bsales\b/i.test(posting.title)) throw Error('commercial role review');
+  if (/\b(?:sales|account executive|recruiter)\b/i.test(posting.title))
+    throw Error('commercial role review');
+  const pathway = transferableFunction(posting.title, duties);
   const field =
     /agronom|crop protection|genomic|plant science|seed (?:physiology|production|research)/i.test(
       posting.title,
@@ -168,11 +227,40 @@ export function classifyDetail(source, observation, detail, checkedAt) {
                 )
               ? 'Engineering'
               : undefined;
+  const transferableFields = [
+    ['Chemistry', /\bchemistry\b/i],
+    ['Engineering', /\bengineering\b/i],
+    ['Computer Science', /\b(?:computer science|computing)\b/i],
+    ['Mathematics', /\b(?:mathematics|maths|statistics)\b/i],
+    ['Physics', /\bphysics\b/i],
+    ['Biology', /\b(?:biology|life sciences)\b/i],
+  ]
+    .filter(([, pattern]) => pattern.test(qualifications))
+    .map(([label]) => label);
+  const broadDegree =
+    /\b(?:degree (?:in|from) any (?:subject|discipline)|any degree discipline|all degree disciplines|any (?:subject|discipline)|STEM degree|degree in a STEM)\b/i.test(
+      qualifications,
+    );
+  const compatibleFields =
+    pathway && (transferableFields.length || broadDegree)
+      ? transferableFields.length
+        ? transferableFields
+        : [
+            'Chemistry',
+            'Engineering',
+            'Computer Science',
+            'Mathematics',
+            'Physics',
+            'Biology',
+          ]
+      : [];
   if (
-    !field ||
-    !/design|analy[sz]|model|scientific|engineering|test(?:ing)?|sampling|experiment|field trials|phenotyp/i.test(
-      duties,
-    )
+    (pathway && !compatibleFields.length) ||
+    (!pathway &&
+      (!field ||
+        !/design|analy[sz]|model|scientific|engineering|test(?:ing)?|sampling|experiment|field trials|phenotyp/i.test(
+          duties,
+        )))
   )
     throw Error('technical duties review');
   const stage = internship
@@ -189,22 +277,31 @@ export function classifyDetail(source, observation, detail, checkedAt) {
     applicationUrl: apply.href,
     countries: [country],
     educationStages:
-      internship && masters && /master.s\s+or\s+ph\.?d/i.test(qualifications)
-        ? ['Master’s / Postgraduate', 'PhD / Doctoral']
-        : [stage],
+      internship &&
+      enrolled &&
+      /bachelor[’']?s?\s+(?:or|and)\s+master/i.test(qualifications)
+        ? ['Undergraduate', 'Master’s / Postgraduate']
+        : internship &&
+            masters &&
+            /master.s\s+or\s+ph\.?d/i.test(qualifications)
+          ? ['Master’s / Postgraduate', 'PhD / Doctoral']
+          : [stage],
     applicationsOpen: true,
     policyClear: true,
-    requiresCompletedDoctorate: false,
+    requiresCompletedDoctorate: completedDoctorate,
     verifiedAt: checkedAt,
-    programmeType: /industrial placement|year.in.industry/i.test(posting.title)
-      ? 'Industrial placement'
-      : internship
-        ? 'Internship'
-        : 'Graduate role',
+    programmeType:
+      /industrial placement|sandwich placement|year.in.industry/i.test(
+        posting.title,
+      )
+        ? 'Industrial placement'
+        : internship
+          ? 'Internship'
+          : 'Graduate role',
     ...(deadline ? { deadline } : {}),
     requiredQualifications: qualifications,
     evidence:
-      'Current public employer requisition with technical duties and degree requirements.',
+      'Current public employer requisition with role duties and degree requirements.',
   };
   const row = approveObservation(
     {
@@ -213,81 +310,89 @@ export function classifyDetail(source, observation, detail, checkedAt) {
         ...posting,
         sourceUrl: vacancy.href,
         applicationUrl: apply.href,
+        sourcePostedDate:
+          detail.releasedDate?.slice(0, 10) ??
+          inline?.published_on ??
+          inline?.publishedAt?.slice(0, 10) ??
+          posting.sourcePostedDate,
       },
     },
     review,
     checkedAt,
   );
   const company = sources[source].employer;
-  const industry = {
-    oxa: 'Technology',
-    elevenlabs: 'Technology',
-    synthesia: 'Technology',
-    dexory: 'Technology',
-    'octopus-energy': 'Energy',
-    recursion: 'Biotechnology',
-    hiverge: 'Technology',
-    causaly: 'Biotechnology',
-    riverlane: 'Semiconductors',
-    deepmind: 'Technology',
-    wayve: 'Technology',
-    'cambridge-consultants': 'Consulting',
-    isomorphic: 'Pharmaceuticals',
-    hiya: 'Technology',
-    light: 'Technology',
-    redgate: 'Technology',
-    olix: 'Semiconductors',
-    sharkninja: 'Technology',
-    graphcore: 'Semiconductors',
-    'graphcore-early': 'Semiconductors',
-    egis: 'Consulting',
-    'edf-uk': 'Energy',
-    'pa-consulting': 'Consulting',
-    asml: 'Semiconductors',
-    sopra: 'Technology',
-    lonza: 'Biotechnology',
-    syngenta: 'Biotechnology',
-    agilent: 'Healthcare / MedTech',
-    statkraft: 'Energy',
-    intuitive: 'Healthcare / MedTech',
-    servicenow: 'Technology',
-    segula: 'Consulting',
-    alten: 'Consulting',
-    idiada: 'Technology',
-    utac: 'Technology',
-    ornl: 'Energy',
-    ukaea: 'Energy',
-    arista: 'Technology',
-    abbvie: 'Pharmaceuticals',
-    cricut: 'Technology',
-    biogen: 'Biotechnology',
-    qad: 'Technology',
-    microchip: 'Semiconductors',
-    solidigm: 'Semiconductors',
-    enviri: 'Climate & Sustainability',
-    canam: 'Advanced Materials',
-    lgc: 'Biotechnology',
-    itw: 'Technology',
-    avery: 'Advanced Materials',
-    coffman: 'Consulting',
-    afry: 'Consulting',
-    denso: 'Technology',
-    tsp: 'Consulting',
-    vvb: 'Consulting',
-    vantage: 'Chemicals',
-    bluescope: 'Advanced Materials',
-    turner: 'Consulting',
-    sgs: 'Consulting',
-    veolia: 'Climate & Sustainability',
-    continental: 'Technology',
-    renesas: 'Semiconductors',
-    bosch: 'Technology',
-    aecom: 'Consulting',
-    ramboll: 'Consulting',
-    assystem: 'Energy',
-    wd: 'Technology',
-    eurofins: 'Chemicals',
-  }[source];
+  const industry =
+    {
+      oxa: 'Technology',
+      elevenlabs: 'Technology',
+      synthesia: 'Technology',
+      dexory: 'Technology',
+      'octopus-energy': 'Energy',
+      recursion: 'Biotechnology',
+      hiverge: 'Technology',
+      causaly: 'Biotechnology',
+      riverlane: 'Semiconductors',
+      deepmind: 'Technology',
+      wayve: 'Technology',
+      'cambridge-consultants': 'Consulting',
+      isomorphic: 'Pharmaceuticals',
+      hiya: 'Technology',
+      light: 'Technology',
+      redgate: 'Technology',
+      olix: 'Semiconductors',
+      sharkninja: 'Technology',
+      graphcore: 'Semiconductors',
+      'graphcore-early': 'Semiconductors',
+      egis: 'Consulting',
+      'edf-uk': 'Energy',
+      'pa-consulting': 'Consulting',
+      asml: 'Semiconductors',
+      sopra: 'Technology',
+      lonza: 'Biotechnology',
+      syngenta: 'Biotechnology',
+      agilent: 'Healthcare / MedTech',
+      statkraft: 'Energy',
+      intuitive: 'Healthcare / MedTech',
+      servicenow: 'Technology',
+      segula: 'Consulting',
+      alten: 'Consulting',
+      idiada: 'Technology',
+      utac: 'Technology',
+      ornl: 'Energy',
+      ukaea: 'Energy',
+      arista: 'Technology',
+      abbvie: 'Pharmaceuticals',
+      cricut: 'Technology',
+      biogen: 'Biotechnology',
+      qad: 'Technology',
+      microchip: 'Semiconductors',
+      solidigm: 'Semiconductors',
+      enviri: 'Climate & Sustainability',
+      canam: 'Advanced Materials',
+      lgc: 'Biotechnology',
+      itw: 'Technology',
+      avery: 'Advanced Materials',
+      coffman: 'Consulting',
+      afry: 'Consulting',
+      denso: 'Technology',
+      tsp: 'Consulting',
+      vvb: 'Consulting',
+      vantage: 'Chemicals',
+      bluescope: 'Advanced Materials',
+      turner: 'Consulting',
+      sgs: 'Consulting',
+      veolia: 'Climate & Sustainability',
+      continental: 'Technology',
+      renesas: 'Semiconductors',
+      bosch: 'Technology',
+      aecom: 'Consulting',
+      ramboll: 'Consulting',
+      assystem: 'Energy',
+      wd: 'Technology',
+      eurofins: 'Chemicals',
+    }[source] ??
+    companies.find((entry) => entry.name === company)?.industries[0];
+  if (!industry) throw Error('employer industry review');
   const copy = {
     summary:
       posting.title +
@@ -298,10 +403,11 @@ export function classifyDetail(source, observation, detail, checkedAt) {
       '.',
     description:
       'See the employer’s full role description and the qualifications below for this ' +
-      field.toLowerCase() +
+      (pathway?.name ?? field).toLowerCase() +
       ' opportunity.',
     industries: [industry],
-    stemFields: [field],
+    stemFields: pathway ? compatibleFields : [field],
+    roleFamily: pathway?.name,
     policyReason:
       'Role-specific responsibilities and qualifications passed technical and excluded-industry checks.',
     applicationEvidence:
