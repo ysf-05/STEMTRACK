@@ -26,6 +26,10 @@ on:
         description: 'Space-separated registered source keys or all'
         type: string
         default: all
+      preflight:
+        description: 'Verify the database connection and schema without writing'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -38,8 +42,10 @@ jobs:
   refresh:
     if: >-
       (github.event_name == 'workflow_dispatch' && inputs.target == 'staging') ||
-      (github.ref == 'refs/heads/main' && vars.STEMTRACK_PRODUCTION_SYNC_ENABLED == 'true' &&
-        (github.event_name == 'schedule' || inputs.target == 'production'))
+      (github.ref == 'refs/heads/main' &&
+        ((vars.STEMTRACK_PRODUCTION_SYNC_ENABLED == 'true' &&
+          (github.event_name == 'schedule' || inputs.target == 'production')) ||
+         (github.event_name == 'workflow_dispatch' && inputs.target == 'production' && inputs.preflight)))
     runs-on: ubuntu-latest
     timeout-minutes: 95
     environment: stemtrack-${{ inputs.target || 'production' }}
@@ -58,11 +64,16 @@ jobs:
           TARGET: ${{ inputs.target || 'production' }}
           STEMTRACK_SYNC_ARTIFACTS: artifacts/catalogue-private
           SOURCES: ${{ inputs.sources || 'all' }}
+          PREFLIGHT: ${{ inputs.preflight && 'true' || 'false' }}
         run: |
           set -o pipefail
           if [[ -z "$STEMTRACK_CATALOGUE_DATABASE_URL" ]]; then
             echo "::error::Set STEMTRACK_CATALOGUE_DATABASE_URL or CONNECTION_STRING in the stemtrack-$TARGET GitHub environment."
             exit 1
+          fi
+          if [[ "$PREFLIGHT" == 'true' ]]; then
+            node scripts/opportunities/local-backfill.mjs hosted-check "$TARGET"
+            exit
           fi
           mkdir -p artifacts/source-sync
           read -r -a selection <<< "$SOURCES"
