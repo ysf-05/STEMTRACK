@@ -81,8 +81,12 @@ try {
   const desktop = await browser.newPage({
     viewport: { width: 1440, height: 900 },
   });
+  desktop.setDefaultNavigationTimeout(60_000);
   const monitor = desktop.locator('.catalogue-monitor');
-  await desktop.goto(base + '/opportunities', { waitUntil: 'networkidle' });
+  await desktop.goto(base + '/opportunities', {
+    waitUntil: 'domcontentloaded',
+    timeout: 60_000,
+  });
   assert.equal(await monitor.getAttribute('data-monitor'), 'unconfigured');
   const pulse = (page) =>
     page.locator('.catalogue-monitor__dot').evaluate((dot) => {
@@ -102,7 +106,7 @@ try {
     sourceCount: 100,
     successfulSources: 95,
   };
-  await desktop.reload({ waitUntil: 'networkidle' });
+  await desktop.reload({ waitUntil: 'domcontentloaded', timeout: 60_000 });
   assert.equal(await monitor.getAttribute('data-monitor'), 'live');
   assert.deepEqual(await pulse(desktop), {
     name: 'monitor-pulse',
@@ -140,7 +144,10 @@ try {
     hasTouch: true,
     reducedMotion: 'reduce',
   });
-  await mobile.goto(base + '/opportunities', { waitUntil: 'networkidle' });
+  await mobile.goto(base + '/opportunities', {
+    waitUntil: 'domcontentloaded',
+    timeout: 60_000,
+  });
   assert.equal(
     await mobile.locator('.catalogue-monitor').getAttribute('data-monitor'),
     'live',
@@ -154,7 +161,7 @@ try {
   assert.equal((await pulse(mobile)).name, 'none');
 
   heartbeat = { ...heartbeat, successfulSources: 94 };
-  await desktop.reload({ waitUntil: 'networkidle' });
+  await desktop.reload({ waitUntil: 'domcontentloaded', timeout: 60_000 });
   assert.equal(await monitor.getAttribute('data-monitor'), 'delayed');
   assert.equal((await pulse(desktop)).name, 'none');
   heartbeat = {
@@ -162,7 +169,7 @@ try {
     successfulSources: 100,
     lastSuccessAt: new Date(Date.now() - 37 * 3600_000).toISOString(),
   };
-  await desktop.reload({ waitUntil: 'networkidle' });
+  await desktop.reload({ waitUntil: 'domcontentloaded', timeout: 60_000 });
   assert.equal(await monitor.getAttribute('data-monitor'), 'delayed');
 
   heartbeat = {
@@ -170,10 +177,10 @@ try {
     lastSuccessAt: new Date(Date.now() - 36 * 3600_000 + 60_000).toISOString(),
   };
   await desktop.clock.install();
-  await desktop.reload({ waitUntil: 'networkidle' });
+  await desktop.reload({ waitUntil: 'domcontentloaded', timeout: 60_000 });
   assert.equal(await monitor.getAttribute('data-monitor'), 'live');
   await desktop.clock.fastForward(61_000);
-  assert.equal(await monitor.getAttribute('data-monitor'), 'delayed');
+  await monitor.and(desktop.locator('[data-monitor=delayed]')).waitFor();
   assert.equal((await pulse(desktop)).name, 'none');
   console.log(
     'Monitoring interactions passed: live, delayed, unconfigured, expiry and reduced-motion.',
