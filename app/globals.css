@@ -73,3 +73,24 @@
 @media(max-width:600px){.contact-callout{padding:23px 22px}}
 .opportunity-card__actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:14px}.opportunity-card__foot{flex-wrap:wrap;gap:14px}.opportunity-card__actions .save-button{min-height:40px}.saved-opportunities-module .saved-empty{margin-top:0}
 @media(max-width:600px){.opportunity-card__actions{width:100%;justify-content:space-between}.opportunity-card__foot{gap:12px}}
+
+/* Tracker sync disclosure */
+.opportunity-hero__meta{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;width:fit-content;max-width:100%;margin-top:18px}
+.opportunity-hero__meta .method-link{margin-top:0}
+.catalogue-monitor{--monitor-green:#247247;font-size:12px;color:var(--muted)}
+.catalogue-monitor summary{display:flex;align-items:center;gap:7px;min-height:36px;cursor:pointer;border:1px solid var(--line);padding:6px 9px;border-radius:7px;background:var(--white);list-style:none}
+.catalogue-monitor summary::marker,.catalogue-monitor summary::-webkit-details-marker{display:none}
+.catalogue-monitor summary:focus-visible{outline:2px solid var(--monitor-green);outline-offset:3px}
+.catalogue-monitor summary::after{content:"";height:5px;width:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg);margin:0 2px 3px}
+.catalogue-monitor[open] summary::after{transform:rotate(225deg);margin-block:3px 0}
+.catalogue-monitor__dot{position:relative;width:7px;height:7px;flex:none;display:inline-block;border-radius:50%;background:var(--muted)}
+.catalogue-monitor[data-monitor="delayed"] .catalogue-monitor__dot{background:#936123}
+.catalogue-monitor[data-monitor="live"] summary{color:var(--monitor-green)}
+.catalogue-monitor[data-monitor="live"] .catalogue-monitor__dot{background:var(--monitor-green)}
+.catalogue-monitor[data-monitor="live"] .catalogue-monitor__dot::after{content:"";position:absolute;inset:0;border:1px solid var(--monitor-green);border-radius:50%;animation:monitor-pulse 2s cubic-bezier(.2,.65,.35,1) infinite}
+.catalogue-monitor__details{position:absolute;z-index:5;inset:calc(100% + 5px) auto auto 0;width:max-content;max-width:min(280px,100%);border:1px solid var(--line);border-radius:8px;background:var(--white);padding:10px 13px;box-shadow:0 6px 18px #0002}
+.catalogue-monitor__details p{margin:3px 0;color:var(--muted)}
+@keyframes monitor-pulse{0%{transform:scale(1);opacity:.68}82%,100%{transform:scale(2.7);opacity:0}}
+@media(prefers-reduced-motion:reduce){
+  .catalogue-monitor[data-monitor="live"] .catalogue-monitor__dot::after{animation:none}
+}

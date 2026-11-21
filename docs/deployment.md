@@ -63,7 +63,7 @@ Add these non-secret **build variables** in both production and preview settings
 | `PNPM_VERSION` | `11.19.0` | `11.19.0` |
 | `STEMTRACK_DEPLOYMENT_ENV` | `production` | `preview` |
 
-`STEMTRACK_DEPLOYMENT_ENV` controls only search-engine indexing behavior. Production stays indexable under the existing route rules; preview builds emit production canonicals and `noindex`. Cloudflare Workers Builds generates and manages its own deployment API token by default. Do not put an API token in Git or in a public build variable.
+`STEMTRACK_DEPLOYMENT_ENV` controls indexing and whether the Tracker can display a production heartbeat as Live. Production stays indexable under the existing route rules; preview builds emit production canonicals and `noindex`. Cloudflare Workers Builds generates and manages its own deployment API token by default. Do not put an API token in Git or in a public build variable.
 
 ## E. First deployment and domain connection
 
