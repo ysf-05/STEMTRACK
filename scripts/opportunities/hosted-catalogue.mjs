@@ -9,6 +9,31 @@ const supabaseRootCa = fileURLToPath(
 export const sqlText = (value) =>
   "'" + String(value).replaceAll("'", "''") + "'";
 
+export function postgresFailureReason({ error, stderr = '' }) {
+  if (error?.code === 'ENOENT') return 'PostgreSQL client is missing';
+  if (error?.code === 'ETIMEDOUT') return 'PostgreSQL command timed out';
+  if (
+    /password authentication failed|no password supplied|invalid password|authentication failed/i.test(
+      stderr,
+    )
+  )
+    return 'PostgreSQL rejected the database credentials';
+  if (
+    /tenant or user not found|no such user|role .* does not exist/i.test(stderr)
+  )
+    return 'PostgreSQL did not recognise the project or user at this pooler';
+  if (/certificate|ssl error|tls error/i.test(stderr))
+    return 'PostgreSQL TLS verification failed';
+  if (
+    /could not translate|could not connect|connection .* failed|timeout expired|network is unreachable/i.test(
+      stderr,
+    )
+  )
+    return 'PostgreSQL connection failed before authentication could complete';
+  if (/permission denied/i.test(stderr)) return 'PostgreSQL permission denied';
+  return 'Hosted catalogue SQL failed. Check the lifecycle schema and transaction parity';
+}
+
 export function catalogueConnection(target, value) {
   if (!Object.hasOwn(opportunityProjects, target))
     throw Error('Choose staging or production');
@@ -36,6 +61,11 @@ export function catalogueConnection(target, value) {
       'Connection does not match the approved hosted catalogue project',
     );
   }
+  const password = decodeURIComponent(url.password);
+  if (/^\[YOUR-(?:DATABASE-)?PASSWORD\]$/i.test(password))
+    throw Error(
+      'Replace the Supabase password placeholder in the GitHub secret',
+    );
   return {
     projectId,
     postgres: {
@@ -43,7 +73,7 @@ export function catalogueConnection(target, value) {
       PGPORT: url.port || '5432',
       PGDATABASE: 'postgres',
       PGUSER: decodeURIComponent(url.username),
-      PGPASSWORD: decodeURIComponent(url.password),
+      PGPASSWORD: password,
       PGSSLMODE: 'verify-full',
     },
   };
@@ -69,9 +99,7 @@ export function hostedCatalogue(target, value) {
       },
     );
     if (result.error || result.status !== 0)
-      throw Error(
-        'Hosted catalogue SQL failed. Check the connection, lifecycle schema and transaction parity.',
-      );
+      throw Error(postgresFailureReason(result));
     return [
       { rows: result.stdout.trim() ? [{ value: result.stdout.trim() }] : [] },
     ];

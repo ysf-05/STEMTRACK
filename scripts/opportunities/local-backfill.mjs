@@ -24,7 +24,7 @@ import { createOpportunityRepository } from '../../lib/opportunities/repository.
 const directory = process.env.STEMTRACK_SYNC_ARTIFACTS ?? 'artifacts/backfill';
 await mkdir(directory, { recursive: true });
 const [mode, target, ...requestedSources] = process.argv.slice(2);
-const hosted = mode === 'hosted-sync';
+const hosted = mode === 'hosted-sync' || mode === 'hosted-check';
 const db = hosted
   ? hostedCatalogue(target, process.env.STEMTRACK_CATALOGUE_DATABASE_URL)
   : new PGlite(
@@ -151,7 +151,15 @@ if (hosted || mode === 'sync') {
           'Selected project needs the versioned source lifecycle and catalogue health schema before a catalogue run',
         );
     }
-    if (hosted) await syncWithLease(boards);
+    if (mode === 'hosted-check')
+      console.log(
+        JSON.stringify({
+          event: 'preflight',
+          environment: target,
+          schemaReady: true,
+        }),
+      );
+    else if (hosted) await syncWithLease(boards);
     else await syncBoards(boards);
   } finally {
     await db.close();

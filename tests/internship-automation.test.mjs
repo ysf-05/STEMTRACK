@@ -7,7 +7,10 @@ import {
   reconcileSource,
 } from '../scripts/opportunities/source-pilot.ts';
 import { programmeStatus } from '../scripts/opportunities/research-programmes.mjs';
-import { catalogueConnection } from '../scripts/opportunities/hosted-catalogue.mjs';
+import {
+  catalogueConnection,
+  postgresFailureReason,
+} from '../scripts/opportunities/hosted-catalogue.mjs';
 import { syncHeartbeatSql } from '../scripts/opportunities/sync-heartbeat.mjs';
 import {
   parseMonitoringHeartbeat,
@@ -16,6 +19,37 @@ import {
 import { asRole, database } from './supabase-support.mjs';
 
 const origin = 'https://hollis.teamtailor.com';
+
+test('the hosted database diagnostic explains failures without copying raw stderr', () => {
+  const cases = [
+    [
+      'FATAL: password authentication failed for user "sensitive-value"',
+      'PostgreSQL rejected the database credentials',
+    ],
+    [
+      'FATAL: Tenant or user not found',
+      'PostgreSQL did not recognise the project or user at this pooler',
+    ],
+    [
+      'could not connect: self-signed certificate',
+      'PostgreSQL TLS verification failed',
+    ],
+    [
+      'could not translate host name "sensitive-value"',
+      'PostgreSQL connection failed before authentication could complete',
+    ],
+  ];
+  for (const [stderr, expected] of cases)
+    assert.equal(postgresFailureReason({ stderr }), expected);
+  assert.throws(
+    () =>
+      catalogueConnection(
+        'production',
+        'postgresql://postgres:[YOUR-DATABASE-PASSWORD]@db.udyoobilapdbbtyvptjs.supabase.co/postgres',
+      ),
+    /Replace the Supabase password placeholder/,
+  );
+});
 const admissionUrl = origin + '/jobs/111-summer-placement';
 const item = (
   id,
