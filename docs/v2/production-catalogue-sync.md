@@ -26,6 +26,12 @@ A full run uses the entire registered source inventory. Partial or unsuccessful 
 2. Check the job summary, repeat the run and compare stable IDs, source revisions, deadline changes and lifecycle transitions. Inspect the public RPC using an anonymous credential. A staging heartbeat must never cause the production UI to show Live.
 3. Test a controlled outage in an isolated rehearsal. Verify it supplies no closure evidence and preserves the last successful timestamp. A seven-day-old verification can move a listing out of active discovery while its history and detail route remain available.
 
+### Rehearsal evidence
+
+Two full runs against the live employer feeds reached 95 of 95 sources. The first added 53 listings to an isolated local staging database. The second added zero and refreshed the verification metadata on all 53 canonical records. No employer deadline changes or closures were observed. A labelled 503 fixture on a separate local database then reached zero of 95 sources, preserved the previous successful timestamp and retained the three real Hollis records it had bound before the simulated outage. No production data was written.
+
+In hosted staging, anonymous access to the health RPC was verified. The RPC returned null before a full run and anonymous users had no direct read access to the health or lease tables. A hosted Actions run is a separate check from these local runs.
+
 ## Production change and rollback
 
 Obtain approval before installing production schema, enabling the schedule or dispatching any production writes.

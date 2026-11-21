@@ -31,25 +31,38 @@ export function catalogueConnection(target, value) {
       'Connection does not match the approved hosted catalogue project',
     );
   }
-  url.searchParams.set('sslmode', 'verify-full');
-  return { projectId, url: url.href };
+  return {
+    projectId,
+    postgres: {
+      PGHOST: url.hostname,
+      PGPORT: url.port || '5432',
+      PGDATABASE: 'postgres',
+      PGUSER: decodeURIComponent(url.username),
+      PGPASSWORD: decodeURIComponent(url.password),
+      PGSSLMODE: 'verify-full',
+    },
+  };
 }
 
 export function hostedCatalogue(target, value) {
   const connection = catalogueConnection(target, value);
   async function exec(statement) {
-    const result = spawnSync('psql', ['-X', '-qAt', '-v', 'ON_ERROR_STOP=1'], {
-      env: {
-        PATH: process.env.PATH,
-        PGDATABASE: connection.url,
-        PGSSLROOTCERT: process.env.PGSSLROOTCERT ?? 'system',
-        PGCONNECT_TIMEOUT: '10',
+    const result = spawnSync(
+      'psql',
+      ['-X', '-w', '-qAt', '-v', 'ON_ERROR_STOP=1'],
+      {
+        env: {
+          PATH: process.env.PATH,
+          ...connection.postgres,
+          PGSSLROOTCERT: process.env.PGSSLROOTCERT ?? 'system',
+          PGCONNECT_TIMEOUT: '10',
+        },
+        input: statement + '\n',
+        encoding: 'utf8',
+        maxBuffer: 48 * 1024 * 1024,
+        timeout: 45_000,
       },
-      input: statement + '\n',
-      encoding: 'utf8',
-      maxBuffer: 48 * 1024 * 1024,
-      timeout: 45_000,
-    });
+    );
     if (result.error || result.status !== 0)
       throw Error(
         'Hosted catalogue SQL failed. Check the connection, lifecycle schema and transaction parity.',

@@ -7,6 +7,7 @@ import {
   reconcileSource,
 } from '../scripts/opportunities/source-pilot.ts';
 import { programmeStatus } from '../scripts/opportunities/research-programmes.mjs';
+import { catalogueConnection } from '../scripts/opportunities/hosted-catalogue.mjs';
 import { syncHeartbeatSql } from '../scripts/opportunities/sync-heartbeat.mjs';
 import {
   parseMonitoringHeartbeat,
@@ -34,6 +35,22 @@ const response = (items) => async () =>
     `<?xml version="1.0"?><rss><channel><title>Hollis</title><link>${origin}/jobs</link>${items}</channel></rss>`,
     { headers: { 'content-type': 'application/rss+xml' } },
   );
+
+test('the hosted runner passes a validated project connection to libpq without a URI argument', () => {
+  const url =
+    'postgresql://postgres.fnadzysokkdvolnrnzbo:dummy%40test@aws-0-eu-west-1.pooler.supabase.com:5432/postgres?sslmode=disable';
+  const { postgres } = catalogueConnection('staging', url);
+  assert.equal(postgres.PGDATABASE, 'postgres');
+  assert.equal(postgres.PGHOST, 'aws-0-eu-west-1.pooler.supabase.com');
+  assert.equal(postgres.PGPORT, '5432');
+  assert.equal(postgres.PGUSER, 'postgres.fnadzysokkdvolnrnzbo');
+  assert.equal(postgres.PGPASSWORD, 'dummy@test');
+  assert.equal(postgres.PGSSLMODE, 'verify-full');
+  assert.throws(
+    () => catalogueConnection('production', url),
+    /approved hosted catalogue project/,
+  );
+});
 
 test('Teamtailor RSS validates origin and identity and gates closure on repeat absence plus direct 404', async () => {
   const details = [];
