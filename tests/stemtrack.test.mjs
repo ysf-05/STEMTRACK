@@ -48,7 +48,7 @@ test('legacy and current preferences are sanitised into the university stages an
 });
 
 test('opportunity filtering, sorting and URL state remain functional', () => {
-  const filters = { keyword: '', opportunityType: 'Internship', field: 'Engineering', industry: 'Technology', stage: 'Undergraduate', year: '', location: 'Europe', status: 'Deadline not stated' };
+  const filters = { keyword: '', opportunityType: 'Internship', field: 'Engineering', industry: 'Technology', stage: 'Undergraduate', year: '', location: 'Europe', status: 'Deadline not stated', careerFunction: '', employer: '' };
   const result = filterOpportunities(opportunitiesV2, filters, new Date('2026-09-02T00:00:00Z'));
   assert.ok(result.length >= 1);
   assert(result.every(item => item.opportunityType === 'Internship' && item.locations.includes('Europe')));
@@ -145,7 +145,7 @@ test('all industries provide structured depth for practical exploration', () => 
 });
 
 test('career profiles fulfil their card promise with specific work and entry guidance', () => {
-  assert.equal(careersV2.length, 15);
+  assert.equal(careersV2.length, 18);
   assert(careersV2.every(career => career.description.length > 90));
   assert(careersV2.every(career => career.typicalTasks.length >= 3 && career.skills.length >= 5));
   assert(careersV2.every(career => career.projectExample.length > 75));
@@ -281,9 +281,9 @@ test('industry subsectors have complete card structure and individually rendered
 
 test('My Track explains its personal purpose, caps previews and keeps one mixed shortlist', () => {
   const results = readFileSync(new URL('../components/personalisation/PersonalisationResults.tsx', import.meta.url), 'utf8');
-  assert(results.includes('YOUR PERSONAL STEM WORKSPACE'));
-  assert(results.includes('Recommendations are shaped by your profile'));
-  assert(results.includes('anything you save while exploring appears here'));
+  assert(results.includes('Manage your applications and saved opportunities on this device'));
+  assert(results.includes('<ApplicationStage'));
+  assert(results.includes('now={now} showDeadline'));
   assert(results.includes('saved-preview-grid'));
   assert(results.includes('View all saved'));
   assert(results.includes(".slice(0, 2)"), 'Recommendation areas need two-item caps');
@@ -371,19 +371,19 @@ test('opportunity presentation distinguishes demo, verified and unverified live 
 test('verified application actions are guarded and demo copy is data-conditional', () => {
   const detail = readFileSync(new URL('../components/opportunities/OpportunityDetail.tsx', import.meta.url), 'utf8');
   const card = readFileSync(new URL('../components/opportunities/OpportunityCard.tsx', import.meta.url), 'utf8');
-  const directory = readFileSync(new URL('../components/opportunities/OpportunitiesDirectory.tsx', import.meta.url), 'utf8');
+  const row = readFileSync(new URL('../components/opportunities/OpportunityRow.tsx', import.meta.url), 'utf8');
   assert(detail.includes('canApplyToOpportunity'));
   assert(detail.includes('Apply on employer site'));
   assert(detail.includes('rel="noopener noreferrer"'));
   assert(!detail.includes('Who this sample is designed for'));
   assert(card.includes('opportunityRecordLabel(opportunity)'));
-  assert(directory.includes('opportunityCollectionCopy(opportunitiesV2)'));
+  assert(row.includes('canApplyToOpportunity(opportunity)'));
 });
 
 test('unknown routes use the polished not-found boundary', () => {
   const routePage = readFileSync(new URL('../app/[...path]/page.tsx', import.meta.url), 'utf8');
   const notFoundPage = readFileSync(new URL('../app/not-found.tsx', import.meta.url), 'utf8');
-  assert(routePage.includes('if(!await isKnownPath(pathname)) notFound()'));
+  assert(routePage.includes('if (!(await isKnownPath(pathname))) notFound()'));
   assert(notFoundPage.includes('404 · PAGE NOT FOUND'));
   assert(notFoundPage.includes('Return to Discover'));
   assert(notFoundPage.includes('Explore careers'));

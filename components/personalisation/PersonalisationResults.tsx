@@ -12,7 +12,8 @@ import { insightsV2 } from '@/data/insights';
 import { clearPreferences, profileValues } from '@/lib/preferences';
 import { rankMatches, scoreCareer, scoreCompany, scoreIndustry, scoreInsight, scoreOpportunity } from '@/lib/recommendations';
 import { useSavedItems } from '@/hooks/use-saved-items';
-import { OpportunityCard } from '@/components/opportunities/OpportunityCard';
+import { OpportunityRow } from '@/components/opportunities/OpportunityRow';
+import { ApplicationStage } from './ApplicationStage';
 import { MatchExplanation } from './MatchExplanation';
 import { SectionHeading } from '@/components/shared/SectionHeading';
 import { SaveButton } from '@/components/saved/SaveButton';
@@ -58,6 +59,7 @@ function queryPath(path: string, entries: Array<[string, string | undefined]>) {
 
 export function PersonalisationResults({ preferences, hasProfile = true, onEdit, onReset }: { preferences: Preferences; hasProfile?: boolean; onEdit: () => void; onReset: () => void }) {
   const opportunitiesV2 = usePublicOpportunities();
+  const now = new Date();
   const saved = useSavedItems();
   const [showAllSaved, setShowAllSaved] = useState(false);
   const [showAllOpportunities, setShowAllOpportunities] = useState(false);
@@ -89,7 +91,7 @@ export function PersonalisationResults({ preferences, hasProfile = true, onEdit,
   ];
   const recommendationCount = opportunities.length + careers.length + employers.length + industries.length + insights.length;
   const values = profileValues(preferences);
-  const careerHref = queryPath('/careers', [['field', preferences.fields[0]], ['work', preferences.work[0]]]);
+  const careerHref = queryPath('/industries', [['field', preferences.fields[0]], ['work', preferences.work[0]]]);
   const companyHref = queryPath('/companies', [['field', preferences.fields[0]], ['industry', preferences.industries[0]], ['location', preferences.locations[0]]]);
   const opportunityHref = queryPath('/opportunities', [['field', preferences.fields[0]], ['stage', preferences.stage[0]], ['location', preferences.locations[0]]]);
   const reset = () => { clearPreferences(); onReset(); };
@@ -97,9 +99,8 @@ export function PersonalisationResults({ preferences, hasProfile = true, onEdit,
   return <>
     <section className="my-track-hero my-track-dashboard-hero">
       <div className="my-track-hero__intro">
-        <p className="eyebrow">MY TRACK · YOUR PERSONAL STEM WORKSPACE</p>
-        <h1>Keep your shortlist and recommendations in one place.</h1>
-        <p>Recommendations are shaped by your profile, and anything you save while exploring appears here.</p>
+        <h1>My Track</h1>
+        <p>Manage your applications and saved opportunities on this device.</p>
         <div className="my-track-hero__actions">
           <button className="btn" onClick={onEdit}><Pencil />{hasProfile ? 'Edit profile' : 'Create your profile'}</button>
           {hasProfile ? <button className="text-button" onClick={reset}><RotateCcw />Reset profile</button> : null}
@@ -113,8 +114,8 @@ export function PersonalisationResults({ preferences, hasProfile = true, onEdit,
     </section>
 
     <section className="track-module saved-opportunities-module">
-      <SectionHeading eyebrow="YOUR NEXT STEPS" title="Saved opportunities" description="Keep opportunities within reach. Check deadlines and the employer’s current listing before applying." />
-      {savedOpportunities.length ? <><div className="stacked-results">{savedOpportunities.slice(0, showAllOpportunities ? savedOpportunities.length : 3).map((item) => <OpportunityCard key={item.id} opportunity={item} showDeadline />)}</div>{savedOpportunities.length > 3 && <button className="text-button saved-view-all" type="button" aria-expanded={showAllOpportunities} onClick={() => setShowAllOpportunities((value) => !value)}>{showAllOpportunities ? 'Show fewer saved opportunities' : `View all saved opportunities (${savedOpportunities.length})`}</button>}</> : <div className="saved-empty"><Bookmark /><div><h3>Keep a possible next step</h3><p>Save opportunities while you explore. Careers, companies and Insights stay in the shortlist below.</p></div><Link className="text-link" href="/opportunities">Explore opportunities <ArrowRight /></Link></div>}
+      <SectionHeading title="Saved opportunities" />
+      {savedOpportunities.length ? <><div className="catalogue-list">{savedOpportunities.slice(0, showAllOpportunities ? savedOpportunities.length : 3).map((item) => <OpportunityRow key={item.id} opportunity={item} now={now} showDeadline><ApplicationStage id={item.id} title={item.title} /></OpportunityRow>)}</div>{savedOpportunities.length > 3 && <button className="text-button saved-view-all" type="button" aria-expanded={showAllOpportunities} onClick={() => setShowAllOpportunities((value) => !value)}>{showAllOpportunities ? 'Show fewer saved opportunities' : `View all saved opportunities (${savedOpportunities.length})`}</button>}</> : <div className="saved-empty"><Bookmark /><div><h3>Keep a possible next step</h3><p>Save opportunities while you explore. Careers, companies and Insights stay in the shortlist below.</p></div><Link className="text-link" href="/opportunities">Open Tracker <ArrowRight /></Link></div>}
     </section>
 
     <section className="track-module saved-module">
@@ -123,7 +124,7 @@ export function PersonalisationResults({ preferences, hasProfile = true, onEdit,
       {hasSaved && <><div className="saved-preview-grid">{savedItems.slice(0, showAllSaved ? savedItems.length : 3).map((item) => <SavedPreviewCard key={`${item.type}-${item.id}`} {...item} />)}</div>{savedItems.length > 3 ? <button className="text-button saved-view-all" type="button" aria-expanded={showAllSaved} onClick={() => setShowAllSaved((value) => !value)}>{showAllSaved ? 'Show compact shortlist' : `View all saved (${savedItems.length})`}</button> : null}</>}
     </section>
 
-    {hasProfile && opportunities.length > 0 && <section className="track-module track-module--opportunities"><SectionHeading eyebrow="FOR YOU · OPPORTUNITIES" title="Potential matches—not promises" description="Matched to your profile. Always confirm current requirements with the provider." href={opportunityHref} linkLabel="View more" /><div className="track-list">{opportunities.map((match) => <div key={match.item.id}><MatchExplanation label={match.label} reasons={match.reasons} /><OpportunityCard opportunity={match.item} /></div>)}</div></section>}
+    {hasProfile && opportunities.length > 0 && <section className="track-module track-module--opportunities"><SectionHeading eyebrow="FOR YOU · OPPORTUNITIES" title="Potential matches—not promises" description="Matched to your profile. Always confirm current requirements with the provider." href={opportunityHref} linkLabel="View more" /><div className="track-list">{opportunities.map((match) => <div key={match.item.id}><MatchExplanation label={match.label} reasons={match.reasons} /><div className="catalogue-list"><OpportunityRow opportunity={match.item} now={now} /></div></div>)}</div></section>}
     {hasProfile && careers.length > 0 && <section className="track-module"><SectionHeading eyebrow="FOR YOU · CAREERS" title="Directions connected to your choices" href={careerHref} linkLabel="View more" /><div className="track-preview-grid">{careers.map((match) => <TrackPreviewCard key={match.item.id} eyebrow={match.item.workStyles[0]} title={match.item.title} description={match.item.summary} href={`/careers/${match.item.slug}`} label={match.label} reasons={match.reasons} />)}</div></section>}
     {hasProfile && employers.length > 0 && <section className="track-module track-module--tint"><SectionHeading eyebrow="FOR YOU · EMPLOYERS" title="Organisations worth investigating" description="Editorial recommendations based on your interests—not evidence of current hiring." href={companyHref} linkLabel="View more" /><div className="track-preview-grid">{employers.map((match) => <TrackPreviewCard key={match.item.id} eyebrow={match.item.companyType} title={match.item.name} description={match.item.shortDescription} href={`/companies/${match.item.slug}`} label={match.label} reasons={match.reasons} />)}</div></section>}
     {hasProfile && industries.length > 0 && <section className="track-module"><SectionHeading eyebrow="FOR YOU · INDUSTRIES" title="Your sector landscape" href="/industries" linkLabel="View more" /><div className="track-preview-grid track-preview-grid--two">{industries.map((match) => <TrackPreviewCard key={match.item.id} eyebrow="Industry" title={match.item.name} description={match.item.summary} href={`/industries/${match.item.slug}`} label={match.label} reasons={match.reasons} />)}</div></section>}

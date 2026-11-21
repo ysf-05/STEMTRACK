@@ -10,7 +10,7 @@ import { absoluteSiteUrl, isProductionDeployment, siteConfig } from '@/lib/site-
 
 const routeCopy: Record<string, { title: string; description: string; noindex?: boolean; absoluteTitle?: boolean }> = {
   '/': { title: siteConfig.homepageTitle, description: 'Explore credible STEM careers, internships, employers and industries, with practical guidance for choosing your next step.', absoluteTitle: true },
-  '/opportunities': { title: 'STEM Opportunities', description: 'Find verified STEM internships, placements and graduate opportunities by field, study stage, industry and location.' },
+  '/opportunities': { title: 'Opportunity Tracker', description: 'Find verified STEM internships, placements and graduate opportunities by field, study stage, industry and location.' },
   '/careers': { title: 'STEM Career Paths', description: 'Explore STEM career paths by subject background, interests and the kind of work you want to do.' },
   '/industries': { title: 'STEM Industries', description: 'Discover the industries, technologies and real-world problems where STEM skills make an impact.' },
   '/companies': { title: 'STEM Employers & Companies', description: 'Explore STEM employers by industry, technical focus and location, and understand where your background could fit.' },

@@ -1,3 +1,5 @@
+import { opportunityRoleCategory } from '@/lib/opportunities/role-category';
+import { RoleCategoryLabel } from './RoleCategoryLabel';
 import { AppLink as Link } from '@/components/shared/AppLink';
 import {
   ArrowLeft,
@@ -55,7 +57,7 @@ export function OpportunityDetail({
       <section className="detail-hero opportunity-detail-hero">
         <Link href="/opportunities">
           <ArrowLeft />
-          Back to opportunities
+          Back to Tracker
         </Link>
         <div className="opportunity-detail-status">
           <span className={opportunity.isDemo ? 'demo-flag' : 'record-flag'}>{opportunityRecordLabel(opportunity)}</span>
@@ -70,6 +72,7 @@ export function OpportunityDetail({
           {opportunity.opportunityType} · {opportunity.companyName}
         </p>
         <h1>{opportunity.title}</h1>
+        <RoleCategoryLabel category={opportunityRoleCategory(opportunity)} />
         <p>{opportunity.summary}</p>
         <DetailHeroFooter tags={opportunity.stemFields} label="Accepted STEM fields">{isPublicOpportunity(opportunity) && <SaveButton type="opportunity" id={opportunity.id} title={opportunity.title} />}</DetailHeroFooter>
       </section>
@@ -151,6 +154,17 @@ export function OpportunityDetail({
             {opportunity.startDateText && <><dt>Starts</dt><dd>{opportunity.startDateText}</dd></>}
             {opportunity.durationText && <><dt>Duration</dt><dd>{opportunity.durationText}</dd></>}
             <dt>Pay</dt><dd>{opportunity.paidStatus === 'Unknown' ? 'Not stated' : opportunity.paidStatus}{opportunity.salaryText ? ` · ${opportunity.salaryText}` : ''}</dd>
+            {(opportunity.sourcePostedDate ?? opportunity.dateAdded) && (
+              <>
+                <dt>{opportunity.sourcePostedDate ? 'Posted by employer' : 'Added to STEMTRACK'}</dt>
+                <dd>
+                  <time dateTime={opportunity.sourcePostedDate ?? opportunity.dateAdded}>
+                    {new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' })
+                      .format(new Date(opportunity.sourcePostedDate ?? opportunity.dateAdded))}
+                  </time>
+                </dd>
+              </>
+            )}
             <dt>Last reviewed</dt>
             <dd>
               {opportunity.lastVerified

@@ -8,7 +8,7 @@ import { absoluteSiteUrl } from '@/lib/site-config';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const opportunitiesV2 = (await loadOpportunityRepository()).listCurrent();
-  const stable = ['/', '/opportunities', '/careers', '/industries', '/companies', '/insights', '/about', '/methodology', '/privacy', '/contact'];
+  const stable = ['/', '/opportunities', '/industries', '/companies', '/insights', '/about', '/methodology', '/privacy', '/contact'];
   const entities = [
     ...careersV2.map((item) => `/careers/${item.slug}`),
     ...companies.map((item) => `/companies/${item.slug}`),

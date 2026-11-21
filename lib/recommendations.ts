@@ -1,3 +1,4 @@
+import { opportunityFunction, opportunityWorkStyle } from './opportunities/career-function.ts';
 import type {
   Career,
   Company,
@@ -73,15 +74,17 @@ export function scoreOpportunity(
     industries.length * 3 +
     locations.length * 3 +
     types.length * 3;
-  const dimensions = [stage, year, fields, industries, locations, types].filter(
+  const preferredStyle = opportunityWorkStyle(item);
+  const functions = preferredStyle && prefs.work.includes(preferredStyle) ? [opportunityFunction(item)] : [];
+  const dimensions = [stage, year, fields, industries, locations, types, functions].filter(
     (matches) => matches.length > 0,
   ).length;
   return {
     item,
-    score,
-    label: label(score, dimensions, 18),
+    score: score + functions.length * 2,
+    label: label(score + functions.length * 2, dimensions, 18),
     eligible,
-    reasons: uniqueReasons(fields, stage, year, industries, locations, types),
+    reasons: uniqueReasons(fields, stage, year, industries, locations, types, functions),
   };
 }
 
