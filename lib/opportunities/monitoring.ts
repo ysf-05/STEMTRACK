@@ -6,7 +6,7 @@ export interface MonitoringHeartbeat {
   successfulSources: number;
 }
 
-const maxAge = 36 * 60 * 60 * 1000;
+export const monitoringFreshnessMs = 36 * 60 * 60 * 1000;
 
 export function monitoringState(
   heartbeat: MonitoringHeartbeat | null,
@@ -21,7 +21,7 @@ export function monitoringState(
     attempt <= now.getTime() &&
     Number.isFinite(success) &&
     success <= attempt &&
-    now.getTime() - success <= maxAge &&
+    now.getTime() - success <= monitoringFreshnessMs &&
     heartbeat.successfulSources / heartbeat.sourceCount >= 0.95
     ? 'live'
     : 'delayed';
