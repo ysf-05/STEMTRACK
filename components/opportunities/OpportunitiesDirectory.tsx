@@ -1,34 +1,309 @@
 'use client';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AppLink as Link } from '@/components/shared/AppLink';
-import { useSearchParams } from 'next/navigation';
-import { Search, SlidersHorizontal, X } from 'lucide-react';
-import { usePublicOpportunities } from '@/components/opportunities/OpportunityDataProvider';
-import { emptyOpportunityFilters, filterOpportunities, filtersFromSearchParams, filtersToSearchParams, sortOpportunities, type OpportunityFilters as FilterState, type OpportunitySort } from '@/lib/filters';
-import { OpportunityCard } from './OpportunityCard';
-import { OpportunityFilters } from './OpportunityFilters';
-import { useStoredPreferences } from '@/hooks/use-preferences';
-import { opportunityCollectionCopy } from '@/lib/opportunity-presentation';
 
-export function OpportunitiesDirectory({ monitoring }: { monitoring: ReactNode }){
-  const opportunitiesV2 = usePublicOpportunities();
-  const searchParams=useSearchParams(),preferences=useStoredPreferences(),initial=filtersFromSearchParams(new URLSearchParams(searchParams.toString()));
-  const [filters,setFilters]=useState<FilterState>(initial);
-  const [sort,setSort]=useState<OpportunitySort>(()=>(searchParams.get('sort') as OpportunitySort)||'relevance');
-  const [drawer,setDrawer]=useState(false);
-  const filterButtonRef=useRef<HTMLButtonElement>(null),closeButtonRef=useRef<HTMLButtonElement>(null);
-  const drawerWasOpen=useRef(false);
-  const results=useMemo(()=>sortOpportunities(filterOpportunities(opportunitiesV2,filters),sort,preferences??undefined),[filters,sort,preferences,opportunitiesV2]);
-  useEffect(()=>{const query=filtersToSearchParams(filters,sort).toString();window.history.replaceState({},'',query?`/opportunities?${query}`:'/opportunities');},[filters,sort]);
-  useEffect(()=>{if(!drawer){if(drawerWasOpen.current){filterButtonRef.current?.focus();drawerWasOpen.current=false}return}drawerWasOpen.current=true;closeButtonRef.current?.focus();const onKeyDown=(event:KeyboardEvent)=>{if(event.key==='Escape'){event.preventDefault();setDrawer(false)}};window.addEventListener('keydown',onKeyDown);return()=>window.removeEventListener('keydown',onKeyDown)},[drawer]);
-  const update=(key:keyof FilterState,value:string)=>setFilters(current=>({...current,[key]:value}));
-  const clear=()=>setFilters(emptyOpportunityFilters);
-  const closeDrawer=()=>setDrawer(false);
-  const active=Object.entries(filters).filter(([,value])=>value);
-  return <>
-    <section className="pagehero opportunity-hero"><p className="eyebrow">STEMTRACK OPPORTUNITIES</p><h1>Find the next step that fits.</h1><p>{opportunityCollectionCopy(opportunitiesV2)}</p><div className="opportunity-hero__meta"><Link className="method-link" href="/methodology">How STEMTRACK handles opportunity data</Link>{monitoring}</div></section>
-    <section className="opportunity-toolbar"><label className="directory-search"><Search/><span className="sr-only">Search opportunities</span><input value={filters.keyword} onChange={event=>update('keyword',event.target.value)} placeholder="Search title, company, field or keyword"/></label><div><b>{results.length} opportunities</b><label>Sort<span className="sr-only"> opportunities</span><select value={sort} onChange={event=>setSort(event.target.value as OpportunitySort)}><option value="relevance">Most relevant</option><option value="deadline">Deadline soonest</option><option value="recent">Recently added</option></select></label><button ref={filterButtonRef} className="filter-toggle" onClick={()=>setDrawer(true)}><SlidersHorizontal/> Filters {active.length>0&&<span>{active.length}</span>}</button></div></section>
-    <section className="opportunity-layout"><OpportunityFilters items={opportunitiesV2} filters={filters} onChange={update} onClear={clear}/><div className="opportunity-results">{active.length>0&&<div className="active-filter-list active-filter-list--bar">{active.map(([key,value])=><button key={key} onClick={()=>update(key as keyof FilterState,'')}>{value}<X/></button>)}<button onClick={clear}>Clear all</button></div>}{results.map(item=><OpportunityCard key={item.id} opportunity={item}/>)}{results.length===0&&<div className="empty"><h3>No exact matches</h3><p>Try removing a filter or broadening your search.</p><button className="btn" onClick={clear}>Clear filters</button></div>}</div></section>
-    {drawer&&<dialog open aria-modal="true" className="filter-drawer" aria-label="Opportunity filters" onCancel={(event)=>{event.preventDefault();closeDrawer()}} onKeyDown={(event)=>{if(event.key==='Escape'){event.preventDefault();closeDrawer()}}}><button ref={closeButtonRef} className="filter-drawer__close" onClick={closeDrawer} aria-label="Close filters"><X/></button><OpportunityFilters items={opportunitiesV2} filters={filters} onChange={update} onClear={clear}/><button className="btn filter-drawer__apply" onClick={closeDrawer}>Show {results.length} opportunities</button></dialog>}
-  </>;
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import type { MonitoringHeartbeat } from '@/lib/opportunities/monitoring';
+import { MonitoringStatus } from './MonitoringStatus';
+import { latestListingVerification } from '@/lib/opportunities/verification-summary';
+import { roleCategoryKey } from '@/lib/opportunities/role-category';
+import { RoleCategoryLabel } from './RoleCategoryLabel';
+import { isCurrentPublicOpportunity } from '@/lib/opportunities/discovery';
+import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { AppLink as Link } from '@/components/shared/AppLink';
+import { usePublicOpportunities } from './OpportunityDataProvider';
+import {
+  emptyOpportunityFilters,
+  filterOpportunities,
+  filtersFromSearchParams,
+  filtersToSearchParams,
+  sortOpportunities,
+  type OpportunityFilters as FilterState,
+  type OpportunitySort,
+} from '@/lib/filters';
+import { useStoredPreferences } from '@/hooks/use-preferences';
+import { locationGroups, locationLabel } from '@/lib/geography';
+import { opportunityTypes } from '@/data/taxonomies';
+import { OpportunityRow } from './OpportunityRow';
+import { OpportunityFilters } from './OpportunityFilters';
+
+const pageSize = 30;
+export function OpportunitiesDirectory({
+  heartbeat = null,
+}: {
+  heartbeat?: MonitoringHeartbeat | null;
+}) {
+  const catalogue = usePublicOpportunities();
+  const searchParams = useSearchParams();
+  const preferences = useStoredPreferences();
+  const [filters, setFilters] = useState<FilterState>(() =>
+    filtersFromSearchParams(new URLSearchParams(searchParams.toString())),
+  );
+  const [sort, setSort] = useState<OpportunitySort>(() =>
+    searchParams.get('sort') === 'relevance'
+      ? 'relevance'
+      : searchParams.get('sort') === 'deadline'
+        ? 'deadline'
+        : 'recent',
+  );
+  const [page, setPage] = useState(1);
+  const [now] = useState(() => new Date());
+  const drawer = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const previousView = useRef({ filters, sort });
+  const results = useMemo(
+    () =>
+      sortOpportunities(
+        filterOpportunities(catalogue, filters, now),
+        sort,
+        preferences ?? undefined,
+      ),
+    [catalogue, filters, now, sort, preferences],
+  );
+  const latest = useMemo(
+    () =>
+      latestListingVerification(
+        catalogue.filter((item) => isCurrentPublicOpportunity(item, now)),
+        now,
+      ),
+    [catalogue, now],
+  );
+  const count = results.length;
+  const pages = Math.max(1, Math.ceil(count / pageSize));
+  const active = Object.entries(filters).filter(
+    ([key, value]) => key !== 'keyword' && value,
+  );
+  useEffect(() => {
+    const params = filtersToSearchParams(filters, sort);
+    if (sort === 'recent') params.delete('sort');
+    else params.set('sort', sort);
+    const query = params.toString();
+    window.history.replaceState(
+      window.history.state,
+      '',
+      query ? `/opportunities?${query}` : '/opportunities',
+    );
+  }, [filters, sort]);
+  useLayoutEffect(() => {
+    const previous = previousView.current;
+    previousView.current = { filters, sort };
+    if (previous.filters === filters && previous.sort === sort) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const headerEnd =
+      document.querySelector('.site-header')?.getBoundingClientRect().bottom ??
+      0;
+    const visibleRows = Array.from(
+      list.current?.querySelectorAll<HTMLElement>(':scope > .catalogue-row') ??
+        [],
+    ).filter((row) => {
+      const bounds = row.getBoundingClientRect();
+      return bounds.bottom > headerEnd && bounds.top < window.innerHeight;
+    });
+    const animations = visibleRows.map((row) =>
+      row.animate([{ opacity: 0.68 }, { opacity: 1 }], {
+        duration: 200,
+        easing: 'ease-out',
+      }),
+    );
+    return () => animations.forEach((animation) => animation.cancel());
+  }, [filters, sort]);
+
+  const update = (key: keyof FilterState, value: string) => {
+    setFilters((current) => ({ ...current, [key]: value }));
+    setPage(1);
+  };
+  const clear = () => {
+    setFilters(emptyOpportunityFilters);
+    setPage(1);
+  };
+  const turn = (next: number) => {
+    setPage(next);
+    heading.current?.focus();
+  };
+  return (
+    <section className="catalogue">
+      <header className="catalogue-heading">
+        <div>
+          <h1 ref={heading} tabIndex={-1}>
+            Tracker
+          </h1>
+          <p>Internships, placements, research and graduate roles.</p>
+        </div>
+        <Link href="/methodology">How listings are verified</Link>
+        <MonitoringStatus heartbeat={heartbeat} verifiedAt={latest} now={now} />
+      </header>
+      <div className="catalogue-toolbar">
+        <label className="catalogue-search">
+          <Search size={17} />
+          <span className="sr-only">Search opportunities</span>
+          <input
+            value={filters.keyword}
+            onChange={(event) => update('keyword', event.target.value)}
+            placeholder="Search roles, employers or skills"
+          />
+        </label>
+        <label className="catalogue-quick-filter">
+          <span className="sr-only">Country or region</span>
+          <select
+            value={filters.location}
+            onChange={(event) => update('location', event.target.value)}
+          >
+            <option value="">All locations</option>
+            {locationGroups.map((group) => (
+              <optgroup key={group.region} label={group.region}>
+                <option value={group.region}>All {group.region}</option>
+                {Object.entries(group.countries).map(([code, label]) => (
+                  <option key={code} value={code}>
+                    {label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+        <label className="catalogue-quick-filter">
+          <span className="sr-only">Programme type</span>
+          <select
+            value={filters.opportunityType}
+            onChange={(event) => update('opportunityType', event.target.value)}
+          >
+            <option value="">All programmes</option>
+            {opportunityTypes
+              .filter((type) =>
+                catalogue.some((row) => row.opportunityType === type),
+              )
+              .map((type) => (
+                <option key={type}>{type}</option>
+              ))}
+          </select>
+        </label>
+        <button type="button" onClick={() => drawer.current?.showModal()}>
+          <SlidersHorizontal size={16} /> Filters
+          {active.length > 0 && <span> ({active.length})</span>}
+        </button>
+        <label>
+          <span className="sr-only">Sort opportunities</span>
+          <select
+            value={sort}
+            onChange={(event) => {
+              setSort(event.target.value as OpportunitySort);
+              setPage(1);
+            }}
+          >
+            <option value="recent">Newest first</option>
+            <option value="relevance">Best match</option>
+            <option value="deadline">Deadline soonest</option>
+          </select>
+        </label>
+      </div>
+      <div className="catalogue-summary">
+        <strong aria-live="polite" aria-atomic="true">
+          <span className="catalogue-count-change" key={count}>
+            {count} {count === 1 ? 'opportunity' : 'opportunities'}
+          </span>
+        </strong>
+        {active.map(([key, value]) => (
+          <button
+            type="button"
+            key={key}
+            onClick={() => update(key as keyof FilterState, '')}
+          >
+            {key === 'category' ? (
+              <RoleCategoryLabel category={roleCategoryKey(value)} />
+            ) : key === 'location' ? (
+              locationLabel(value)
+            ) : (
+              value
+            )}
+            <X size={13} />
+          </button>
+        ))}
+        {(active.length > 0 || filters.keyword) && (
+          <button type="button" onClick={clear}>
+            Clear all
+          </button>
+        )}
+      </div>
+      <div
+        className="catalogue-list"
+        aria-label="Opportunity results"
+        ref={list}
+      >
+        {count > 0 && (
+          <div className="catalogue-column-labels" aria-hidden="true">
+            <span>Employer</span>
+            <span>Role</span>
+            <span>Location / type</span>
+            <span>Eligibility</span>
+            <span>Recency</span>
+            <span>Actions</span>
+          </div>
+        )}
+        {results
+          .slice((page - 1) * pageSize, page * pageSize)
+          .map((opportunity) => (
+            <OpportunityRow
+              key={opportunity.id}
+              opportunity={opportunity}
+              now={now}
+            />
+          ))}
+        {!count && (
+          <div className="empty">
+            <h2>No matching opportunities</h2>
+            <button className="btn" onClick={clear}>
+              Clear filters
+            </button>
+          </div>
+        )}
+      </div>
+      {pages > 1 && (
+        <nav
+          className="catalogue-pagination"
+          aria-label="Opportunity result pages"
+        >
+          <button
+            type="button"
+            disabled={page === 1}
+            onClick={() => turn(page - 1)}
+          >
+            Previous
+          </button>
+          <span>
+            Page {page} of {pages}
+          </span>
+          <button
+            type="button"
+            disabled={page === pages}
+            onClick={() => turn(page + 1)}
+          >
+            Next
+          </button>
+        </nav>
+      )}
+      <dialog
+        ref={drawer}
+        className="catalogue-filter-dialog"
+        aria-label="Opportunity filters"
+      >
+        <button
+          className="filter-drawer__close"
+          onClick={() => drawer.current?.close()}
+          aria-label="Close filters"
+        >
+          <X />
+        </button>
+        <OpportunityFilters
+          items={catalogue}
+          filters={filters}
+          onChange={update}
+          onClear={clear}
+        />
+        <button className="btn" onClick={() => drawer.current?.close()}>
+          Show {count} results
+        </button>
+      </dialog>
+    </section>
+  );
 }

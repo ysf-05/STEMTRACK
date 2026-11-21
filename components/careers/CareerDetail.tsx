@@ -24,9 +24,9 @@ export function CareerDetail({ career, opportunitiesV2 }: { career: Career; oppo
   return (
     <>
       <section className="detail-hero career-detail-hero">
-        <Link href="/careers">
+        <Link href="/industries">
           <ArrowLeft />
-          Back to careers
+          Back to industries
         </Link>
         <p className="eyebrow">CAREER PROFILE · {career.workStyles[0]}</p>
         <h1>{career.title}</h1>

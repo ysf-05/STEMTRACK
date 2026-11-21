@@ -2,6 +2,204 @@ import type { Career, CareerCrossover } from './types';
 
 export const careersV2: Career[] = [
   {
+    id: 'intellectual-property-analyst',
+    slug: 'intellectual-property-analyst',
+    title: 'Intellectual Property Analyst',
+    summary:
+      'Research patents and explain how new scientific or engineering ideas differ from existing inventions.',
+    description:
+      'Intellectual property analysts read scientific literature and patent claims to map an area of technology. They explain the strength and limits of the evidence to engineers, researchers and patent specialists.',
+    workStyles: ['Protect & Regulate', 'Analyse & Model'],
+    stemFields: [
+      'Chemistry',
+      'Engineering',
+      'Physics',
+      'Materials Science',
+      'Computer Science',
+    ],
+    industries: [
+      'Consulting',
+      'Advanced Materials',
+      'Pharmaceuticals',
+      'Technology',
+    ],
+    typicalTasks: [
+      'Create a search strategy for related inventions',
+      'Compare technical features and patent claims',
+      'Prepare evidence summaries for research and legal teams',
+    ],
+    projectExample:
+      'Map published patents for a new battery recycling method and show which design questions need further technical or legal review.',
+    skills: [
+      'Technical reading',
+      'Literature search',
+      'Evidence synthesis',
+      'Clear writing',
+      'Data interpretation',
+    ],
+    educationRoutes: [
+      'STEM degree in a relevant technical field',
+      'Patent search or research project',
+      'IP analyst internship or graduate role',
+    ],
+    postgraduateStudy:
+      'Advanced study can help with specialised chemistry or biotechnology portfolios. Patent attorney qualification follows a separate professional route.',
+    exampleCompanyIds: ['pa-consulting'],
+    pathwaySteps: [
+      {
+        title: 'Analyst route',
+        steps: [
+          'Relevant technical degree',
+          'Practice prior-art searches',
+          'Apply for an IP analyst role',
+        ],
+      },
+      {
+        title: 'Research route',
+        steps: [
+          'STEM research project',
+          'Work with a technology transfer team',
+          'Apply for a technical IP role',
+        ],
+      },
+    ],
+    competitiveness:
+      'Provide a concise evidence summary with explicit search boundaries and explain the technical reasoning behind it.',
+    relatedCareerIds: ['materials-scientist', 'technology-consultant'],
+    tags: ['Patents', 'Intellectual property', 'Technical analysis'],
+  },
+  {
+    id: 'technology-strategy-analyst',
+    slug: 'technology-strategy-analyst',
+    title: 'Technology Strategy Analyst',
+    summary:
+      'Evaluate technical options and help organisations decide which products or capabilities to invest in.',
+    description:
+      'Technology strategy analysts combine technical reading, quantitative analysis and customer research to recommend where an organisation should invest, prototype or gather more evidence.',
+    workStyles: [
+      'Advise & Strategise',
+      'Commercialise & Grow',
+      'Analyse & Model',
+    ],
+    stemFields: [
+      'Chemistry',
+      'Engineering',
+      'Physics',
+      'Computer Science',
+      'Mathematics',
+    ],
+    industries: ['Consulting', 'Technology', 'Energy', 'Semiconductors'],
+    typicalTasks: [
+      'Compare feasibility, maturity and adoption barriers',
+      'Interview technical specialists and users',
+      'Build a decision model and communicate uncertainty',
+    ],
+    projectExample:
+      'Compare three low-power communications technologies for a remote sensor network, including deployment constraints and the evidence needed before a pilot.',
+    skills: [
+      'Scenario modelling',
+      'Technical research',
+      'Stakeholder interviews',
+      'Commercial reasoning',
+      'Decision writing',
+    ],
+    educationRoutes: [
+      'STEM degree with an applied project',
+      'Technology, research or consulting placement',
+      'Entry-level strategy or innovation analyst role',
+    ],
+    postgraduateStudy:
+      'Useful for highly specialised technology areas. Check the degree and experience required for each role.',
+    exampleCompanyIds: ['cambridge-consultants', 'pa-consulting'],
+    pathwaySteps: [
+      {
+        title: 'Consulting route',
+        steps: [
+          'STEM degree',
+          'Technical case study or consulting placement',
+          'Graduate analyst role',
+        ],
+      },
+      {
+        title: 'Industry route',
+        steps: [
+          'Research or engineering project',
+          'Product or innovation placement',
+          'Technology strategy analyst role',
+        ],
+      },
+    ],
+    competitiveness:
+      'Use a worked example to show how your technical evidence led to a decision and what would change your recommendation.',
+    relatedCareerIds: ['strategy-consultant', 'technology-consultant'],
+    tags: ['Strategy', 'Innovation', 'Modelling'],
+  },
+  {
+    id: 'industrial-supply-chain-analyst',
+    slug: 'industrial-supply-chain-analyst',
+    title: 'Industrial Supply Chain Analyst',
+    summary:
+      'Use data to improve the flow of materials and equipment through technical supply chains.',
+    description:
+      'Industrial supply chain analysts model demand, supplier performance and production constraints. Their recommendations help technical teams manage delays, quality and costs while meeting safety and reliability requirements.',
+    workStyles: ['Analyse & Model', 'Build & Engineer'],
+    stemFields: [
+      'Engineering',
+      'Mathematics',
+      'Chemistry',
+      'Materials Science',
+      'Computer Science',
+    ],
+    industries: ['Energy', 'Advanced Materials', 'Chemicals', 'Semiconductors'],
+    typicalTasks: [
+      'Analyse lead times and supplier quality',
+      'Build forecasts and test inventory scenarios',
+      'Explain trade-offs to procurement and engineering teams',
+    ],
+    projectExample:
+      'Model how a six-week delay in a specialised component would affect a manufacturing line, and compare alternative sourcing and inventory options.',
+    skills: [
+      'Forecasting',
+      'Spreadsheet modelling',
+      'Data cleaning',
+      'Process mapping',
+      'Stakeholder communication',
+    ],
+    educationRoutes: [
+      'Degree in engineering, mathematics or a related quantitative subject',
+      'Operations, procurement or manufacturing placement',
+      'Graduate supply chain or operations analyst role',
+    ],
+    postgraduateStudy:
+      'Operations research or supply chain study can help for specialist modelling roles. Many industrial placement and graduate roles accept a bachelor’s route.',
+    exampleCompanyIds: ['edf-energy', 'solidigm'],
+    pathwaySteps: [
+      {
+        title: 'Placement route',
+        steps: [
+          'Quantitative or engineering degree',
+          'Supply chain industrial placement',
+          'Graduate operations role',
+        ],
+      },
+      {
+        title: 'Analytics route',
+        steps: [
+          'STEM degree',
+          'Forecasting or optimisation portfolio',
+          'Industrial analyst role',
+        ],
+      },
+    ],
+    competitiveness:
+      'Show that you can explain model assumptions and relate the numbers to real constraints on equipment, materials or quality.',
+    relatedCareerIds: [
+      'energy-analyst',
+      'semiconductor-process-engineer',
+    ],
+    tags: ['Operations', 'Supply chain', 'Forecasting'],
+  },
+  {
     id: 'materials-scientist',
     slug: 'materials-scientist',
     title: 'Materials Scientist',
@@ -970,51 +1168,185 @@ export const careersV2: Career[] = [
 ];
 
 export const careerCrossovers: CareerCrossover[] = [
-  { from: 'Biology', to: 'Technology Consultant', careerSlug: 'technology-consultant', reason: 'Domain knowledge helps teams improve health and research systems.' },
-  { from: 'Biology', to: 'Patent Attorney', careerSlug: 'patent-attorney', reason: 'Scientific interpretation supports protection of life-science inventions.' },
-  { from: 'Biology', to: 'Scientific Publishing', careerSlug: 'scientific-publishing', reason: 'Evidence appraisal becomes clear, accurate scientific communication.' },
+  {
+    from: 'Biology',
+    to: 'Technology Consultant',
+    careerSlug: 'technology-consultant',
+    reason: 'Domain knowledge helps teams improve health and research systems.',
+  },
+  {
+    from: 'Biology',
+    to: 'Patent Attorney',
+    careerSlug: 'patent-attorney',
+    reason:
+      'Scientific interpretation supports protection of life-science inventions.',
+  },
+  {
+    from: 'Biology',
+    to: 'Scientific Publishing',
+    careerSlug: 'scientific-publishing',
+    reason:
+      'Evidence appraisal becomes clear, accurate scientific communication.',
+  },
   {
     from: 'Chemistry',
     to: 'Patent Attorney',
     careerSlug: 'patent-attorney',
     reason: 'Technical evidence becomes defensible intellectual property.',
   },
-  { from: 'Chemistry', to: 'Semiconductor Process Engineer', careerSlug: 'semiconductor-process-engineer', reason: 'Surface chemistry and process control underpin chip fabrication.' },
-  { from: 'Chemistry', to: 'Sustainability Consultant', careerSlug: 'sustainability-consultant', reason: 'Chemical insight strengthens materials, emissions and product assessments.' },
-  { from: 'Computer Science', to: 'Biotech Researcher', careerSlug: 'biotech-researcher', reason: 'Computational methods reveal patterns in biological experiments and data.' },
-  { from: 'Computer Science', to: 'Energy Systems Analyst', careerSlug: 'energy-analyst', reason: 'Optimisation and software skills help model complex energy networks.' },
-  { from: 'Computer Science', to: 'Patent Attorney', careerSlug: 'patent-attorney', reason: 'Technical fluency helps explain and protect software-led inventions.' },
-  { from: 'Engineering', to: 'Technical Product Manager', careerSlug: 'technical-product-manager', reason: 'Systems thinking becomes product direction and delivery.' },
-  { from: 'Engineering', to: 'Strategy Consultant', careerSlug: 'strategy-consultant', reason: 'Structured problem-solving supports operational and technology decisions.' },
-  { from: 'Engineering', to: 'Scientific Publishing', careerSlug: 'scientific-publishing', reason: 'Technical judgement transfers to specialist editing and communication.' },
-  { from: 'Environmental / Earth Science', to: 'Data Scientist', careerSlug: 'data-scientist', reason: 'Spatial and observational datasets reward strong analytical thinking.' },
-  { from: 'Environmental / Earth Science', to: 'Energy Systems Analyst', careerSlug: 'energy-analyst', reason: 'Earth-system context informs practical energy transition choices.' },
-  { from: 'Environmental / Earth Science', to: 'Technology Consultant', careerSlug: 'technology-consultant', reason: 'Environmental expertise can shape monitoring and reporting platforms.' },
+  {
+    from: 'Chemistry',
+    to: 'Semiconductor Process Engineer',
+    careerSlug: 'semiconductor-process-engineer',
+    reason: 'Surface chemistry and process control underpin chip fabrication.',
+  },
+  {
+    from: 'Chemistry',
+    to: 'Sustainability Consultant',
+    careerSlug: 'sustainability-consultant',
+    reason:
+      'Chemical insight strengthens materials, emissions and product assessments.',
+  },
+  {
+    from: 'Computer Science',
+    to: 'Biotech Researcher',
+    careerSlug: 'biotech-researcher',
+    reason:
+      'Computational methods reveal patterns in biological experiments and data.',
+  },
+  {
+    from: 'Computer Science',
+    to: 'Energy Systems Analyst',
+    careerSlug: 'energy-analyst',
+    reason:
+      'Optimisation and software skills help model complex energy networks.',
+  },
+  {
+    from: 'Computer Science',
+    to: 'Patent Attorney',
+    careerSlug: 'patent-attorney',
+    reason:
+      'Technical fluency helps explain and protect software-led inventions.',
+  },
+  {
+    from: 'Engineering',
+    to: 'Technical Product Manager',
+    careerSlug: 'technical-product-manager',
+    reason: 'Systems thinking becomes product direction and delivery.',
+  },
+  {
+    from: 'Engineering',
+    to: 'Strategy Consultant',
+    careerSlug: 'strategy-consultant',
+    reason:
+      'Structured problem-solving supports operational and technology decisions.',
+  },
+  {
+    from: 'Engineering',
+    to: 'Scientific Publishing',
+    careerSlug: 'scientific-publishing',
+    reason:
+      'Technical judgement transfers to specialist editing and communication.',
+  },
+  {
+    from: 'Environmental / Earth Science',
+    to: 'Data Scientist',
+    careerSlug: 'data-scientist',
+    reason:
+      'Spatial and observational datasets reward strong analytical thinking.',
+  },
+  {
+    from: 'Environmental / Earth Science',
+    to: 'Energy Systems Analyst',
+    careerSlug: 'energy-analyst',
+    reason: 'Earth-system context informs practical energy transition choices.',
+  },
+  {
+    from: 'Environmental / Earth Science',
+    to: 'Technology Consultant',
+    careerSlug: 'technology-consultant',
+    reason:
+      'Environmental expertise can shape monitoring and reporting platforms.',
+  },
   {
     from: 'Physics',
     to: 'Semiconductor Process Engineer',
     careerSlug: 'semiconductor-process-engineer',
     reason: 'Measurement and modelling meet precision manufacturing.',
   },
-  { from: 'Physics', to: 'Technical Product Manager', careerSlug: 'technical-product-manager', reason: 'Model-based thinking helps translate complex technology into priorities.' },
-  { from: 'Physics', to: 'Patent Attorney', careerSlug: 'patent-attorney', reason: 'First-principles reasoning supports scrutiny of advanced inventions.' },
+  {
+    from: 'Physics',
+    to: 'Technical Product Manager',
+    careerSlug: 'technical-product-manager',
+    reason:
+      'Model-based thinking helps translate complex technology into priorities.',
+  },
+  {
+    from: 'Physics',
+    to: 'Patent Attorney',
+    careerSlug: 'patent-attorney',
+    reason:
+      'First-principles reasoning supports scrutiny of advanced inventions.',
+  },
   {
     from: 'Mathematics',
     to: 'Data Scientist',
     careerSlug: 'data-scientist',
     reason: 'Abstract reasoning becomes evidence for practical decisions.',
   },
-  { from: 'Mathematics', to: 'Technology Consultant', careerSlug: 'technology-consultant', reason: 'Logical decomposition helps organisations design better digital systems.' },
-  { from: 'Mathematics', to: 'Energy Systems Analyst', careerSlug: 'energy-analyst', reason: 'Optimisation and uncertainty analysis guide network and market decisions.' },
+  {
+    from: 'Mathematics',
+    to: 'Technology Consultant',
+    careerSlug: 'technology-consultant',
+    reason:
+      'Logical decomposition helps organisations design better digital systems.',
+  },
+  {
+    from: 'Mathematics',
+    to: 'Energy Systems Analyst',
+    careerSlug: 'energy-analyst',
+    reason:
+      'Optimisation and uncertainty analysis guide network and market decisions.',
+  },
   {
     from: 'Materials Science',
     to: 'Battery Scientist',
     careerSlug: 'battery-scientist',
     reason: 'Structure–property thinking powers energy technology.',
   },
-  { from: 'Materials Science', to: 'Aerospace Engineer', careerSlug: 'aerospace-engineer', reason: 'Materials performance is central to safe, efficient flight systems.' },
-  { from: 'Materials Science', to: 'Patent Attorney', careerSlug: 'patent-attorney', reason: 'Specialist knowledge helps assess novel compositions and processes.' },
-  { from: 'Medicine', to: 'Technology Consultant', careerSlug: 'technology-consultant', reason: 'Clinical context helps digital teams solve the right healthcare problems.' },
-  { from: 'Medicine', to: 'Technical Product Manager', careerSlug: 'technical-product-manager', reason: 'User needs and safety judgement can guide health-product delivery.' },
-  { from: 'Medicine', to: 'Scientific Publishing', careerSlug: 'scientific-publishing', reason: 'Clinical evidence skills translate into rigorous medical communication.' },
+  {
+    from: 'Materials Science',
+    to: 'Aerospace Engineer',
+    careerSlug: 'aerospace-engineer',
+    reason:
+      'Materials performance is central to safe, efficient flight systems.',
+  },
+  {
+    from: 'Materials Science',
+    to: 'Patent Attorney',
+    careerSlug: 'patent-attorney',
+    reason:
+      'Specialist knowledge helps assess novel compositions and processes.',
+  },
+  {
+    from: 'Medicine',
+    to: 'Technology Consultant',
+    careerSlug: 'technology-consultant',
+    reason:
+      'Clinical context helps digital teams solve the right healthcare problems.',
+  },
+  {
+    from: 'Medicine',
+    to: 'Technical Product Manager',
+    careerSlug: 'technical-product-manager',
+    reason:
+      'User needs and safety judgement can guide health-product delivery.',
+  },
+  {
+    from: 'Medicine',
+    to: 'Scientific Publishing',
+    careerSlug: 'scientific-publishing',
+    reason:
+      'Clinical evidence skills translate into rigorous medical communication.',
+  },
 ];

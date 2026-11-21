@@ -50,8 +50,8 @@ export default async function RootLayout({
 }>) {
   const opportunities = (await loadOpportunityRepository()).listPublic();
   return (
-    <html lang="en">
-      <head><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structuredData).replaceAll('<', '\\u003c')}} /></head>
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{__html:"try{if(localStorage.getItem('stemtrack-theme')==='light')document.documentElement.dataset.theme='light'}catch{}"}}/><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structuredData).replaceAll('<', '\\u003c')}} /></head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >

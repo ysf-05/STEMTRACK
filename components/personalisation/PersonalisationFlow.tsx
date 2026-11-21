@@ -157,7 +157,7 @@ export function PersonalisationFlow({ trackMode = false }: { trackMode?: boolean
             onClick={() => toggle(option)}
           >
             {option === group.title ? `All supported countries in ${group.title}` : locationLabel(option)}
-            <span>{selected.includes(option) ? '✓' : '+'}</span>
+            <span aria-hidden="true">{selected.includes(option) ? '✓' : '+'}</span>
           </button>
         ))}
         </div>

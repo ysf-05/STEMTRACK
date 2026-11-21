@@ -1,4 +1,9 @@
 import type { GeographicLocation, Opportunity } from '@/data/types';
+import {
+  countryCode,
+  locationLabel,
+  opportunityCountries,
+} from './geography.ts';
 import { isPublishableOpportunity } from './opportunities/schema.ts';
 
 export function isVerifiedOpportunity(opportunity: Opportunity): boolean {
@@ -33,7 +38,17 @@ function formatDetailedLocation(location: GeographicLocation): string {
 }
 
 export function formatOpportunityLocations(opportunity: Opportunity): string {
-  if (opportunity.locationDisplayText) return opportunity.locationDisplayText;
+  if (opportunity.locationDisplayText) {
+    return opportunity.locationDisplayText.replace(
+      /, ([a-z]{2})$/i,
+      (text, suffix: string) => {
+        const code = countryCode(suffix);
+        return code && opportunityCountries(opportunity).includes(code)
+          ? `, ${locationLabel(code)}`
+          : text;
+      },
+    );
+  }
   if (opportunity.locationDetails?.length) {
     return opportunity.locationDetails.map(formatDetailedLocation).join(' · ');
   }
