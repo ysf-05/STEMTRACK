@@ -71,6 +71,17 @@ try {
   await desktop.goto(base + '/opportunities', { waitUntil: 'networkidle' });
   const rows = desktop.locator('.catalogue-row');
   await rows.first().waitFor();
+  const unclassifiedMarker = () =>
+    rows.first().evaluate((row) => {
+      const unclassifiedRow = document.createElement('article');
+      unclassifiedRow.className = 'catalogue-row';
+      row.after(unclassifiedRow);
+      const marker = getComputedStyle(unclassifiedRow, '::before');
+      const color = marker.content === 'none' ? null : marker.backgroundColor;
+      unclassifiedRow.remove();
+      return color;
+    });
+  assert.equal(await unclassifiedMarker(), 'rgb(168, 184, 174)');
   assert.equal(await desktop.locator('.catalogue-monogram').count(), 0);
   const monitor = desktop.locator('.catalogue-monitor');
   assert.equal(
@@ -108,6 +119,7 @@ try {
     'light',
   );
   await desktop.screenshot({ path: root + '/tracker-desktop-light.png' });
+  assert.equal(await unclassifiedMarker(), 'rgb(100, 126, 116)');
   await desktop.getByRole('button', { name: 'Switch to dark theme' }).click();
   const first = rows.first();
   const title = await first.locator('.catalogue-row__target').textContent();

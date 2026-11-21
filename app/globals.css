@@ -173,6 +173,8 @@
 @media(max-width:700px){.saved-opportunities-module .catalogue-row:has(.application-stage){grid-template-columns:minmax(0,1fr) auto}.saved-opportunities-module .application-stage{grid-column:1/-1}.application-stage select{min-height:44px}}
 
 /* Career-category accents use the same palette wherever a listing appears. */
+.catalogue-row{--role-accent:#647e74}
+:root:not([data-theme="light"]) .catalogue-row{--role-accent:#a8b8ae}
 [data-role-category="research"]{--role-accent:#37805b}
 [data-role-category="engineering"]{--role-accent:#5076a3}
 [data-role-category="technology"]{--role-accent:#765f9e}
@@ -185,7 +187,7 @@
 :root:not([data-theme="light"]) [data-role-category="consulting"]{--role-accent:#bf9e69}
 :root:not([data-theme="light"]) [data-role-category="sustainability"]{--role-accent:#6faeaa}
 :root:not([data-theme="light"]) [data-role-category="health"]{--role-accent:#bc8b9b}
-.catalogue-row[data-role-category]::before{position:absolute;inset:11px auto 11px 0;width:2px;border-radius:0 2px 2px 0;background:var(--role-accent);content:"";pointer-events:none}
+.catalogue-row::before{position:absolute;inset:11px auto 11px 0;width:2px;border-radius:0 2px 2px 0;background:var(--role-accent);content:"";pointer-events:none}
 .role-category-label{display:inline-flex;width:fit-content;align-items:baseline;gap:.45em;color:var(--muted);font-size:11px}
 .role-category-label::before{width:.45em;height:.45em;flex:none;align-self:center;border-radius:50%;background:var(--role-accent);content:""}
 .catalogue-row__role .role-category-label::before{display:none}
