@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-:root{--ink:#12231d;--muted:#66746e;--paper:#f7f7f2;--white:#fff;--line:#dfe3dc;--lime:#d8ff52;--sage:#eaf0e7;--warm:#f0e7db;--rust:#9c4d2d;--max:1320px;--header:#f7f7f2ed;--strong:#12231d;--accent:#2e664a;color-scheme:light}
+:root{--ink:#12231d;--muted:#66746e;--paper:#f7f7f2;--white:#fff;--line:#dfe3dc;--lime:#d8ff52;--on-lime:#12231d;--on-lime-muted:#354d40;--sage:#eaf0e7;--warm:#f0e7db;--rust:#9c4d2d;--max:1320px;--header:#f7f7f2ed;--strong:#12231d;--accent:#2e664a;color-scheme:light}
 :root:not([data-theme="light"]){--ink:#edf4ee;--muted:#a9baae;--paper:#101713;--white:#17221c;--line:#2e4136;--header:#111a15f2;--strong:#233c2e;--sage:#1c2e24;--warm:#322821;--rust:#ffb493;--accent:#b3e5b0;color-scheme:dark}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font-family:Arial,sans-serif}a{color:inherit;text-decoration:none}button,input,select{font:inherit;color:inherit}button,a{transition:color .18s,background .18s,border-color .18s,transform .18s}button{cursor:pointer}main{min-height:80vh}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.eyebrow{margin:0;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.15em;text-transform:uppercase}.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:12px 17px;border:0;border-radius:4px;background:var(--strong);color:#fff;font-size:13px;font-weight:800}.btn:hover{background:#263c34}.btn svg,.text-link svg{width:15px}.btn--large{padding:16px 22px}.btn--lime{background:var(--lime);color:var(--ink)}.btn--lime:hover{background:#c9ed4d}.text-button{padding:0;border:0;background:none;font-size:12px;text-decoration:underline;text-underline-offset:3px}.text-link{display:inline-flex;align-items:center;gap:8px;font-weight:800}.tag,.tags span{display:inline-flex;padding:6px 9px;border-radius:99px;background:var(--sage);font-size:11px}.tag--lime{background:var(--lime)}.tag--warm{background:var(--warm)}.tag-row,.tags{display:flex;flex-wrap:wrap;gap:7px}
 
@@ -286,3 +286,28 @@
   .catalogue-heading{column-gap:8px}
   .catalogue-heading > a{font-size:13px}
 }
+
+/* Lime is a light surface in both themes: keep its foreground independent of ink. */
+.btn--lime,.tag--lime,.featured-label,.track-match-label,.pathway-destination,
+.preference-choices button:is(:hover,:focus-visible,.selected),
+.home-field-grid a:is(:hover,:focus-visible),
+.workstyle-grid button:is(:hover,:focus-visible,.selected),
+.workstyle-compact button:is(:hover,:focus-visible,.selected),
+.save-button:is(:hover,:focus-visible,[aria-pressed="true"]){background:var(--lime);color:var(--on-lime)}
+.preference-choices button:is(:hover,:focus-visible,.selected){border-color:var(--on-lime)}
+.home-field-grid a:is(:hover,:focus-visible) small,
+.workstyle-grid button:is(:hover,:focus-visible,.selected) small,
+.workstyle-compact button:is(:hover,:focus-visible,.selected) small{color:var(--on-lime-muted)}
+
+/* One visual language: signals travel through a shared lattice between destinations. */
+.stem-connection{max-width:var(--max);height:40px;margin:0 auto;padding:0 32px;pointer-events:none;overflow:hidden;color:var(--accent)}
+.stem-connection svg{display:block;width:100%;height:40px;overflow:visible}
+.stem-connection__links{fill:none;stroke:currentColor;stroke-width:1;opacity:.24}
+.stem-connection__nodes{fill:var(--paper);stroke:currentColor;stroke-width:1;opacity:.65}
+.stem-connection__signal{fill:currentColor;offset-path:path('M 0 30 L 160 30 L 205 10 L 300 10 L 350 30 L 470 30 L 515 10 L 610 10 L 660 30 L 800 30');animation:stem-signal 9s linear infinite;opacity:0}
+.stem-connection__signal--second{animation-delay:4.5s}
+@keyframes stem-signal{0%{offset-distance:0%;opacity:0}8%,90%{opacity:.8}100%{offset-distance:100%;opacity:0}}
+.discover-network__pulse{animation:discover-pulse 5s linear 630ms infinite}
+.personalisation-progress span{transition:width .35s ease-out}
+@media(max-width:700px){.stem-connection{padding:0 14px;height:30px}.stem-connection svg{height:30px}}
+@media(prefers-reduced-motion:reduce){.stem-connection__signal,.discover-network__pulse{animation:none;display:none}.personalisation-progress span{transition:none}}
