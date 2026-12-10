@@ -1,6 +1,7 @@
 import type { PublicOpportunity } from '../../data/types.ts';
 import { createOpportunityRepository } from './repository.ts';
 import { loadSupabaseOpportunityRepository } from './supabase.ts';
+import { loadCachedOpportunitySnapshot } from './snapshot-cache.ts';
 
 export interface OpportunitySourceConfig {
   STEMTRACK_OPPORTUNITY_SOURCE?: string;
@@ -9,7 +10,7 @@ export interface OpportunitySourceConfig {
   SUPABASE_PUBLISHABLE_KEY?: string;
 }
 
-export async function resolveOpportunitySource(config: OpportunitySourceConfig, fallback: readonly PublicOpportunity[], fetcher: typeof fetch = fetch, log: (message: string) => void = console.error) {
+export async function resolveOpportunitySource(config: OpportunitySourceConfig, fallback: readonly PublicOpportunity[], fetcher: typeof fetch = fetch, log: (message: string) => void = console.error, snapshotCache?: Cache) {
   const source = config.STEMTRACK_OPPORTUNITY_SOURCE ?? 'static';
   if (source === 'static') return createOpportunityRepository(fallback);
   if (source !== 'supabase') throw new Error('Invalid opportunity source configuration');
@@ -17,7 +18,11 @@ export async function resolveOpportunitySource(config: OpportunitySourceConfig, 
   if (!['error', 'static'].includes(policy)) throw new Error('Invalid opportunity failure policy');
   try {
     if (!config.SUPABASE_URL || !config.SUPABASE_PUBLISHABLE_KEY) throw new Error('Missing Supabase public-read configuration');
-    return await loadSupabaseOpportunityRepository({ url: config.SUPABASE_URL, publishableKey: config.SUPABASE_PUBLISHABLE_KEY }, fetcher);
+    const credentials = { url: config.SUPABASE_URL, publishableKey: config.SUPABASE_PUBLISHABLE_KEY };
+    const readOrigin = () => loadSupabaseOpportunityRepository(credentials, fetcher);
+    return await (snapshotCache
+      ? loadCachedOpportunitySnapshot(snapshotCache, new URL(credentials.url).origin, readOrigin)
+      : readOrigin());
   } catch (error) {
     const known = ['Missing Supabase public-read configuration', 'Invalid public opportunity snapshot', 'Duplicate public opportunity identity', 'Invalid Supabase project URL', 'A Supabase publishable key is required; privileged and legacy keys are not accepted'];
     const message = error instanceof Error ? error.message : '';

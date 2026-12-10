@@ -10,18 +10,29 @@ import {
   type OpportunitySourceConfig,
 } from './source-config.ts';
 import { requestOpportunitySnapshot } from './request-context.ts';
+import { isProductionDeployment } from '../site-config';
 
 /**
  * Request-scoped snapshot shared by HTML, metadata and client props. Runtime
  * Worker bindings, not build-time inlining. No persistent cache or assumed ISR.
  */
 export const loadOpportunityRepository = cache(async () => {
-  return requestOpportunitySnapshot(() =>
-    resolveOpportunitySource(
-      env as OpportunitySourceConfig,
+  return requestOpportunitySnapshot(async () => {
+    const config = env as OpportunitySourceConfig;
+    const snapshotCache =
+      isProductionDeployment &&
+      config.STEMTRACK_OPPORTUNITY_SOURCE === 'supabase' &&
+      typeof caches !== 'undefined'
+        ? await caches.open('stemtrack-opportunity-data').catch(() => undefined)
+        : undefined;
+    return resolveOpportunitySource(
+      config,
       publicDataset.records as PublicOpportunity[],
-    ),
-  );
+      fetch,
+      console.error,
+      snapshotCache,
+    );
+  });
 });
 
 /** Optional monitoring metadata must never make the Tracker unavailable. */
