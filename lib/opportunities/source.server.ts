@@ -18,14 +18,15 @@ import { isProductionDeployment } from '../site-config';
  */
 export const loadOpportunityRepository = cache(async () => {
   return requestOpportunitySnapshot(async () => {
+    const config = env as OpportunitySourceConfig;
     const snapshotCache =
       isProductionDeployment &&
-      env.STEMTRACK_OPPORTUNITY_SOURCE === 'supabase' &&
+      config.STEMTRACK_OPPORTUNITY_SOURCE === 'supabase' &&
       typeof caches !== 'undefined'
         ? await caches.open('stemtrack-opportunity-data').catch(() => undefined)
         : undefined;
     return resolveOpportunitySource(
-      env as OpportunitySourceConfig,
+      config,
       publicDataset.records as PublicOpportunity[],
       fetch,
       console.error,
