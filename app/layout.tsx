@@ -3,7 +3,7 @@ import { loadOpportunityRepository } from '@/lib/opportunities/source.server';
 import { OpportunityDataProvider } from '@/components/opportunities/OpportunityDataProvider';
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
-import { absoluteSiteUrl, isProductionDeployment, siteConfig } from '@/lib/site-config';
+import { absoluteSiteUrl, isProductionDeployment, siteConfig, socialImage } from '@/lib/site-config';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -31,8 +31,8 @@ export const metadata: Metadata = {
   title: { default: siteConfig.homepageTitle, template: siteConfig.titleTemplate },
   description: 'Explore credible STEM careers, internships, employers and industries, with practical guidance for choosing your next step.',
   robots:isProductionDeployment?{index:true,follow:true}:{index:false,follow:true},
-  openGraph:{title:siteConfig.homepageTitle,description:'Explore credible STEM careers, internships, employers and industries, with practical guidance for choosing your next step.',siteName:siteConfig.name,type:'website',url:absoluteSiteUrl('/'),images:[{url:absoluteSiteUrl('/og.png'),width:1729,height:910,alt:'STEMTRACK — Discover where STEM can take you.'}]},
-  twitter:{card:'summary_large_image',title:siteConfig.homepageTitle,description:'Explore credible STEM careers, internships, employers and industries, with practical guidance for choosing your next step.',images:[absoluteSiteUrl('/og.png')]}
+  openGraph:{title:siteConfig.homepageTitle,description:'Explore credible STEM careers, internships, employers and industries, with practical guidance for choosing your next step.',siteName:siteConfig.name,type:'website',url:absoluteSiteUrl('/'),images: [socialImage]},
+  twitter:{card:'summary_large_image',title:siteConfig.homepageTitle,description:'Explore credible STEM careers, internships, employers and industries, with practical guidance for choosing your next step.',images: [socialImage]}
 };
 
 const structuredData = {
