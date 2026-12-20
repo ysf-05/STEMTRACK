@@ -10,12 +10,17 @@
 
 For a chemistry student, a search for “chemist” can miss work in batteries, semiconductors and medical devices. Start with [Advanced Materials](https://stemtrack.org/industries/advanced-materials) to see where chemistry overlaps with physics and engineering, then explore [employers](https://stemtrack.org/companies) hiring in those fields.
 
-| [Path Finder](https://stemtrack.org/personalise) | [Tracker](https://stemtrack.org/opportunities) | [My Track](https://stemtrack.org/my-track) |
-| :--- | :--- | :--- |
-| [![Path Finder with Undergraduate selected](docs/screenshots/path-finder.png)](docs/screenshots/path-finder.png) | [![Saving a UK Atomic Energy Authority placement in the Tracker](docs/screenshots/tracker.png)](docs/screenshots/tracker.png) | [![The same placement marked Interviewing in My Track](docs/screenshots/my-track.png)](docs/screenshots/my-track.png) |
-| Choose your study stage, subject and preferred locations. | Filter by eligibility and save a role to your shortlist. | Update the application stage as you hear back. |
+<p align="center">
+  <a href="docs/screenshots/path-finder.png"><img width="32%" src="docs/screenshots/path-finder.png" alt="Path Finder with Undergraduate selected"></a>
+  <a href="docs/screenshots/tracker.png"><img width="32%" src="docs/screenshots/tracker.png" alt="Saving a UK Atomic Energy Authority placement in the Tracker"></a>
+  <a href="docs/screenshots/my-track.png"><img width="32%" src="docs/screenshots/my-track.png" alt="The same placement marked Interviewing in My Track"></a>
+</p>
 
-**Try it without an account.** Save a placement, open My Track and change **Interested** to **Interviewing**. Reload the page to see the saved stage. Your shortlist and preferences stay in this browser.
+1. **[Path Finder](https://stemtrack.org/personalise)** — Choose your study stage, subject and preferred locations.
+2. **[Tracker](https://stemtrack.org/opportunities)** — Filter by eligibility and save a role to your shortlist.
+3. **[My Track](https://stemtrack.org/my-track)** — Change the stage from **Interested** to **Interviewing**. Reload to see the saved stage.
+
+No account required. Your shortlist and preferences stay in this browser.
 
 ## How a vacancy reaches the Tracker
 
