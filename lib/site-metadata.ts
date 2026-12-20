@@ -6,7 +6,7 @@ import { insightsV2 } from '@/data/insights';
 import { loadOpportunityRepository } from './opportunities/source.server';
 import type { PublicOpportunity } from '@/data/types';
 import { isCurrentPublicOpportunity } from '@/lib/opportunities/discovery';
-import { absoluteSiteUrl, isProductionDeployment, siteConfig } from '@/lib/site-config';
+import { absoluteSiteUrl, isProductionDeployment, siteConfig, socialImage } from '@/lib/site-config';
 
 const routeCopy: Record<string, { title: string; description: string; noindex?: boolean; absoluteTitle?: boolean }> = {
   '/': { title: siteConfig.homepageTitle, description: 'Explore credible STEM careers, internships, employers and industries, with practical guidance for choosing your next step.', absoluteTitle: true },
@@ -32,8 +32,8 @@ function buildMetadata(title: string, description: string, pathname: string, noi
     description,
     alternates: { canonical: canonicalUrl },
     robots: shouldNoindex ? { index: false, follow: true } : { index: true, follow: true },
-    openGraph: { title: fullTitle, description, siteName: siteConfig.name, type: article ? 'article' : 'website', url: canonicalUrl, images: [{ url: absoluteSiteUrl('/og.png'), width: 1729, height: 910, alt: 'STEMTRACK — Discover where STEM can take you.' }] },
-    twitter: { card: 'summary_large_image', title: fullTitle, description, images: [absoluteSiteUrl('/og.png')] },
+    openGraph: { title: fullTitle, description, siteName: siteConfig.name, type: article ? 'article' : 'website', url: canonicalUrl, images: [socialImage] },
+    twitter: { card: 'summary_large_image', title: fullTitle, description, images: [socialImage] },
   };
 }
 
