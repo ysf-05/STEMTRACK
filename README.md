@@ -1,7 +1,39 @@
 # STEMTRACK
 
-Responsive STEM career-intelligence product built with Vinext/Next conventions, React, TypeScript and Tailwind. Opportunities, careers, industries, companies and Insights use distinct information architectures, connected by grouped search and device-local My Track recommendations.
+[Explore STEMTRACK](https://stemtrack.org/) · [Browse the Tracker](https://stemtrack.org/opportunities)
 
-Run `pnpm install`, then `pnpm dev`; build with `pnpm build`. `components/site.tsx` is now a small route dispatcher. Product-specific components live in named feature folders; structured datasets live in `data/`; search, filters, recommendations and preference persistence live in `lib/`; shared contracts are in `data/types.ts`.
+Find internships, research placements and graduate roles by discipline, career path and location. Explore employers, save opportunities and manage applications in My Track. Preferences and saves stay in the current browser.
 
-Run `pnpm test`, `pnpm typecheck`, `pnpm lint` and `pnpm build` before release. For the browser audit, start the production worker and run `BASE_URL=<worker-url> pnpm test:playwright`; screenshots and reports are written to `artifacts/stemtrack-playwright` unless `AUDIT_DIR` is provided. All opportunity records remain clearly labelled demo content and must be replaced or verified before publication. Company websites are omitted unless an explicitly verified URL is stored.
+## Run locally
+
+Use Node.js 24.18.0 and pnpm 11.19.0 as pinned in this repository. From the repository root, run
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Open the local URL printed by the server. No production credentials are needed. The default development catalogue uses a historical snapshot. Check the employer’s application page for current availability and eligibility.
+
+## How the catalogue works
+
+The deployed Tracker reads the public catalogue from Supabase through a Cloudflare Worker. The Worker can reuse a validated snapshot for six hours. A separate scheduled GitHub Actions workflow checks registered employer sources and flags uncertain changes for review.
+
+The original workbook and generated review records are historical import fixtures. They include editorial decisions and a held record. The website uses the public projection. See the [employer sync guide](docs/v2/employer-connected-opportunities.md) and [content policy](docs/opportunity-content-policy.md).
+
+## Contributing
+
+The interface uses React, TypeScript, Tailwind and Vinext. Routes live in `app/`, feature components in `components/`, structured content in `data/` and application logic in `lib/`.
+
+Run these checks before submitting a change.
+
+```sh
+pnpm test
+pnpm typecheck
+pnpm lint
+pnpm build
+```
+
+For the browser audit, start a local production Worker with `pnpm start`, then run `BASE_URL=<worker-url> pnpm test:playwright` in another terminal.
+
+Use synthetic examples for bug reports. Keep credentials, database exports, applicant information and new editorial review files out of commits, issues and pull requests. Use ignored local files for configuration and `artifacts/` for review output.
