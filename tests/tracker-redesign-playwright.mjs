@@ -38,6 +38,7 @@ try {
           );
       });
     });
+  desktop.setDefaultTimeout(15000);
   desktop.setDefaultNavigationTimeout(60_000);
   await watchMotion(desktop);
   const errors = [];
@@ -174,25 +175,37 @@ try {
   await desktop.getByRole('button', { name: /^Filters/ }).click();
   const dialog = desktop.getByRole('dialog');
   assert(await dialog.isVisible());
-  await dialog.getByLabel('Role category').selectOption('technology');
+  // The historical seed has no UK technology roles. Exercise the same
+  // animation and category assertions against an available UK category.
+  const category = (await rows.evaluateAll((items) =>
+    items.some((row) => row.dataset.roleCategory === 'technology'),
+  ))
+    ? 'technology'
+    : 'engineering';
+  await dialog.getByLabel('Role category').selectOption(category);
   const filteredMotion = await desktop.evaluate(
     () => window.stemtrackMotion.rows,
   );
   assert(filteredMotion.length > 0 && filteredMotion.every(Boolean));
-  assert.match(desktop.url(), /category=technology/);
+  assert.equal(new URL(desktop.url()).searchParams.get('category'), category);
   await desktop.keyboard.press('Escape');
   assert.equal(await dialog.isVisible(), false);
   assert(
     await desktop
-      .getByRole('button', { name: 'Technology & AI', exact: true })
+      .getByRole('button', {
+        name:
+          category === 'technology'
+            ? 'Technology & AI'
+            : 'Engineering & manufacturing',
+        exact: true,
+      })
       .isVisible(),
   );
   const categories = await rows.evaluateAll((items) =>
     items.map((item) => item.dataset.roleCategory),
   );
   assert(
-    categories.length > 0 &&
-      categories.every((category) => category === 'technology'),
+    categories.length > 0 && categories.every((value) => value === category),
   );
   await desktop.getByRole('button', { name: 'Clear all', exact: true }).click();
   await desktop.getByLabel('Search opportunities').fill('qzx no vacancies');
@@ -299,6 +312,7 @@ try {
       hasTouch: key.startsWith('mobile'),
       reducedMotion: key.endsWith('reduced') ? 'reduce' : 'no-preference',
     });
+    page.setDefaultTimeout(15000);
     page.setDefaultNavigationTimeout(60_000);
     await watchMotion(page);
     await page.goto(base + '/opportunities', { waitUntil: 'networkidle' });

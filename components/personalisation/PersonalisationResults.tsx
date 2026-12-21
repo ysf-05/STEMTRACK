@@ -1,5 +1,6 @@
 'use client';
 
+import { SavedSearches } from '@/components/opportunities/SavedSearches';
 import { useState } from 'react';
 import { AppLink as Link } from '@/components/shared/AppLink';
 import { ArrowRight, Bookmark, Pencil, RotateCcw } from 'lucide-react';
@@ -113,6 +114,7 @@ export function PersonalisationResults({ preferences, hasProfile = true, onEdit,
       </div>
     </section>
 
+    <SavedSearches />
     <section className="track-module saved-opportunities-module">
       <SectionHeading title="Saved opportunities" />
       {savedOpportunities.length ? <><div className="catalogue-list">{savedOpportunities.slice(0, showAllOpportunities ? savedOpportunities.length : 3).map((item) => <OpportunityRow key={item.id} opportunity={item} now={now} showDeadline><ApplicationStage id={item.id} title={item.title} /></OpportunityRow>)}</div>{savedOpportunities.length > 3 && <button className="text-button saved-view-all" type="button" aria-expanded={showAllOpportunities} onClick={() => setShowAllOpportunities((value) => !value)}>{showAllOpportunities ? 'Show fewer saved opportunities' : `View all saved opportunities (${savedOpportunities.length})`}</button>}</> : <div className="saved-empty"><Bookmark /><div><h3>Keep a possible next step</h3><p>Save opportunities while you explore. Careers, companies and Insights stay in the shortlist below.</p></div><Link className="text-link" href="/opportunities">Open Tracker <ArrowRight /></Link></div>}

@@ -3,9 +3,15 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import type { MonitoringHeartbeat } from '@/lib/opportunities/monitoring';
+import { SaveSearch } from './SavedSearches';
 import { MonitoringStatus } from './MonitoringStatus';
 import { latestListingVerification } from '@/lib/opportunities/verification-summary';
-import { roleCategoryKey } from '@/lib/opportunities/role-category';
+import {
+  roleCategoryKey,
+  opportunityRoleCategory,
+  roleCategories,
+  type RoleCategory,
+} from '@/lib/opportunities/role-category';
 import { RoleCategoryLabel } from './RoleCategoryLabel';
 import { isCurrentPublicOpportunity } from '@/lib/opportunities/discovery';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
@@ -68,6 +74,22 @@ export function OpportunitiesDirectory({
       ),
     [catalogue, now],
   );
+  const groups = useMemo(() => {
+    const rows = filters.category
+      ? filterOpportunities(catalogue, { ...filters, category: undefined }, now)
+      : results;
+    const counts = new Map<RoleCategory, number>();
+    for (const row of rows) {
+      const group = opportunityRoleCategory(row);
+      if (group) counts.set(group, (counts.get(group) ?? 0) + 1);
+    }
+    return (Object.keys(roleCategories) as RoleCategory[]).flatMap((key) => {
+      const size = counts.get(key) ?? 0;
+      return size || key === filters.category
+        ? [{ key, size, share: size / Math.max(rows.length, 1) }]
+        : [];
+    });
+  }, [catalogue, filters, now, results]);
   const count = results.length;
   const pages = Math.max(1, Math.ceil(count / pageSize));
   const active = Object.entries(filters).filter(
@@ -197,6 +219,30 @@ export function OpportunitiesDirectory({
           </select>
         </label>
       </div>
+      {(groups.length > 1 || filters.category) && (
+        <fieldset
+          className="role-lens"
+          aria-label="Filter matches by role category"
+        >
+          {groups.map(({ key, size, share }) => (
+            <button
+              type="button"
+              key={key}
+              data-role-category={key}
+              aria-pressed={key === filters.category}
+              onClick={() =>
+                update('category', key === filters.category ? '' : key)
+              }
+            >
+              <span>{roleCategories[key]}</span>
+              <strong>{size}</strong>
+              <i aria-hidden="true">
+                <span style={{ transform: 'scaleX(' + share + ')' }} />
+              </i>
+            </button>
+          ))}
+        </fieldset>
+      )}
       <div className="catalogue-summary">
         <strong aria-live="polite" aria-atomic="true">
           <span className="catalogue-count-change" key={count}>
@@ -224,6 +270,7 @@ export function OpportunitiesDirectory({
             Clear all
           </button>
         )}
+        <SaveSearch filters={filters} sort={sort} results={results} />
       </div>
       <div
         className="catalogue-list"

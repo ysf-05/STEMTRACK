@@ -1,3 +1,4 @@
+import { reviewSnapshotReader } from './review-snapshot.mjs';
 import { PGlite } from '@electric-sql/pglite';
 import { readFile, stat, mkdir } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -242,6 +243,7 @@ async function syncWithLease(keys) {
 }
 
 async function syncBoards(keys) {
+  const readReviews = reviewSnapshotReader(db);
   const started = new Date().toISOString();
   const allSources = Object.keys(sources);
   const full = keys.length === allSources.length;
@@ -258,7 +260,7 @@ async function syncBoards(keys) {
   for (const key of keys) {
     try {
       await collectSmartDetails([key]);
-      successful += await importBoards([key], false);
+      successful += await importBoards([key], false, readReviews);
     } catch (error) {
       process.exitCode = 1;
       console.log(JSON.stringify({ source: key, error: error.message }));
@@ -285,7 +287,11 @@ async function syncBoards(keys) {
   await reportCatalogue();
 }
 
-async function importBoards(keys, summarize = true) {
+async function importBoards(
+  keys,
+  summarize = true,
+  readReviews = reviewSnapshotReader(db),
+) {
   let successful = 0;
   for (const key of keys) {
     if (!Object.hasOwn(sources, key)) throw Error('Unknown source');
@@ -509,11 +515,7 @@ async function importBoards(keys, summarize = true) {
     }
     for (let i = 0; i < candidates.length; i += 20) {
       const chunk = candidates.slice(i, i + 20);
-      const rows = (
-        await db.query(
-          'select record,public_record,position from private.opportunity_reviews',
-        )
-      ).rows;
+      const rows = await readReviews();
       const batch = prepareOpportunityBatch(
         {
           rows,

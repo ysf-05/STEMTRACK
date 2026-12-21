@@ -1,4 +1,19 @@
 {
+  "physicsx-internships": {
+    "provider": "greenhouse",
+    "board": "earlycareers-px",
+    "employer": "PhysicsX",
+    "homepage": "https://www.physicsx.ai/careers",
+    "market": "GB",
+    "focus": "early-careers"
+  },
+  "figma": {
+    "provider": "greenhouse",
+    "board": "figma",
+    "employer": "Figma",
+    "homepage": "https://www.figma.com/careers/early-career/",
+    "market": "GB"
+  },
   "cambridge-gan": {
     "provider": "workable",
     "board": "cambridge-gan-devices",

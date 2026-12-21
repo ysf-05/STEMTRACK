@@ -25,9 +25,18 @@ export function triagePosting(
 ) {
   const countries = [
     ...new Set(
-      [...explicitCountries, ...location.split(/[,;|]|\s+[-–—]\s+/)].flatMap(
-        (value) => countryCode(value) ?? [],
-      ),
+      // Keep structured codes separate from ambiguous free text (CA and DE
+      // can also mean California and Delaware). Never infer from a city alone.
+      [
+        ...explicitCountries.flatMap((value) => countryCode(value) ?? []),
+        ...location.split(/[,;|]|\s+[-–—]\s+/).flatMap((value) => {
+          const token = value.trim();
+          if (/^(CA|DE)$/i.test(token)) return [];
+          if (/^(England|Scotland|Wales|Northern Ireland)$/i.test(token))
+            return ['GB' as const];
+          return countryCode(token) ?? [];
+        }),
+      ],
     ),
   ].sort((a, b) => preferredMarkets.indexOf(a) - preferredMarkets.indexOf(b));
   const text = `${title} ${description}`.replace(/<[^>]+>/g, ' ');
