@@ -3,6 +3,7 @@ import { loadOpportunityRepository } from '@/lib/opportunities/source.server';
 import { OpportunityDataProvider } from '@/components/opportunities/OpportunityDataProvider';
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
+import './student.css';
 import { absoluteSiteUrl, isProductionDeployment, siteConfig, socialImage } from '@/lib/site-config';
 
 const geistSans = Geist({

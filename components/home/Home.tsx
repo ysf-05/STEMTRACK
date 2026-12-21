@@ -7,6 +7,7 @@ import {
   Compass,
   Layers3,
 } from 'lucide-react';
+import { SignalLab } from './SignalLab';
 import { industriesV2 } from '@/data/industries';
 import { HomeOpportunities } from './HomeOpportunities';
 import { GlobalSearch } from '@/components/search/GlobalSearch';
@@ -42,27 +43,30 @@ export function Home() {
   return (
     <div className="discover">
       <section className="discover-intro">
-        <div>
-          <h1>Find your next step in STEM.</h1>
+        <div className="discover-lead">
+          <h1>
+            Find your next <em>step in STEM.</em>
+          </h1>
           <p>
-            Explore careers for your degree and find opportunities you can apply
-            for.
+            Explore careers by degree and find internships, research placements
+            and graduate roles.
           </p>
-        </div>
-        <div className="discover-intro__search">
-          <div className="discover-network" aria-hidden="true">
-            <span className="discover-network__drawing">
-              {Array.from({ length: 6 }, (_, index) => (
-                <i className="discover-network__edge" key={index} />
-              ))}
-              {Array.from({ length: 6 }, (_, index) => (
-                <i className="discover-network__node" key={index} />
-              ))}
-              <i className="discover-network__pulse" />
-            </span>
+          <div className="discover-intro__search">
+            <div className="discover-network" aria-hidden="true">
+              <span className="discover-network__drawing">
+                {Array.from({ length: 6 }, (_, index) => (
+                  <i className="discover-network__edge" key={index} />
+                ))}
+                {Array.from({ length: 6 }, (_, index) => (
+                  <i className="discover-network__node" key={index} />
+                ))}
+                <i className="discover-network__pulse" />
+              </span>
+            </div>
+            <GlobalSearch trigger="hero" />
           </div>
-          <GlobalSearch trigger="hero" />
         </div>
+        <SignalLab />
       </section>
       <nav className="discover-destinations" aria-label="Explore STEMTRACK">
         {destinations.map(({ title, detail, href, Icon }) => (
