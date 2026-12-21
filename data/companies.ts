@@ -10,6 +10,8 @@ type Row = [
   CompanyType,
 ];
 const rows: Row[] = [
+  ["PhysicsX","Builds simulation and machine learning tools for engineering design.",["Advanced Materials","Technology"],["Engineering","Physics","Computer Science"],["Engineering","Research & Development"],["UK","USA"],"London, UK","Technology company"],
+  ["Figma","Develops collaborative software for interface design and prototyping.",["Technology"],["Computer Science"],["Technology"],["UK","USA"],"San Francisco, USA","Technology company"],
   ["Property Finder","Operates a property search platform and builds listing and analytics software.",["Technology"],["Computer Science"],[],["UAE"],"United Arab Emirates","Technology company"],
   ["Anthony Nolan","Stem cell register and clinical research charity.",["Healthcare / MedTech"],["Biology"],[],["UK"],"United Kingdom","Healthcare company"],
   ["Zenobē","Develops battery storage and fleet electrification services.",["Energy"],["Engineering"],[],["UK"],"United Kingdom","Industrial company"],
