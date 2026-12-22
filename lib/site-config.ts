@@ -15,9 +15,9 @@ export function absoluteSiteUrl(pathname = '/') {
 }
 
 export const socialImage = {
-  url: absoluteSiteUrl('/og.png?v=tracks-2'),
-  width: 1600,
-  height: 840,
+  url: absoluteSiteUrl('/og.png?v=ridge-1'),
+  width: 1200,
+  height: 630,
   type: 'image/png',
-  alt: 'STEMTRACK above sweeping lime and teal tracks on a deep green background.',
+  alt: 'STEMTRACK — Internships, research placements and graduate roles in STEM. A lime trail climbs a mountain ridge.',
 } as const;
