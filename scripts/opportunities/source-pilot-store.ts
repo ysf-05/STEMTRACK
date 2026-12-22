@@ -79,6 +79,7 @@ export function writeSourceSql(
   source: SourceId,
   version: number,
   state: SourceState,
+  requireWrite = false,
 ) {
   if (!Number.isSafeInteger(version) || version < 0)
     throw new Error('Invalid source version');
@@ -109,6 +110,10 @@ events as (
   select row->'posting'->>'id', 'eligibility', row->'eligibilityReview'->>'verifiedAt', row->'eligibilityReview'
   from observations where row ? 'eligibilityReview'
   union all
+  select item->>'postingId', 'verification', state->>'lastRun', item
+  from input, jsonb_each(state->'rechecks') as checks(record_id,item)
+  where state ? 'lastRun'
+  union all
   select '', 'run', state->>'lastRun', jsonb_build_object('lastSuccess',state->>'lastSuccess','error',state->>'error')
   from input where state ? 'lastRun'
 ),
@@ -118,5 +123,5 @@ logged as (
   from events cross join written
   on conflict do nothing
 )
-select version from written;`;
+${requireWrite ? 'select private.require_catalogue_rows(count(*),1) from written' : 'select version from written'};`;
 }

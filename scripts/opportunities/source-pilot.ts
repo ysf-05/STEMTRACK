@@ -483,48 +483,16 @@ export interface SourceState {
   lastRun?: string;
   lastSuccess?: string;
   error?: string;
+  inventory?: string[];
   observations: ReviewObservation[];
 }
 
-export function reconcileSource(
-  state: SourceState,
-  snapshot: Snapshot,
-): SourceState {
-  if (
-    state.lastRun &&
-    Date.parse(snapshot.collectedAt) <= Date.parse(state.lastRun)
-  )
-    return state;
-  const lastRun = snapshot.collectedAt;
-  if (!snapshot.complete)
-    return { ...state, lastRun, error: snapshot.error ?? 'Partial source run' };
-  const incoming = new Map(
-    snapshot.postings.map((posting) => [posting.id, posting]),
-  );
-  const known = new Map(state.observations.map((row) => [row.posting.id, row]));
-  const formerlyVisible = state.observations.filter(
-    (row) => !row.missingSince && !['archived', 'closed'].includes(row.status),
-  );
-  const missing = formerlyVisible.filter(
-    (row) => !incoming.has(row.posting.id),
-  ).length;
-  // A validated one-vacancy Teamtailor channel can legitimately become empty.
-  // It still needs a second healthy observation and a direct closure check.
-  const singleTeamtailorVacancy =
-    formerlyVisible.length === 1 &&
-    sources[snapshot.source]?.provider === 'teamtailor';
-  if (
-    formerlyVisible.length > 0 &&
-    ((incoming.size === 0 && !singleTeamtailorVacancy) ||
-      (missing >= 5 && missing * 2 >= formerlyVisible.length))
-  ) {
-    return {
-      ...state,
-      lastRun,
-      error: 'Possible mass removal. Review source health.',
-    };
-  }
-
+// Shared positive evidence. Only a complete board can infer a missing posting.
+export function mergeObservations(
+  known: Map<string, ReviewObservation>,
+  incoming: Map<string, Posting>,
+  lastRun: string,
+) {
   for (const [id, posting] of incoming) {
     const previous = known.get(id);
     const revision = digest(JSON.parse(JSON.stringify(posting)));
@@ -549,6 +517,75 @@ export function reconcileSource(
       needsClosureCheck: undefined,
     });
   }
+}
+
+export function reconcileSource(
+  state: SourceState,
+  snapshot: Snapshot,
+  selected?: ReadonlySet<string>,
+): SourceState {
+  if (
+    state.lastRun &&
+    Date.parse(snapshot.collectedAt) <= Date.parse(state.lastRun)
+  )
+    return state;
+  const lastRun = snapshot.collectedAt;
+  const formerlyVisible =
+    state.inventory ??
+    state.observations
+      .filter(
+        (row) =>
+          !row.missingSince && !['archived', 'closed'].includes(row.status),
+      )
+      .map((row) => row.posting.id);
+  // Keep every published, reviewed or explicitly decided record. Historical
+  // posting revisions are already stored in the append-only private audit.
+  const retained = selected
+    ? state.observations.filter(
+        (row) =>
+          selected.has(row.posting.id) ||
+          row.eligibilityReview ||
+          row.lifecycleDecision ||
+          ['active', 'archived', 'closed', 'held'].includes(row.status),
+      )
+    : state.observations;
+  const compact = selected
+    ? { ...state, observations: retained, inventory: formerlyVisible }
+    : state;
+  if (!snapshot.complete)
+    return {
+      ...compact,
+      lastRun,
+      error: snapshot.error ?? 'Partial source run',
+    };
+  const incoming = new Map(
+    snapshot.postings.map((posting) => [posting.id, posting]),
+  );
+  if (incoming.size !== snapshot.postings.length)
+    return { ...compact, lastRun, error: 'Duplicate feed identity' };
+  const known = new Map(retained.map((row) => [row.posting.id, row]));
+  const missing = formerlyVisible.filter((id) => !incoming.has(id)).length;
+  // A validated one-vacancy Teamtailor channel can legitimately become empty.
+  // It still needs a second healthy observation and a direct closure check.
+  const singleTeamtailorVacancy =
+    formerlyVisible.length === 1 &&
+    sources[snapshot.source]?.provider === 'teamtailor';
+  if (
+    formerlyVisible.length > 0 &&
+    ((incoming.size === 0 && !singleTeamtailorVacancy) ||
+      (missing >= 5 && missing * 2 >= formerlyVisible.length))
+  ) {
+    return {
+      ...compact,
+      lastRun,
+      error: 'Possible mass removal. Review source health.',
+    };
+  }
+
+  const relevant = selected
+    ? new Map([...incoming].filter(([id]) => selected.has(id) || known.has(id)))
+    : incoming;
+  mergeObservations(known, relevant, lastRun);
 
   for (const [id, row] of known) {
     if (incoming.has(id) || ['closed', 'archived', 'held'].includes(row.status))
@@ -562,7 +599,12 @@ export function reconcileSource(
         Date.parse(lastRun) - Date.parse(missingSince) >= 86_400_000,
     });
   }
-  return { lastRun, lastSuccess: lastRun, observations: [...known.values()] };
+  return {
+    lastRun,
+    lastSuccess: lastRun,
+    observations: [...known.values()],
+    ...(selected ? { inventory: [...incoming.keys()] } : {}),
+  };
 }
 
 /** A healthy feed and a direct, authoritative negative lookup are independent checks. */
@@ -570,11 +612,17 @@ export async function confirmMissingPostings(
   state: SourceState,
   source: SourceId,
   fetcher = fetch,
+  published = new Set<string>(),
 ): Promise<SourceState> {
   if (state.error || !state.lastSuccess) return state;
   const config = sources[source];
   const candidates = state.observations
     .filter((row) => row.needsClosureCheck && row.status === 'stale')
+    .sort(
+      (a, b) =>
+        Number(published.has(b.posting.id)) -
+        Number(published.has(a.posting.id)),
+    )
     .slice(0, 8);
   const closed = new Set<string>();
   for (const row of candidates) {

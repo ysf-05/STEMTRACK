@@ -23,7 +23,7 @@ on:
         options: [staging, production]
         default: staging
       sources:
-        description: 'Space-separated registered source keys or all'
+        description: 'Registered board keys, all, search-due or search-all'
         type: string
         default: all
       preflight:
@@ -64,6 +64,7 @@ jobs:
           TARGET: ${{ inputs.target || 'production' }}
           STEMTRACK_SYNC_ARTIFACTS: artifacts/catalogue-private
           SOURCES: ${{ inputs.sources || 'all' }}
+          SEARCH_ENABLED: ${{ vars.STEMTRACK_EMPLOYER_SEARCH_ENABLED }}
           PREFLIGHT: ${{ inputs.preflight && 'true' || 'false' }}
         run: |
           set -o pipefail
@@ -76,22 +77,53 @@ jobs:
             exit
           fi
           mkdir -p artifacts/source-sync
+          if [[ "$TARGET" == 'production' && "$SOURCES" == search-* && "$SEARCH_ENABLED" != 'true' ]]; then
+            echo "::error::Additional employer searches are disabled for production."
+            exit 1
+          fi
           read -r -a selection <<< "$SOURCES"
           node scripts/opportunities/local-backfill.mjs hosted-sync "$TARGET" "${selection[@]}" | tee artifacts/source-sync/refresh.ndjson
+      - name: Check alternate-day employer searches
+        if: >-
+          !cancelled() && github.event_name == 'schedule' &&
+          vars.STEMTRACK_EMPLOYER_SEARCH_ENABLED == 'true'
+        env:
+          SEARCH_ENABLED: ${{ vars.STEMTRACK_EMPLOYER_SEARCH_ENABLED }}
+          STEMTRACK_CATALOGUE_DATABASE_URL: ${{ secrets.STEMTRACK_CATALOGUE_DATABASE_URL || secrets.CONNECTION_STRING }}
+          STEMTRACK_SYNC_ARTIFACTS: artifacts/catalogue-private
+        run: |
+          set -o pipefail
+          mkdir -p artifacts/source-sync
+          node scripts/opportunities/local-backfill.mjs hosted-sync production search-due | tee artifacts/source-sync/search.ndjson
       - name: Summarize feed and catalogue changes
         if: always()
         run: |
-          if test -s artifacts/source-sync/refresh.ndjson; then
-            node scripts/opportunities/sync-report.mjs artifacts/source-sync/refresh.ndjson > artifacts/source-sync/summary.json
+          for stream in refresh search; do
+            test -s "artifacts/source-sync/$stream.ndjson" || continue
+            summary=summary
+            if [[ "$stream" == search ]]; then summary=search-summary; fi
+            node scripts/opportunities/sync-report.mjs "artifacts/source-sync/$stream.ndjson" > "artifacts/source-sync/$summary.json"
             node -e '
-              const run = require("./artifacts/source-sync/summary.json").history.at(-1);
-              console.log("### Catalogue sync");
+              const run = require("./artifacts/source-sync/" + process.argv[1] + ".json").history.at(-1);
+              console.log(run.methods["employer-search"] ? "### Employer searches" : "### Catalogue sync");
               console.log(`Full registry attempted  **${run.full ? "Yes" : "No"}**`);
               console.log(`Sources planned / reached / failed  **${run.planned ?? "Unknown"} / ${run.reached} / ${run.failed ?? "Unknown"}**`);
               console.log(`Listings added / updated / held / closed  **${run.published} / ${run.updated} / ${run.held} / ${run.retired}**`);
+              console.log(`Previous listings checked / unconfirmed / held  **${run.monitored} / ${run.unconfirmed} / ${run.recheckHolds}**`);
+              if (run.curated) console.log(`Curated listings needing evidence / pages reachable  **${run.curated.checked} / ${run.curated.reachable}**`);
+              if (run.catalogue) console.log(`Visible / warned / checked within 7 days  **${run.catalogue.active} / ${run.catalogue.warnings} / ${run.catalogue.checkedWithinSevenDays}**`);
+              if (run.failedBoards.length) console.log("Boards requiring review  **" + run.failedBoards.join(", ") + "**");
+              if (run.quality === "guarded") console.log("Unexpected removals quarantined. Previous inventories preserved.");
+              console.log("Unchanged rejected details deferred  **" + run.deferred + "**");
+              if (run.databaseResultBytes) console.log("Postgres result payload  **" + (run.databaseResultBytes / 1e6).toFixed(2) + " MB** (before protocol overhead)");
               if (!run.finished) console.log("The sync was interrupted or failed before completion.");
-            ' >> "$GITHUB_STEP_SUMMARY"
-          fi
+            ' "$summary" >> "$GITHUB_STEP_SUMMARY"
+            node -e '
+              const run = require("./artifacts/source-sync/" + process.argv[1] + ".json").history.at(-1);
+              if (run.failedBoards.length) console.log("::warning::Check employer feeds " + run.failedBoards.join(", "));
+              if (run.databaseResultBytes > 25000000) console.log("::warning::Database result volume exceeded the 25 MB run budget. Check the Supabase usage dashboard.");
+            ' "$summary"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

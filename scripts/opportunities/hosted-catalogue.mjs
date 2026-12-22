@@ -81,6 +81,7 @@ export function catalogueConnection(target, value) {
 
 export function hostedCatalogue(target, value) {
   const connection = catalogueConnection(target, value);
+  let readBytes = 0;
   async function exec(statement) {
     const result = spawnSync(
       'psql',
@@ -100,6 +101,7 @@ export function hostedCatalogue(target, value) {
     );
     if (result.error || result.status !== 0)
       throw Error(postgresFailureReason(result));
+    readBytes += Buffer.byteLength(result.stdout);
     return [
       { rows: result.stdout.trim() ? [{ value: result.stdout.trim() }] : [] },
     ];
@@ -107,6 +109,7 @@ export function hostedCatalogue(target, value) {
 
   return {
     projectId: connection.projectId,
+    get readBytes() { return readBytes; },
     exec,
     async query(statement, parameters = []) {
       const select = statement.replace(/\$(\d+)\b/g, (_, i) =>

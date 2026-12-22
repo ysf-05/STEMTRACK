@@ -1,4 +1,8 @@
 import { createHash } from 'node:crypto';
+import {
+  opportunityRoleCategory,
+  roleCategories,
+} from '../../lib/opportunities/role-category.ts';
 import { companies } from '../../data/companies.ts';
 import type {
   GeographyPreference,
@@ -17,6 +21,7 @@ import {
   type OpportunitySnapshot,
 } from './prompt-batch.ts';
 import { sources, type SourceId } from './employer-sources.ts';
+import { workdaySites } from './workday-feed.ts';
 import { bindSourceSql } from './source-pilot-store.ts';
 import type { ReviewObservation } from './source-pilot.ts';
 
@@ -34,6 +39,9 @@ interface EditorialCopy {
 const legacyLocation: Partial<Record<CountryCode, GeographyPreference>> = {
   GB: 'UK',
   US: 'USA',
+  // No Canadian legacy tag exists. locationDetails carries the real country and
+  // takes precedence everywhere; this matches the existing Canadian record.
+  CA: 'USA',
   AE: 'UAE',
   FR: 'Europe',
   DE: 'Europe',
@@ -54,7 +62,7 @@ export function sourceCandidate(
   ) {
     throw new Error('Refresh and review the feed observation before promotion');
   }
-  const config = sources[source];
+  const config = sources[source] ?? workdaySites[source];
   const company = companies.find((entry) => entry.name === config.employer);
   if (!company)
     throw new Error(
@@ -97,6 +105,11 @@ export function sourceCandidate(
     config.provider === 'teamtailor'
       ? 'See the employer’s vacancy for its degree, study and application requirements.'
       : approved.requiredQualifications;
+  const category = opportunityRoleCategory({
+    title,
+    roleFamily: copy.roleFamily,
+    summary: copy.summary,
+  });
   const record: PrivateReviewOpportunity = {
     recordKind: 'private-review',
     id,
@@ -119,7 +132,19 @@ export function sourceCandidate(
     ...(copy.workFormat ? { workFormat: copy.workFormat } : {}),
     paidStatus: 'Unknown',
     programmeDetails: [],
-    tags: [...copy.stemFields, ...copy.industries],
+    // Reuse the same labels as Tracker. Industry is independent of job function.
+    tags: [
+      ...new Set([
+        ...copy.stemFields,
+        ...copy.industries,
+        ...(category ? [roleCategories[category]] : []),
+        ...(copy.roleFamily ? [copy.roleFamily] : []),
+        approved.programmeType,
+        ...approved.educationStages,
+        ...locationDetails.map((place) => place.country),
+        ...(copy.workFormat ? [copy.workFormat] : []),
+      ]),
+    ],
     eligibilityNotes: [
       publishedEligibility,
       approved.graduationWindow,
@@ -156,7 +181,9 @@ export function sourceCandidate(
     evidence: {
       checkedAt: approved.verifiedAt,
       officialEmployerUrl: config.homepage,
-      employerSourceRelationship: `Registered employer careers page links to its ${config.provider} board.`,
+      employerSourceRelationship: Object.hasOwn(workdaySites, source)
+        ? 'The employer careers page links to this Workday tenant and site.'
+        : `Registered employer careers page links to its ${config.provider} board.`,
       sourceUrl: approved.sourceUrl,
       applicationUrl: approved.applicationUrl,
       sourceContentSha256: row.posting.descriptionDigest ?? row.revision,

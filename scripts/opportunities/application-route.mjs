@@ -1,0 +1,101 @@
+import { sources } from './employer-sources.ts';
+import { workdaySites, hasWorkdayId } from './workday-feed.ts';
+
+/**
+ * Confirm the vacancy-specific application destination and return how.
+ *
+ * Some SmartRecruiters forms sit behind a browser challenge. That is never
+ * worked around. With `acceptProtectedForm`, a challenge is accepted only after
+ * the employer's own apply link redirects to this exact active publication; the
+ * default used by hosted sync still requires the form itself to load.
+ */
+export async function verifyApplicationRoute(
+  key,
+  posting,
+  detail,
+  { acceptProtectedForm = false } = {},
+) {
+  // The Workday feed only keeps postings whose live record says canApply.
+  if (Object.hasOwn(workdaySites, key)) {
+    const site = workdaySites[key];
+    const url = new URL(posting.sourceUrl);
+    if (
+      url.origin !== 'https://' + site.host + '.myworkdayjobs.com' ||
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash ||
+      !url.pathname.includes('/' + site.site + '/job/') ||
+      !hasWorkdayId(url.pathname, posting.id) ||
+      posting.applicationUrl !== url.href + '/apply' ||
+      detail.inline?.jobReqId !== posting.id ||
+      detail.inline?.canApply !== true ||
+      detail.inline?.posted !== true
+    )
+      throw Error('application route');
+    const page = await fetch(posting.applicationUrl, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!page.ok || !/Application Page|workday/i.test(await page.text()))
+      throw Error('application check');
+    return 'employer record accepts applications';
+  }
+  const provider = sources[key].provider;
+  const url = new URL(posting.applicationUrl);
+  if (provider === 'pinpoint' || provider === 'teamtailor') {
+    // Pinpoint's form may reject HEAD. Confirm the actual vacancy-specific form with GET.
+    const response = await fetch(url, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (!response.ok) throw Error('application check');
+    const html = await response.text();
+    const applicationPath =
+      provider === 'teamtailor'
+        ? url.pathname
+        : url.pathname.replace(/\/new$/, '');
+    if (
+      !/<form[\s>]/i.test(html) ||
+      !/type=["']email["']/i.test(html) ||
+      !html.includes(applicationPath)
+    )
+      throw Error('public application form missing');
+    return 'application form';
+  }
+  let response = await fetch(url, {
+    method: 'HEAD',
+    redirect: 'manual',
+    signal: AbortSignal.timeout(6000),
+  });
+  if ([405, 501].includes(response.status)) {
+    response = await fetch(url, {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(8000),
+    });
+    await response.body?.cancel();
+  }
+  if (response.ok) return 'application page';
+  const redirect = response.headers.get('location');
+  if (provider === 'smartrecruiters' && response.status === 302 && redirect) {
+    const target = new URL(redirect, url);
+    const expected =
+      '/oneclick-ui/company/' +
+      sources[key].board +
+      '/publication/' +
+      detail.uuid;
+    if (
+      target.origin === 'https://jobs.smartrecruiters.com' &&
+      target.pathname.toLowerCase() === expected.toLowerCase()
+    ) {
+      const form = await fetch(target, {
+        redirect: 'error',
+        signal: AbortSignal.timeout(8_000),
+      });
+      if (form.ok) return 'application form';
+      if (acceptProtectedForm && form.status === 403)
+        return 'active publication redirect; form protected by browser challenge';
+    }
+  }
+  throw Error('application check');
+}

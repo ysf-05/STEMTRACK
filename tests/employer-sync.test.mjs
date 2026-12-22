@@ -129,15 +129,15 @@ test('public Lever and Ashby adapters retain stable IDs and listing-specific app
   assert.equal(wrong.complete, false);
 });
 
-test('triage never infers location from the employer and ranks UK before US and UAE', () => {
+test('triage never infers location from the employer and gives all seven launch markets equal weight', () => {
   const score = (location) =>
     triagePosting(
       'Engineering intern',
       'Currently enrolled undergraduate',
       location,
     ).priority;
-  assert(score('UK') > score('USA'));
-  assert(score('USA') > score('UAE'));
+  for(const location of ['USA','Canada','UK','Germany','France','UAE','Saudi Arabia'])
+    assert.equal(score(location),100);
   assert.equal(score('Remote'), 0);
   assert.equal(
     triagePosting('Weapons Systems Engineer Intern', '', 'UK').reason,

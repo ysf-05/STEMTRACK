@@ -7,10 +7,12 @@ export function syncHeartbeatSql({
   registered,
   successful,
   full,
+  completedNormally = true,
 }) {
   if (!full) return null;
   const latest = sqlText(attempted);
-  const completed = successful / registered >= 0.95 ? latest : 'null';
+  const completed =
+    completedNormally && successful / registered >= 0.95 ? latest : 'null';
   return `insert into private.opportunity_catalogue_health
     (environment,last_attempt_at,last_success_at,source_count,successful_sources)
     values (${sqlText(environment)},${latest},${completed},${registered},${successful})

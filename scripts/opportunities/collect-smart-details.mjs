@@ -1,3 +1,4 @@
+import { detailDue } from './scan-efficiency.mjs';
 import { collectSource, sources, pinpointDescription } from './source-pilot.ts';
 import {
   earlyCareerTitle,
@@ -8,7 +9,11 @@ import { writeFile, mkdir } from 'node:fs/promises';
 const dir = process.env.STEMTRACK_SYNC_ARTIFACTS ?? 'artifacts/backfill';
 const placement = (title) =>
   /\b(?:intern(?:ship)?|undergraduate|placement|co-op)\b/i.test(title);
-export async function collectSmartDetails(keys) {
+export async function collectSmartDetails(
+  keys,
+  monitored = new Set(),
+  previous = [],
+) {
   await mkdir(dir, { recursive: true });
   for (const key of keys) {
     if (!Object.hasOwn(sources, key)) throw Error('Unknown employer source');
@@ -47,38 +52,46 @@ export async function collectSmartDetails(keys) {
       sources[key],
       (id, detail) => inline.set(id, detail),
     );
-    await writeFile(dir + '/' + key + '.json', JSON.stringify(snapshot));
     const eligible = (snapshot.complete ? snapshot.postings : []).filter(
       (p) =>
-        p.triage.countries.length &&
-        (provider !== 'smartrecruiters' ||
-          /^en(?:-|$)/i.test(p.language ?? '')) &&
-        (earlyCareerTitle.test(p.title) ||
-          /\b(?:summer placement|sandwich placement|placement year|undergraduate placement)\b/i.test(
-            p.title,
-          ) ||
-          (/\b(?:analyst|associate|engineer|consultant|researcher)\b/i.test(
-            p.title,
-          ) &&
-            !/\b(?:senior|principal|staff|director|lead|head)\b/i.test(
+        monitored.has(p.id) ||
+        (p.triage.countries.length &&
+          p.triage.reason !== 'excluded-role' &&
+          (provider !== 'smartrecruiters' ||
+            /^en(?:-|$)/i.test(p.language ?? '')) &&
+          (earlyCareerTitle.test(p.title) ||
+            /\b(?:summer placement|sandwich placement|placement year|undergraduate placement)\b/i.test(
+              p.title,
+            ) ||
+            (/\b(?:analyst|associate|engineer|consultant|researcher)\b/i.test(
               p.title,
             ) &&
-            earlyCareerEvidence.test(
-              inline.get(p.id)?.descriptionPlain ??
-                inline.get(p.id)?.content ??
-                inline.get(p.id)?.description ??
-                '',
-            ))),
+              !/\b(?:senior|principal|staff|director|lead|head)\b/i.test(
+                p.title,
+              ) &&
+              earlyCareerEvidence.test(
+                inline.get(p.id)?.descriptionPlain ??
+                  inline.get(p.id)?.content ??
+                  inline.get(p.id)?.description ??
+                  '',
+              )))),
     );
     eligible.sort(
       (a, b) =>
         Number(placement(b.title)) - Number(placement(a.title)) ||
         b.triage.priority - a.triage.priority,
     );
+    const known = new Map(previous.map((row) => [row.posting.id, row]));
+    const due = eligible.filter((p) =>
+      detailDue(p, known.get(p.id), monitored, snapshot.collectedAt),
+    );
+    snapshot.candidateIds = eligible.map((p) => p.id);
+    snapshot.detailIds = due.map((p) => p.id);
+    await writeFile(dir + '/' + key + '.json', JSON.stringify(snapshot));
     let detailRetrieved = 0;
-    for (let i = 0; i < eligible.length; i += 3) {
+    for (let i = 0; i < due.length; i += 3) {
       await Promise.all(
-        eligible.slice(i, i + 3).map(async (p) => {
+        due.slice(i, i + 3).map(async (p) => {
           try {
             if (provider !== 'smartrecruiters') {
               if (inline.has(p.id)) {
@@ -129,7 +142,8 @@ export async function collectSmartDetails(keys) {
               inline.get(posting.id)?.descriptionPlain ?? '',
             ),
         ).length,
-        detailCandidates: eligible.length,
+        detailCandidates: due.length,
+        deferred: eligible.length - due.length,
       }),
     );
   }

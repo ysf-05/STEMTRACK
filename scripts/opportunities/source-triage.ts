@@ -1,4 +1,5 @@
 import { countryCode, type CountryCode } from '../../lib/geography.ts';
+import { isFinanceRole } from '../../lib/opportunities/editorial-exclusions.ts';
 
 const preferredMarkets: readonly CountryCode[] = [
   'GB',
@@ -25,25 +26,35 @@ export function triagePosting(
 ) {
   const countries = [
     ...new Set(
-      [...explicitCountries, ...location.split(/[,;|]|\s+[-–—]\s+/)].flatMap(
-        (value) => countryCode(value) ?? [],
-      ),
+      // Keep structured codes separate from ambiguous free text (CA and DE
+      // can also mean California and Delaware). Never infer from a city alone.
+      [
+        ...explicitCountries.flatMap((value) => countryCode(value) ?? []),
+        ...location.split(/[,;|]|\s+[-–—]\s+/).flatMap((value) => {
+          const token = value.trim();
+          if (/^(CA|DE)$/i.test(token)) return [];
+          if (/^(England|Scotland|Wales|Northern Ireland)$/i.test(token))
+            return ['GB' as const];
+          return countryCode(token) ?? [];
+        }),
+      ],
     ),
   ].sort((a, b) => preferredMarkets.indexOf(a) - preferredMarkets.indexOf(b));
   const text = `${title} ${description}`.replace(/<[^>]+>/g, ' ');
-  const reason = excluded.test(title)
-    ? 'excluded-role'
-    : excluded.test(text)
-      ? 'policy-review'
-      : !early.test(title)
-        ? 'outside-early-career-queue'
-        : !stem.test(text)
-          ? 'stem-review'
-          : !countries.length
-            ? 'location-review'
-            : student.test(text)
-              ? 'priority-university-review'
-              : 'eligibility-review';
+  const reason =
+    excluded.test(title) || isFinanceRole(title)
+      ? 'excluded-role'
+      : excluded.test(text)
+        ? 'policy-review'
+        : !early.test(title)
+          ? 'outside-early-career-queue'
+          : !stem.test(text)
+            ? 'stem-review'
+            : !countries.length
+              ? 'location-review'
+              : student.test(text)
+                ? 'priority-university-review'
+                : 'eligibility-review';
   const priority =
     reason === 'priority-university-review'
       ? 100
@@ -53,10 +64,6 @@ export function triagePosting(
   return {
     reason,
     countries,
-    priority: priority
-      ? priority +
-        preferredMarkets.length -
-        preferredMarkets.indexOf(countries[0])
-      : 0,
+    priority,
   };
 }

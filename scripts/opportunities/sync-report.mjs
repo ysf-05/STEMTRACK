@@ -31,6 +31,11 @@ for (const file of files) {
   const metadata = new Set([
     'source',
     'observed',
+    'sourceClosures',
+    'undergraduateAdditions',
+    'monitored',
+    'unconfirmed',
+    'recheckHolds',
     'held',
     'retired',
     'added',
@@ -59,6 +64,7 @@ for (const file of files) {
       held: 0,
       confirmedApplications: 0,
       netNew: 0,
+      undergraduateAdditions: 0,
       duplicates: 0,
     });
     const outcome = outcomes.find((row) => row.source === feed.source) ?? {};
@@ -76,6 +82,7 @@ for (const file of files) {
     );
     group.confirmedApplications += outcome.applicationLinksVerified ?? 0;
     group.netNew += outcome.added ?? 0;
+    group.undergraduateAdditions += outcome.undergraduateAdditions ?? 0;
     group.duplicates += Object.entries(outcome)
       .filter(([key]) => /duplicate/i.test(key))
       .reduce((sum, [, value]) => sum + (Number(value) || 0), 0);
@@ -86,11 +93,17 @@ for (const file of files) {
       : null;
   history.push({
     methods,
+    curated: rows.findLast((row) => row.event === 'curated-rechecks') ?? null,
     file,
     full: started?.full ?? false,
     finished: Boolean(completed),
+    quality: completed?.quality,
+    databaseResultBytes: completed?.databaseResultBytes,
+    failedBoards: completed?.failedBoards ?? [],
+    deferred: feeds.reduce((sum, row) => sum + (row.deferred ?? 0), 0),
     planned: started?.planned ?? completed?.planned ?? null,
-    reached: completed?.successful ?? outcomes.filter((row) => !row.error).length,
+    reached:
+      completed?.successful ?? outcomes.filter((row) => !row.error).length,
     failed: completed?.failed ?? null,
     checked: feeds.length,
     complete: feeds.filter((feed) => feed.complete).length,
@@ -102,6 +115,12 @@ for (const file of files) {
     published: outcomes.reduce((sum, row) => sum + (row.added ?? 0), 0),
     updated: outcomes.reduce((sum, row) => sum + (row.updated ?? 0), 0),
     held: outcomes.reduce((sum, row) => sum + (row.held ?? 0), 0),
+    monitored: outcomes.reduce((sum, row) => sum + (row.monitored ?? 0), 0),
+    unconfirmed: outcomes.reduce((sum, row) => sum + (row.unconfirmed ?? 0), 0),
+    recheckHolds: outcomes.reduce(
+      (sum, row) => sum + (row.recheckHolds ?? 0),
+      0,
+    ),
     linked: outcomes.reduce((sum, row) => sum + (row.adopted ?? 0), 0),
     retired: outcomes.reduce((sum, row) => sum + (row.retired ?? 0), 0),
     reviewReasons: reasons,

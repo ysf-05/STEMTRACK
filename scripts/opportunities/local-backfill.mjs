@@ -1,3 +1,14 @@
+import { deferRejection, scanQuality } from './scan-efficiency.mjs';
+import { checkCurated } from './curated-rechecks.mjs';
+import { workdaySites } from './workday-feed.ts';
+import {
+  collectSearch,
+  dueSearchBoards,
+  reconcileSearch,
+  searchBoards,
+} from './search-sync.mjs';
+import { verificationOutcomes } from './rechecks.mjs';
+import { reviewSnapshotReader } from './review-snapshot.mjs';
 import { PGlite } from '@electric-sql/pglite';
 import { readFile, stat, mkdir } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -8,6 +19,7 @@ import {
   reconcileSource,
   sources,
 } from './source-pilot.ts';
+import { verifyApplicationRoute } from './application-route.mjs';
 import { collectSmartDetails } from './collect-smart-details.mjs';
 import { classifyDetail } from './smart-detail-review.mjs';
 import { prepareSourceRefresh } from './source-refresh.ts';
@@ -24,6 +36,9 @@ import { createOpportunityRepository } from '../../lib/opportunities/repository.
 const directory = process.env.STEMTRACK_SYNC_ARTIFACTS ?? 'artifacts/backfill';
 await mkdir(directory, { recursive: true });
 const [mode, target, ...requestedSources] = process.argv.slice(2);
+const searchOnly =
+  requestedSources.length === 1 &&
+  ['search-due', 'search-all'].includes(requestedSources[0]);
 const hosted = mode === 'hosted-sync' || mode === 'hosted-check';
 const db = hosted
   ? hostedCatalogue(target, process.env.STEMTRACK_CATALOGUE_DATABASE_URL)
@@ -61,61 +76,21 @@ if (
   );
   await db.exec('commit');
 }
-async function verifyApplicationRoute(key, posting, detail) {
-  const provider = sources[key].provider;
-  const url = new URL(posting.applicationUrl);
-  if (provider === 'pinpoint' || provider === 'teamtailor') {
-    // Pinpoint's form may reject HEAD. Confirm the actual vacancy-specific form with GET.
-    const response = await fetch(url, {
-      redirect: 'error',
-      signal: AbortSignal.timeout(8_000),
-    });
-    if (!response.ok) throw Error('application check');
-    const html = await response.text();
-    const applicationPath =
-      provider === 'teamtailor'
-        ? url.pathname
-        : url.pathname.replace(/\/new$/, '');
-    if (
-      !/<form[\s>]/i.test(html) ||
-      !/type=["']email["']/i.test(html) ||
-      !html.includes(applicationPath)
-    )
-      throw Error('public application form missing');
-    return;
-  }
-  const response = await fetch(url, {
-    method: 'HEAD',
-    redirect: 'manual',
-    signal: AbortSignal.timeout(6000),
-  });
-  if (response.ok) return;
-  const redirect = response.headers.get('location');
-  if (provider === 'smartrecruiters' && response.status === 302 && redirect) {
-    const target = new URL(redirect, url);
-    const expected =
-      '/oneclick-ui/company/' +
-      sources[key].board +
-      '/publication/' +
-      detail.uuid;
-    if (
-      target.origin === 'https://jobs.smartrecruiters.com' &&
-      target.pathname.toLowerCase() === expected.toLowerCase()
-    ) {
-      const form = await fetch(target, {
-        redirect: 'error',
-        signal: AbortSignal.timeout(8_000),
-      });
-      if (form.ok) return;
-    }
-  }
-  throw Error('application check');
+if (!hosted && mode !== 'serve') {
+  await db.exec(await readFile('supabase/stemtrack-rechecks.sql', 'utf8'));
 }
 async function publicRows() {
   return (
     await db.query('select public.stemtrack_public_opportunities() as records')
   ).rows[0].records;
 }
+if (
+  hosted &&
+  searchOnly &&
+  target === 'production' &&
+  process.env.SEARCH_ENABLED !== 'true'
+)
+  throw Error('Production employer searches are disabled');
 if (hosted || mode === 'sync') {
   if (!hosted && target !== 'local')
     throw Error('Use sync local [source keys or all]');
@@ -123,12 +98,15 @@ if (hosted || mode === 'sync') {
     new Set(requestedSources).size !== requestedSources.length ||
     (requestedSources.length > 1 && requestedSources.includes('all')) ||
     requestedSources.some(
-      (key) => key !== 'all' && !Object.hasOwn(sources, key),
+      (key) => !searchOnly && key !== 'all' && !Object.hasOwn(sources, key),
     )
   )
     throw Error('Choose all or a list of distinct registered source keys');
-  const boards =
-    requestedSources.length && requestedSources[0] !== 'all'
+  const boards = searchOnly
+    ? requestedSources[0] === 'search-all'
+      ? searchBoards
+      : dueSearchBoards()
+    : requestedSources.length && requestedSources[0] !== 'all'
       ? requestedSources
       : Object.keys(sources);
   try {
@@ -136,7 +114,7 @@ if (hosted || mode === 'sync') {
       const {
         rows: [schema],
       } = await db.query(
-        "select to_regclass('private.opportunity_source_pilot') is not null as pilot, to_regclass('private.opportunity_source_audit') is not null as audit, to_regclass('private.opportunity_source_links') is not null as links, to_regclass('public.opportunity_source_availability') is not null as availability, to_regclass('private.opportunity_catalogue_health') is not null as health, to_regclass('private.opportunity_catalogue_sync_lease') is not null as lease, to_regprocedure('public.stemtrack_catalogue_health()') is not null as health_rpc",
+        "select to_regclass('private.opportunity_source_pilot') is not null as pilot, to_regclass('private.opportunity_source_audit') is not null as audit, to_regclass('private.opportunity_source_links') is not null as links, to_regclass('public.opportunity_source_availability') is not null as availability, to_regclass('private.opportunity_catalogue_health') is not null as health, to_regclass('private.opportunity_catalogue_sync_lease') is not null as lease, to_regprocedure('public.stemtrack_catalogue_health()') is not null as health_rpc, to_regprocedure('private.require_catalogue_rows(bigint,bigint)') is not null and (select count(*)=2 from information_schema.columns where table_schema='public' and table_name='opportunity_source_availability' and column_name in ('warning_since','first_failure_at')) as rechecks",
       );
       if (
         !schema?.pilot ||
@@ -145,10 +123,11 @@ if (hosted || mode === 'sync') {
         !schema.availability ||
         !schema.health ||
         !schema.lease ||
+        !schema.rechecks ||
         !schema.health_rpc
       )
         throw Error(
-          'Selected project needs the versioned source lifecycle and catalogue health schema before a catalogue run',
+          'Selected project needs the versioned source lifecycle, rechecks and catalogue health schema before a catalogue run',
         );
     }
     if (mode === 'hosted-check')
@@ -242,9 +221,10 @@ async function syncWithLease(keys) {
 }
 
 async function syncBoards(keys) {
+  const readReviews = reviewSnapshotReader(db);
   const started = new Date().toISOString();
   const allSources = Object.keys(sources);
-  const full = keys.length === allSources.length;
+  const full = !searchOnly && keys.length === allSources.length;
   console.log(
     JSON.stringify({
       event: 'run-start',
@@ -255,15 +235,42 @@ async function syncBoards(keys) {
     }),
   );
   let successful = 0;
+  const errors = [];
   for (const key of keys) {
     try {
-      await collectSmartDetails([key]);
-      successful += await importBoards([key], false);
+      const saved = await readSource(key);
+      const monitored = await monitoredRows(key);
+      if (searchOnly) await collectSearch(key, monitored, directory);
+      else
+        await collectSmartDetails(
+          [key],
+          new Set(
+            monitored
+              .filter((x) => x.availability !== 'closed')
+              .map((x) => x.record.sourceJobId),
+          ),
+          saved?.state.observations,
+        );
+      successful += await importBoards([key], false, readReviews, monitored, {
+        saved,
+        errors,
+      });
     } catch (error) {
-      process.exitCode = 1;
+      errors.push({ source: key, reason: error.message });
       console.log(JSON.stringify({ source: key, error: error.message }));
     }
   }
+  if (full) {
+    const result = await checkCurated(db);
+    console.log(JSON.stringify({ event: 'curated-rechecks', ...result }));
+  }
+  const quality = scanQuality({
+    full,
+    planned: keys.length,
+    reached: successful,
+    errors,
+  });
+  await reportCatalogue();
   const heartbeat = syncHeartbeatSql({
     environment: hosted ? target : 'staging',
     started,
@@ -271,69 +278,109 @@ async function syncBoards(keys) {
     registered: allSources.length,
     successful,
     full,
+    completedNormally: quality !== 'failed',
   });
   if (heartbeat) await db.exec(heartbeat);
   console.log(
     JSON.stringify({
       event: 'run',
+      quality,
+      databaseResultBytes: db.readBytes,
+      failedBoards: errors.map((x) => x.source),
       planned: keys.length,
       successful,
       failed: keys.length - successful,
     }),
   );
-  if (successful !== keys.length) process.exitCode = 1;
-  await reportCatalogue();
+  if (quality === 'failed') process.exitCode = 1;
 }
 
-async function importBoards(keys, summarize = true) {
+async function readSource(key) {
+  return (
+    await db.query(
+      'select state,version from private.opportunity_source_pilot where source_id=$1',
+      [key],
+    )
+  ).rows[0];
+}
+
+async function monitoredRows(key) {
+  const config = sources[key] ?? workdaySites[key];
+  const platform = config.provider + '-' + config.board.toLowerCase();
+  return (
+    await db.query(
+      `
+    select r.id,r.record,l.posting_id,a.availability
+    from private.opportunity_reviews r
+    left join private.opportunity_source_links l on l.opportunity_id=r.id
+    left join public.opportunity_source_availability a on a.opportunity_id=r.id
+    where r.publishable and r.source_platform=$1 and r.source_job_id is not null
+    and (l.source_id is null or l.source_id=$2)`,
+      [platform, key],
+    )
+  ).rows;
+}
+
+async function importBoards(
+  keys,
+  summarize = true,
+  readReviews = reviewSnapshotReader(db),
+  monitored,
+  context,
+) {
   let successful = 0;
   for (const key of keys) {
-    if (!Object.hasOwn(sources, key)) throw Error('Unknown source');
+    if (
+      !Object.hasOwn(sources, key) &&
+      !(searchOnly && searchBoards.includes(key))
+    )
+      throw Error('Unknown source');
     const file = directory + '/' + key + '.json';
     const snap = await json(file);
-    if (Date.now() - Date.parse(snap.collectedAt) > 3600000) {
+    if (
+      snap.source !== key ||
+      !Number.isFinite(Date.parse(snap.collectedAt)) ||
+      Date.parse(snap.collectedAt) > Date.now() ||
+      Date.now() - Date.parse(snap.collectedAt) > 3600000
+    ) {
       console.log(
         JSON.stringify({ source: key, error: 'Source snapshot expired' }),
       );
       continue;
     }
-    const saved = (
-      await db.query(
-        'select state,version from private.opportunity_source_pilot where source_id=$1',
-        [key],
-      )
-    ).rows[0];
-
-    const reconciled = reconcileSource(
-      saved?.state ?? { observations: [] },
-      snap,
+    const saved = context ? context.saved : await readSource(key);
+    if (
+      saved &&
+      Date.parse(saved.state.lastRun) >= Date.parse(snap.collectedAt)
+    )
+      throw Error('Source snapshot already consumed');
+    const existing = monitored ?? (await monitoredRows(key));
+    const known = new Map(
+      existing.map((item) => [item.record.sourceJobId, item]),
     );
+    const outcomes = new Map();
+    const previous = saved?.state ?? { observations: [] };
+    const selected =
+      snap.candidateIds && new Set([...snap.candidateIds, ...known.keys()]);
+    const inspectedIds = snap.detailIds && new Set(snap.detailIds);
+    const reconciled = searchOnly
+      ? reconcileSearch(previous, snap)
+      : reconcileSource(previous, snap, selected);
+    if (reconciled.error)
+      context?.errors.push({ source: key, reason: reconciled.error });
     const state = reconciled.error
       ? reconciled
       : expireReviewed(
-          await confirmMissingPostings(reconciled, key),
+          searchOnly
+            ? reconciled
+            : await confirmMissingPostings(
+                reconciled,
+                key,
+                fetch,
+                new Set(known.keys()),
+              ),
           new Date().toISOString(),
         );
-    const existing = (
-      await db.query(
-        'select posting_id, record from private.opportunity_source_links join private.opportunity_reviews on id=opportunity_id where source_id=$1',
-        [key],
-      )
-    ).rows;
-    const bound = new Map(
-      existing.map((item) => [item.posting_id, item.record]),
-    );
-    const platform =
-      sources[key].provider + '-' + sources[key].board.toLowerCase();
-    const unlinked = (
-      await db.query(
-        "select id, record from private.opportunity_reviews where publishable and record->>'sourcePlatform'=$1 and not exists (select 1 from private.opportunity_source_links where opportunity_id=id)",
-        [platform],
-      )
-    ).rows;
-    const adoptable = new Map(
-      unlinked.map((item) => [item.record.sourceJobId, item]),
-    );
     const adoptions = [];
     const prior = new Map(
       saved?.state.observations.map((item) => [item.posting.id, item]),
@@ -347,14 +394,33 @@ async function importBoards(keys, summarize = true) {
     const inspected = new Set();
     const count = (reason) => (report[reason] = (report[reason] ?? 0) + 1);
     const reqNumbers = new Set();
+    const observed = new Set(snap.postings.map((p) => p.id));
     for (const row of state.observations) {
+      const original = known.get(row.posting.id);
+      const published = original?.record;
+      if (original?.posting_id && original.posting_id !== row.posting.id)
+        throw Error('Bound posting identity mismatch');
+      if (published && !state.error) {
+        if (
+          ['closed', 'archived'].includes(row.status) &&
+          (original.posting_id ||
+            row.lifecycleDecision?.at === snap.collectedAt)
+        )
+          outcomes.set(row.posting.id, 'closed');
+        if (row.status === 'held') outcomes.set(row.posting.id, 'review');
+      }
       if (
         row.missingSince ||
         state.error ||
         ['closed', 'archived', 'held'].includes(row.status)
       )
         continue;
-      const published = bound.get(row.posting.id);
+      if (original?.availability === 'closed') continue;
+      // Files from a previous snapshot, including old Workday detail, cannot prove activity.
+      if (!observed.has(row.posting.id)) continue;
+      if (inspectedIds && !inspectedIds.has(row.posting.id)) continue;
+      delete row.rejectedAt;
+      let checkingApplication = false;
       const path = directory + '/' + key + '-' + row.posting.id + '.json';
       try {
         if ((await stat(path)).mtimeMs < Date.parse(snap.collectedAt))
@@ -374,61 +440,47 @@ async function importBoards(keys, summarize = true) {
           updated,
           detail,
           new Date().toISOString(),
+          { allStages: true },
         );
+        checkingApplication = true;
         await verifyApplicationRoute(key, approved.posting, detail);
+        checkingApplication = false;
         count('applicationLinksVerified');
         const requisition =
-          detail.refNumber ?? (detail.inline && approved.posting.id);
+          detail.refNumber ??
+          detail.inline?.requisition_id ??
+          detail.inline?.internal_job_id ??
+          (detail.inline && approved.posting.id);
         if (!requisition || reqNumbers.has(requisition))
           throw Error('duplicate requisition');
         reqNumbers.add(requisition);
         const candidate = sourceCandidate(key, approved, copy);
-        const original = adoptable.get(row.posting.id);
-        if (
-          !published &&
-          original &&
-          [
-            'id',
-            'sourceUrl',
-            'applicationUrl',
-            'title',
-            'educationStages',
-            'deadline',
-            'opportunityType',
-          ].every(
-            (field) =>
-              JSON.stringify(candidate.record[field]) ===
-              JSON.stringify(original.record[field]),
-          )
-        ) {
-          Object.assign(row, {
-            eligibilityReview: approved.eligibilityReview,
-            detailDigest: hash,
-            status: 'active',
-          });
-          adoptions.push([key, row.posting.id, original.id]);
-          continue;
-        }
         if (published) {
-          if (published.sourceJobId !== row.posting.id)
-            throw Error('bound posting identity mismatch');
-          const unchanged = prior.get(row.posting.id)?.detailDigest === hash;
+          const unchanged =
+            original.posting_id &&
+            prior.get(row.posting.id)?.detailDigest === hash;
           const refresh =
-            sources[key].provider === 'teamtailor' && !unchanged
+            sources[key]?.provider === 'teamtailor' &&
+            original.posting_id &&
+            !unchanged
               ? null
               : prepareSourceRefresh(published, candidate.record, unchanged);
           if (!refresh) {
             row.status = 'pending verification';
+            outcomes.set(row.posting.id, 'review');
             count('changed public facts held');
             continue;
           }
+          if (!original.posting_id)
+            adoptions.push([key, row.posting.id, original.id]);
+          outcomes.set(row.posting.id, 'verified');
           refreshes.push({ previous: published, refresh });
           Object.assign(row, {
             eligibilityReview: approved.eligibilityReview,
             detailDigest: hash,
             status: 'active',
           });
-          count('existing verified');
+          if (original.posting_id) count('existing verified');
           continue;
         }
         Object.assign(row, {
@@ -438,17 +490,25 @@ async function importBoards(keys, summarize = true) {
         });
         candidates.push({ candidate, row });
       } catch (e) {
+        if (!published && !checkingApplication && deferRejection(e.message))
+          row.rejectedAt = snap.collectedAt;
         if (
           published &&
-          [
-            'commercial role review',
-            'policy or intake review',
-            'qualification review',
-            'technical duties review',
-            'programme review',
-          ].includes(e.message)
+          !checkingApplication &&
+          e.code !== 'ENOENT' &&
+          e.message !== 'detail unavailable'
         ) {
           row.status = 'pending verification';
+          outcomes.set(
+            row.posting.id,
+            e.message === 'closed deadline'
+              ? 'closed'
+              : /^(finance-|excluded activity|below undergraduate degree level|experienced role|past intake review|future intake or talent pool|school or mixed route review)/.test(
+                    e.message,
+                  )
+                ? 'review'
+                : 'unconfirmed',
+          );
         }
         if (published && prior.has(row.posting.id))
           row.lastSeen = prior.get(row.posting.id).lastSeen;
@@ -456,19 +516,32 @@ async function importBoards(keys, summarize = true) {
         else if (published) count('bound detail unavailable');
       }
     }
-    const write = await db.exec(
-      writeSourceSql(key, saved?.version ?? 0, state),
+    state.rechecks = verificationOutcomes(
+      existing,
+      saved?.state.rechecks,
+      outcomes,
+      snap.collectedAt,
     );
-    const updated = write.at(-1)?.rows[0];
-    if (!updated)
-      throw Error('Concurrent source update; the next run can retry');
+    report.monitored = known.size;
+    report.unconfirmed = Object.values(state.rechecks).filter(
+      (x) => x.status === 'unconfirmed',
+    ).length;
+    report.recheckHolds = Object.values(state.rechecks).filter(
+      (x) => x.status === 'review',
+    ).length;
+    const updates = [writeSourceSql(key, saved?.version ?? 0, state, true)];
     report.lastSuccessfulRefresh = state.lastSuccess ?? null;
     report.held = state.observations.filter(
       (row) =>
         row.status === 'pending verification' &&
-        (inspected.has(row.posting.id) || bound.has(row.posting.id)),
+        (inspected.has(row.posting.id) || known.has(row.posting.id)),
     ).length;
-    report.retired = state.observations.filter(
+    report.retired = existing.filter(
+      ({ record, availability }) =>
+        availability !== 'closed' &&
+        outcomes.get(record.sourceJobId) === 'closed',
+    ).length;
+    report.sourceClosures = state.observations.filter(
       (row) =>
         row.status === 'closed' &&
         prior.get(row.posting.id)?.status !== 'closed',
@@ -481,16 +554,13 @@ async function importBoards(keys, summarize = true) {
         projection: refresh.public_record,
       }));
       const rows = sqlText(JSON.stringify(changes));
-      const result = await db.exec(`with updated as (
+      updates.push(`with updated as (
         update private.opportunity_reviews as review
         set record=change.record,public_record=change.projection
         from jsonb_to_recordset(${rows}::jsonb)
           as change(id text, previous jsonb, record jsonb, projection jsonb)
         where review.id=change.id and review.record=change.previous returning review.id
-      ) select count(*)::int as updated from updated;`);
-      const outcome = result.at(-1)?.rows[0];
-      if (Number(outcome?.updated ?? outcome?.value) !== refreshes.length)
-        throw Error('Concurrent catalogue refresh');
+      ) select private.require_catalogue_rows(count(*),${refreshes.length}) from updated;`);
       for (const { previous, refresh } of refreshes)
         if (previous.deadline !== refresh.record.deadline)
           count('deadlineUpdates');
@@ -504,16 +574,14 @@ async function importBoards(keys, summarize = true) {
       sqlText(key) +
       ';\n';
     if (adoptions.length) {
-      await db.exec('begin;\n' + linksSql(adoptions) + 'commit;\n');
+      updates.push(linksSql(adoptions));
       report.adopted = adoptions.length;
     }
+    // Commit verification dates, the availability projection and recovered links together.
+    await db.exec(['begin;', ...updates, 'commit;'].join('\n'));
     for (let i = 0; i < candidates.length; i += 20) {
       const chunk = candidates.slice(i, i + 20);
-      const rows = (
-        await db.query(
-          'select record,public_record,position from private.opportunity_reviews',
-        )
-      ).rows;
+      const rows = await readReviews();
       const batch = prepareOpportunityBatch(
         {
           rows,
@@ -526,6 +594,12 @@ async function importBoards(keys, summarize = true) {
         },
       );
       for (const skip of batch.report.skipped) count(skip.reason);
+      report.held += batch.report.skipped.length;
+      report.undergraduateAdditions =
+        (report.undergraduateAdditions ?? 0) +
+        batch.accepted.filter(({ record }) =>
+          record.educationStages.includes('Undergraduate'),
+        ).length;
       if (!batch.accepted.length) continue;
       const links = batch.accepted.map((x) => [
         key,
@@ -541,7 +615,11 @@ async function importBoards(keys, summarize = true) {
       report.added = (report.added ?? 0) + links.length;
     }
     console.log(JSON.stringify({ source: key, ...report }));
-    if (snap.complete && !state.error && state.lastRun === snap.collectedAt)
+    if (
+      (snap.complete || searchOnly) &&
+      !state.error &&
+      state.lastRun === snap.collectedAt
+    )
       successful++;
   }
   if (summarize) await reportCatalogue();
@@ -553,6 +631,13 @@ async function reportCatalogue() {
   console.log(
     JSON.stringify({
       active: current.length,
+      warnings: current.filter((x) => x.sourceAvailability === 'warning')
+        .length,
+      checkedWithinSevenDays: current.filter(
+        (x) =>
+          x.sourceAvailability !== 'warning' &&
+          Date.now() - Date.parse(x.lastVerified) < 7 * 86400000,
+      ).length,
       byCountry: counts('locationDetails'),
       byStage: counts('educationStages'),
       byIndustry: counts('industries'),
