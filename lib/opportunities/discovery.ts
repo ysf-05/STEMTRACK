@@ -2,6 +2,9 @@ import type { Opportunity, PublicOpportunity } from '../../data/types.ts';
 import { opportunityStatus } from '../filters.ts';
 import { inUniversityScope } from './university.ts';
 import { isPublishableOpportunity } from './schema.ts';
+import { isEditoriallyExcluded } from './editorial-exclusions.ts';
+
+export { isEditoriallyExcluded };
 
 /** Public projections only: private review records never enter discovery or saves. */
 export function isPublicOpportunity(item: Opportunity): item is PublicOpportunity {
@@ -9,7 +12,7 @@ export function isPublicOpportunity(item: Opportunity): item is PublicOpportunit
 }
 
 export function isCurrentPublicOpportunity(item: Opportunity, now = new Date()): item is PublicOpportunity {
-  return isPublicOpportunity(item) && inUniversityScope(item) && !['Closed', 'Needs verification'].includes(opportunityStatus(item, now));
+  return isPublicOpportunity(item) && !isEditoriallyExcluded(item) && inUniversityScope(item) && !['Closed', 'Needs verification'].includes(opportunityStatus(item, now));
 }
 
 export const overlap = (left: readonly string[], right: readonly string[]) =>

@@ -5,6 +5,9 @@
   "compatibility_date": "2026-05-22",
   "compatibility_flags": ["nodejs_compat"],
   "main": "worker.ts",
+  "kv_namespaces": [
+    { "binding": "PUBLIC_CATALOGUE_CACHE", "id": "f4f594825d5d4f3bbc7f97e52cc36ec7" }
+  ],
   "assets": {
     "directory": "dist/client",
     "not_found_handling": "none",

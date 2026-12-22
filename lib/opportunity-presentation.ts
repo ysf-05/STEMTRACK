@@ -16,6 +16,11 @@ export function canApplyToOpportunity(opportunity: Opportunity): boolean {
 
 export function opportunityRecordLabel(opportunity: Opportunity): string {
   if (opportunity.isDemo) return 'Demo opportunity';
+  if (opportunity.recordKind === 'public') {
+    if (opportunity.sourceAvailability === 'warning') return 'Opening unconfirmed';
+    if (opportunity.sourceAvailability === 'review') return 'Needs verification';
+    if (opportunity.sourceAvailability === 'closed') return 'Closed';
+  }
   return isVerifiedOpportunity(opportunity)
     ? 'Verified opportunity'
     : 'Needs verification';

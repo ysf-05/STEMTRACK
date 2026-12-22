@@ -13,7 +13,7 @@ const repository = createOpportunityRepository(records);
 const origin = 'https://production.example';
 const hour = 3600_000;
 
-function setup() {
+function setup(shared) {
   let now = 1_800_000_000_000;
   const data = new Map();
   const cache = {
@@ -30,7 +30,7 @@ function setup() {
   };
   return {
     read: (fetchSnapshot, project = origin) =>
-      loadCachedOpportunitySnapshot(cache, project, fetchSnapshot, () => now),
+      loadCachedOpportunitySnapshot(cache, project, fetchSnapshot, () => now, shared),
     advance: (ms) => {
       now += ms;
     },
@@ -69,4 +69,30 @@ test('failed refreshes back off and can only serve the last successful snapshot 
   await assert.rejects(read(restricted), /HTTP 402/);
   await assert.rejects(read(restricted), /HTTP 402/);
   assert.equal(requests, 2);
+});
+
+test('cold regions share a validated public snapshot without restarting its age', async () => {
+  const values = new Map();
+  const shared = {
+    async get(key) { return values.get(key); },
+    async put(key, value) { values.set(key, value); },
+  };
+  let reads = 0;
+  const originRead = async () => { reads++; return repository; };
+  await setup(shared).read(originRead);
+  const other = setup(shared);
+  other.advance(2.9 * hour);
+  await other.read(originRead);
+  assert.equal(reads, 1);
+  other.advance(.2 * hour);
+  await other.read(originRead);
+  assert.equal(reads, 2);
+  await setup(shared).read(originRead, 'https://different.example');
+  assert.equal(reads, 3);
+  for (const k of values.keys()) values.set(k, '{"at":1800000000000,"records":[{"private":true}]}');
+  await setup(shared).read(originRead);
+  assert.equal(reads, 4);
+  const offline = setup(shared);
+  offline.advance(24 * hour);
+  await assert.rejects(offline.read(async () => { throw Error('offline'); }), /offline/);
 });

@@ -311,3 +311,5 @@
 .personalisation-progress span{transition:width .35s ease-out}
 @media(max-width:700px){.stem-connection{padding:0 14px;height:30px}.stem-connection svg{height:30px}}
 @media(prefers-reduced-motion:reduce){.stem-connection__signal,.discover-network__pulse{animation:none;display:none}.personalisation-progress span{transition:none}}
+
+.verification-warning { color: var(--warning, currentColor); font-weight: 600; font-size: .85em; }

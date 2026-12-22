@@ -49,6 +49,7 @@ export function OpportunityDetail({
     company = opportunity.companyId
       ? companies.find((item) => item.id === opportunity.companyId)
       : undefined;
+  const warning = opportunity.recordKind === 'public' && opportunity.sourceAvailability === 'warning';
   const verified = isVerifiedOpportunity(opportunity);
   const canApply = canApplyToOpportunity(opportunity);
   const statusClass = opportunityStatusClass(status);
@@ -74,6 +75,7 @@ export function OpportunityDetail({
         <h1>{opportunity.title}</h1>
         <RoleCategoryLabel category={opportunityRoleCategory(opportunity)} />
         <p>{opportunity.summary}</p>
+        {warning && <p className="verification-warning">We couldn’t confirm that applications are still open. Check the employer’s listing before applying.</p>}
         <DetailHeroFooter tags={opportunity.stemFields} label="Accepted STEM fields">{isPublicOpportunity(opportunity) && <SaveButton type="opportunity" id={opportunity.id} title={opportunity.title} />}</DetailHeroFooter>
       </section>
       <section className="opportunity-detail-layout">
@@ -131,6 +133,8 @@ export function OpportunityDetail({
             <h2>{verified ? 'Apply directly with the employer' : 'Verify before you act'}</h2>
             <p>{opportunity.isDemo
               ? 'No real application link is provided for this demo record. A verified live record can display its official source, reviewed date, deadline and external application route here.'
+              : warning
+                ? 'The latest checks were inconclusive. Use the official listing to confirm availability.'
               : verified
                 ? 'STEMTRACK has checked this opportunity against the official source. Review the employer’s listing before applying.'
                 : 'This record does not yet have a verified application route. Check the official source before taking action.'}</p>

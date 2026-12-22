@@ -1,11 +1,12 @@
 import type { PublicOpportunity } from '../../data/types.ts';
 import { createOpportunityRepository } from './repository.ts';
 import { loadSupabaseOpportunityRepository } from './supabase.ts';
-import { loadCachedOpportunitySnapshot } from './snapshot-cache.ts';
+import { loadCachedOpportunitySnapshot, type SharedSnapshotStore } from './snapshot-cache.ts';
 
 export interface OpportunitySourceConfig {
   STEMTRACK_OPPORTUNITY_SOURCE?: string;
   STEMTRACK_OPPORTUNITY_FAILURE_POLICY?: string;
+  PUBLIC_CATALOGUE_CACHE?: SharedSnapshotStore;
   SUPABASE_URL?: string;
   SUPABASE_PUBLISHABLE_KEY?: string;
 }
@@ -21,7 +22,7 @@ export async function resolveOpportunitySource(config: OpportunitySourceConfig, 
     const credentials = { url: config.SUPABASE_URL, publishableKey: config.SUPABASE_PUBLISHABLE_KEY };
     const readOrigin = () => loadSupabaseOpportunityRepository(credentials, fetcher);
     return await (snapshotCache
-      ? loadCachedOpportunitySnapshot(snapshotCache, new URL(credentials.url).origin, readOrigin)
+      ? loadCachedOpportunitySnapshot(snapshotCache, new URL(credentials.url).origin, readOrigin, Date.now, config.PUBLIC_CATALOGUE_CACHE)
       : readOrigin());
   } catch (error) {
     const known = ['Missing Supabase public-read configuration', 'Invalid public opportunity snapshot', 'Duplicate public opportunity identity', 'Invalid Supabase project URL', 'A Supabase publishable key is required; privileged and legacy keys are not accepted'];

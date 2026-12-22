@@ -67,6 +67,9 @@ export function OpportunityRow({
         {educationStages.map((stage) => stages[stage] ?? stage).join(' · ')}
       </span>
       <div className="catalogue-row__date">
+        {opportunity.recordKind === 'public' && opportunity.sourceAvailability === 'warning' && (
+          <strong className="verification-warning">Opening unconfirmed</strong>
+        )}
         {age && (
           <time dateTime={age.date} title={age.date}>
             {age.label}

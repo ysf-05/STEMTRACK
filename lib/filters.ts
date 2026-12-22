@@ -1,3 +1,4 @@
+import { isEditoriallyExcluded } from './opportunities/editorial-exclusions.ts';
 import type { Opportunity, OpportunityStatus, Preferences } from '@/data/types';
 import { isPublishableOpportunity } from './opportunities/schema.ts';
 
@@ -86,6 +87,7 @@ export function filterOpportunities(
     const category =
       q || filters.category ? opportunityRoleCategory(item) : undefined;
     return (
+      !isEditoriallyExcluded(item) &&
       inUniversityScope(item) &&
       (filters.status ||
         !['Closed', 'Needs verification'].includes(
@@ -98,6 +100,7 @@ export function filterOpportunities(
           item.summary,
           opportunityFunction(item),
           category && roleCategories[category],
+          ...item.stemFields,
           ...item.tags,
         ]
           .join(' ')
