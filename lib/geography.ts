@@ -46,3 +46,19 @@ export function opportunityCountries(item: { locationDetails?: readonly { countr
 export function employerCountries(item: { locations: readonly string[] }): CountryCode[] {
   return opportunityCountries(item);
 }
+
+/** One pass across a snapshot. Multi-site roles count once per country and region. */
+export function opportunityLocationCounts(items: readonly Parameters<typeof opportunityCountries>[0][]) {
+  const counts = new Map<string, number>();
+  function increment(key: string) {
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  for (const row of items) {
+    const codes = opportunityCountries(row);
+    codes.forEach(increment);
+    for (const group of locationGroups) {
+      if (codes.some(code => Object.hasOwn(group.countries, code))) increment(group.region);
+    }
+  }
+  return counts;
+}

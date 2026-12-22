@@ -83,7 +83,15 @@ if (built.vars?.STEMTRACK_OPPORTUNITY_SOURCE === 'supabase') {
   }
   await appendFile(
     'dist/client/_headers',
-    '\nhttps://:worker.:account.workers.dev/*\n  X-Robots-Tag: noindex\n',
+    [
+      '',
+      'https://:worker.:account.workers.dev/*',
+      '  X-Robots-Tag: noindex',
+      ...['/ridge.webp', '/trail.webp', '/favicon.svg', '/favicon.ico'].flatMap(
+        (path) => [path, '  Cache-Control: public, max-age=86400'],
+      ),
+      '',
+    ].join('\n'),
   );
   console.log('Prepared ' + pages.length + ' catalogue-free static pages.');
 }

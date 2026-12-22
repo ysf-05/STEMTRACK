@@ -1,7 +1,7 @@
 import Site from '@/components/site';
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
-import { metadataForPath } from '@/lib/site-metadata';
+import { metadataForPath } from '@/lib/site-metadata.server';
 import { isKnownPath } from '@/lib/routes';
 
 export async function generateMetadata({

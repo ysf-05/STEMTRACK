@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useState,
+  useRef,
   type ReactNode,
 } from 'react';
 import type { PublicOpportunity } from '@/data/types';
@@ -37,24 +38,36 @@ export function OpportunityDataProvider({
   children: ReactNode;
 }) {
   const [items, populate] = useState(initial);
-  const [requested, request] = useState(false);
   const [failed, fail] = useState(false);
-  const load = useCallback(() => request(true), []);
+  const pending = useRef(false);
+  const checked = useRef(0);
+  const load = useCallback(() => {
+    // Revalidate on use, never poll a hidden tab or block an in-session switch.
+    if (initial || pending.current || Date.now() - checked.current < 60_000)
+      return;
+    pending.current = true;
+    readCatalogue()
+      .then(
+        (rows) => {
+          populate(rows);
+          fail(false);
+        },
+        () => fail(true),
+      )
+      .finally(() => {
+        checked.current = Date.now();
+        pending.current = false;
+      });
+  }, [initial]);
+
   useEffect(() => {
-    if (items || !requested || failed) return;
-    let active = true;
-    readCatalogue().then(
-      (rows) => {
-        if (active) populate(rows);
-      },
-      () => {
-        if (active) fail(true);
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [items, requested, failed]);
+    if (initial || !items) return;
+    function resume() {
+      if (document.visibilityState === 'visible') load();
+    }
+    document.addEventListener('visibilitychange', resume);
+    return () => document.removeEventListener('visibilitychange', resume);
+  }, [initial, items, load]);
   return (
     <OpportunityDataContext.Provider value={{ items, load, failed }}>
       {children}
@@ -63,13 +76,13 @@ export function OpportunityDataProvider({
 }
 
 const empty: PublicOpportunity[] = [];
-function useCatalogue(requested: boolean) {
+export function useCatalogue(requested: boolean) {
   const state = useContext(OpportunityDataContext);
   if (!state) throw Error('Opportunity data provider is required');
-  const { load, items } = state;
+  const { load } = state;
   useEffect(() => {
-    if (requested && !items) load();
-  }, [requested, items, load]);
+    if (requested) load();
+  }, [requested, load]);
   return state;
 }
 
@@ -92,24 +105,32 @@ export function CatalogueGate({
     <section className="station-banner" aria-busy={!failed}>
       <div>
         <h1>{title}</h1>
-        {failed ? (
-          <p role="alert">
-            Opportunities couldn’t load.{' '}
-            <button
-              type="button"
-              className="plain-link"
-              onClick={() => window.location.reload()}
-            >
-              Try again
-            </button>
-          </p>
-        ) : (
-          <output>Loading opportunities…</output>
-        )}
-        <noscript>
-          Enable JavaScript to browse the current opportunities.
-        </noscript>
+        <CatalogueStatus failed={failed} />
       </div>
     </section>
+  );
+}
+
+export function CatalogueStatus({ failed }: { failed: boolean }) {
+  return (
+    <>
+      {failed ? (
+        <p role="alert">
+          Opportunities couldn’t load.{' '}
+          <button
+            type="button"
+            className="plain-link"
+            onClick={() => window.location.reload()}
+          >
+            Try again
+          </button>
+        </p>
+      ) : (
+        <output>Loading opportunities…</output>
+      )}
+      <noscript>
+        Enable JavaScript to browse the current opportunities.
+      </noscript>
+    </>
   );
 }

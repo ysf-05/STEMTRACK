@@ -4,11 +4,20 @@ import test from 'node:test';
 import { PGlite } from '@electric-sql/pglite';
 import { opportunitiesV2 } from '../data/opportunities.ts';
 import { emptyOpportunityFilters, filterOpportunities, filtersFromSearchParams } from '../lib/filters.ts';
-import { locationMatches, opportunityCountries } from '../lib/geography.ts';
+import { locationMatches, opportunityCountries, opportunityLocationCounts } from '../lib/geography.ts';
 import { inUniversityScope } from '../lib/opportunities/university.ts';
 import { sanitisePreferences } from '../lib/preferences.ts';
 import { approveObservation, collectSource, expireReviewed, reconcileSource, reviewClosure } from '../scripts/opportunities/source-pilot.ts';
 import { assertStagingConnection, readSourceSql, writeSourceSql } from '../scripts/opportunities/source-pilot-store.ts';
+
+test('location counts include each role once per country and shared region', () => {
+  const counts = opportunityLocationCounts([
+    {locations: ['UK', 'UK', 'Germany', 'USA']},
+    {locations: ['USA'], locationDetails: [{country:'GB'}]},
+    {locations: ['Europe']},
+  ]);
+  assert.deepEqual(Object.fromEntries(counts), {GB:2, DE:1, US:1, Europe:2, 'North America':1});
+});
 
 test('legacy preferences preserve useful choices while requiring a new university stage', () => {
   const result = sanitisePreferences({ stage: ['School / Sixth Form'], locations: ['UK', 'USA', 'UAE', 'Middle East'], fields: ['Biology'] });

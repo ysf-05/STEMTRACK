@@ -16,20 +16,25 @@ export const controlledFields: Record<string, readonly string[]> = {
 };
 export const publicKeys = [...publicStrings, ...optionalStrings, ...publicArrays, ...optionalArrays, ...publicBooleans, 'recordKind', 'opportunityType', 'deadlineType', 'paidStatus', 'locationDetails'] as const;
 
+// Compile the fixed field lists once, rather than rebuilding them for every row.
+const keySet = new Set<string>(publicKeys);
+const arrays = [...publicArrays, ...optionalArrays];
+const controlled = Object.entries(controlledFields);
+
 export function assertPublicRecord(value: unknown): asserts value is PublicOpportunity {
   const fail = () => { throw new Error('Invalid public opportunity snapshot'); };
   if (!value || typeof value !== 'object' || Array.isArray(value)) return fail();
   const record = value as Record<string, unknown>;
-  if (Object.keys(record).some(key => key !== 'sourceAvailability' && !(publicKeys as readonly string[]).includes(key))) fail();
+  if (Object.keys(record).some(key => key !== 'sourceAvailability' && !keySet.has(key))) fail();
   if ('sourceAvailability' in record && record.sourceAvailability !== 'warning' && record.sourceAvailability !== 'review' && record.sourceAvailability !== 'closed') fail();
   for (const key of publicStrings) if (typeof record[key] !== 'string' || !record[key]) fail();
   for (const key of optionalStrings) if (key in record && typeof record[key] !== 'string') fail();
   for (const key of publicBooleans) if (typeof record[key] !== 'boolean') fail();
-  for (const key of [...publicArrays, ...optionalArrays]) {
+  for (const key of arrays) {
     if (!(key in record) && (optionalArrays as readonly string[]).includes(key)) continue;
     if (!Array.isArray(record[key]) || !(record[key] as unknown[]).every(v => typeof v === 'string')) fail();
   }
-  for (const [key, allowed] of Object.entries(controlledFields)) {
+  for (const [key, allowed] of controlled) {
     if (!(key in record) && ['workFormat', 'locationScope'].includes(key)) continue;
     const values = Array.isArray(record[key]) ? record[key] as unknown[] : [record[key]];
     if (!values.every(v => typeof v === 'string' && allowed.includes(v))) fail();

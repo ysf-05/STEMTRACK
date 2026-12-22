@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppLink as Link } from '@/components/shared/AppLink';
 import {
   ArrowRight,
@@ -18,7 +18,10 @@ import {
   Shuffle,
   X,
 } from 'lucide-react';
-import { usePublicOpportunities } from '@/components/opportunities/OpportunityDataProvider';
+import {
+  useCatalogue,
+  CatalogueStatus,
+} from '@/components/opportunities/OpportunityDataProvider';
 import { useStoredPreferences } from '@/hooks/use-preferences';
 import { useSavedItems } from '@/hooks/use-saved-items';
 import { locationGroups, locationLabel } from '@/lib/geography';
@@ -32,7 +35,7 @@ import {
 import { selectOpportunityMatches } from '@/lib/recommendations';
 import { DailyGames } from '@/components/games/DailyGames';
 
-import { opportunityCountries } from '@/lib/geography';
+import { opportunityLocationCounts } from '@/lib/geography';
 import { RoleFeed } from './HomeOpportunities';
 
 const types = [
@@ -48,8 +51,34 @@ const tabs = [
   ['Deadlines', Clock3],
   ['Saved', Bookmark],
 ] as const;
+function useTrailImage() {
+  const trail = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    const node = trail.current;
+    if (!node) return;
+    function show() {
+      node?.style.setProperty('--trail-image', 'url(/trail.webp)');
+    }
+    if (!('IntersectionObserver' in window)) return show();
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          show();
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '300px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  return trail;
+}
+
 export function Home() {
-  const catalogue = usePublicOpportunities(),
+  const trail = useTrailImage();
+  const { items, failed } = useCatalogue(true);
+  const catalogue = useMemo(() => items ?? [], [items]),
     profile = useStoredPreferences(),
     saved = useSavedItems();
   const [now] = useState(() => new Date());
@@ -66,19 +95,30 @@ export function Home() {
       ),
     [catalogue, now],
   );
-  const employers = new Set(active.map((r) => r.companyName)).size;
+  const { employers, counts } = useMemo(
+    () => ({
+      employers: new Set(active.map((r) => r.companyName)).size,
+      counts: opportunityLocationCounts(active),
+    }),
+    [active],
+  );
   const filtered = useMemo(
     () =>
-      filterOpportunities(
-        active,
-        { ...emptyOpportunityFilters, keyword, location, opportunityType },
-        now,
-      ),
+      !keyword && !location && !opportunityType
+        ? active
+        : filterOpportunities(
+            active,
+            { ...emptyOpportunityFilters, keyword, location, opportunityType },
+            now,
+          ),
     [active, keyword, location, opportunityType, now],
   );
   const matches = useMemo(
-    () => (profile ? selectOpportunityMatches(filtered, profile) : []),
-    [profile, filtered],
+    () =>
+      current === 'For you' && profile
+        ? selectOpportunityMatches(filtered, profile)
+        : [],
+    [profile, filtered, current],
   );
   const rows =
     current === 'For you'
@@ -117,8 +157,8 @@ export function Home() {
         <div className="frame">
           <h1>Discover</h1>
           <p>
-            <b>{active.length}</b> STEM opportunities at <b>{employers}</b>{' '}
-            employers
+            <b>{items ? active.length : '—'}</b> STEM opportunities at{' '}
+            <b>{items ? employers : '—'}</b> employers
           </p>
           <search>
             <form className="omni" action="/opportunities">
@@ -143,6 +183,7 @@ export function Home() {
                 </span>
                 <ChevronDown size={15} />
                 <select
+                  disabled={!items}
                   name="location"
                   value={location}
                   onChange={(e) => {
@@ -155,25 +196,11 @@ export function Home() {
                   {locationGroups.map((g) => (
                     <optgroup key={g.region} label={g.region}>
                       <option value={g.region}>
-                        All {g.region} (
-                        {
-                          active.filter((o) =>
-                            opportunityCountries(o).some((c) =>
-                              Object.hasOwn(g.countries, c),
-                            ),
-                          ).length
-                        }
-                        )
+                        All {g.region} ({counts.get(g.region) ?? 0})
                       </option>
                       {Object.entries(g.countries).map(([code, name]) => (
                         <option key={code} value={code}>
-                          {name} (
-                          {
-                            active.filter((o) =>
-                              opportunityCountries(o).some((c) => c === code),
-                            ).length
-                          }
-                          )
+                          {name} ({counts.get(code) ?? 0})
                         </option>
                       ))}
                     </optgroup>
@@ -215,7 +242,7 @@ export function Home() {
             <h2>
               Job feed{' '}
               <span aria-live="polite" aria-atomic="true">
-                {rows.length}
+                {items ? rows.length : '—'}
               </span>
             </h2>
             {hasFilter ? (
@@ -251,7 +278,11 @@ export function Home() {
               </button>
             ))}
           </fieldset>
-          {rows.length ? (
+          {!items ? (
+            <div className="station-empty" aria-busy={!failed}>
+              <CatalogueStatus failed={failed} />
+            </div>
+          ) : rows.length ? (
             <>
               <RoleFeed
                 items={rows.slice(0, 7)}
@@ -309,7 +340,7 @@ export function Home() {
         </section>
         <aside className="station-rail">
           <DailyGames />
-          <Link className="trail" href="/personalise">
+          <Link ref={trail} className="trail" href="/personalise">
             <Compass size={23} />
             <strong>Path Finder</strong>
             <span>
