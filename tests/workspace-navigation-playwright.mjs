@@ -44,6 +44,14 @@ try {
     const response = await page.goto(base, { waitUntil: 'commit' });
     const html = await response.text();
     assert.match(html, /<form class="omni"/);
+    assert.match(
+      html,
+      /<link rel="modulepreload" fetchpriority="high" href="[^"]+\/index-[^"]+\.js"/i,
+    );
+    assert.doesNotMatch(
+      html,
+      /<link rel="preload" href="[^"]+geist-mono[^"]+"/i,
+    );
     assert.match(html, /<link [^>]*href="\/api\/catalogue"[^>]*as="fetch"/);
     await ready('.feed-row');
     const started = await page.evaluate(() => performance.timeOrigin);

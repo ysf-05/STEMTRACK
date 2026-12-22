@@ -171,7 +171,7 @@ body .site-footer {
 }
 .sky > .frame {
   padding-block: clamp(48px, 4.4vw, 79px) clamp(72px, 6vw, 100px);
-  animation: arrive 0.4s ease both;
+  animation: settle 0.16s ease-out both;
 }
 .sky h1,
 .station-banner h1 {
@@ -421,7 +421,13 @@ body .site-footer {
   min-height: 93px;
   padding: 18px 0;
   border-bottom: 1px solid var(--line);
-  animation: arrive 0.22s ease-out;
+  animation: settle 0.14s ease-out;
+}
+/* Search and results are readable from the first frame. */
+@keyframes settle {
+  from {
+    transform: translateY(2px);
+  }
 }
 @keyframes arrive {
   from {
