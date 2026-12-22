@@ -183,3 +183,30 @@ test('an explicit cross-country posting keeps both countries and date evidence m
   assert.equal(review.deadline, '2027-01-07');
   assert.throws(() => inspect('30 November 2026'), /closed deadline/);
 });
+
+import { collectSmartDetails } from '../scripts/opportunities/collect-smart-details.mjs';
+test('current inline details use the same batch, independent of file timestamps or a previous run', async (t) => {
+  const job = {
+    id: 125,
+    title: 'Software Engineer Intern',
+    absolute_url: 'https://job-boards.greenhouse.io/earlycareers-px/jobs/125',
+    location: { name: 'London, United Kingdom' },
+    content: 'Engineering design',
+  };
+  let jobs = [job];
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ jobs, meta: { total: jobs.length } }),
+  );
+  const collect = async () => {
+    const batch = { memoryOnly: true, details: new Map() };
+    await collectSmartDetails(['physicsx-internships'], new Set(), [], batch);
+    return batch;
+  };
+  const first = await collect();
+  assert.equal(first.details.get('125').inline.content, 'Engineering design');
+  assert.deepEqual(first.snapshot.detailIds, ['125']);
+  jobs = [];
+  const second = await collect();
+  assert.equal(second.details.size, 0);
+  assert.deepEqual(second.snapshot.detailIds, []);
+});

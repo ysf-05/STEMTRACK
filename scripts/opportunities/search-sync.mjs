@@ -52,6 +52,7 @@ export async function collectSearch(
   monitored,
   directory,
   fetcher = fetch,
+  batch,
 ) {
   if (!searchBoards.includes(key)) throw Error('Employer search not enabled');
   const site = workdaySites[key];
@@ -92,15 +93,19 @@ export async function collectSearch(
       .map((x) => x.record.sourceUrl);
     const result = await collectWorkday(key, fetcher, site, links);
     snapshot = result.snapshot;
-    for (const [id, detail] of result.details)
-      await writeFile(
-        directory + '/' + key + '-' + id + '.json',
-        JSON.stringify(detail),
-      );
+    if (batch) batch.details = result.details;
+    if (!batch?.memoryOnly)
+      for (const [id, detail] of result.details)
+        await writeFile(
+          directory + '/' + key + '-' + id + '.json',
+          JSON.stringify(detail),
+        );
   } catch (error) {
     snapshot = { ...snapshotFailure, error: error.message };
   }
-  await writeFile(directory + '/' + key + '.json', JSON.stringify(snapshot));
+  if (batch) batch.snapshot = snapshot;
+  if (!batch?.memoryOnly)
+    await writeFile(directory + '/' + key + '.json', JSON.stringify(snapshot));
   console.log(
     JSON.stringify({
       event: 'feed',

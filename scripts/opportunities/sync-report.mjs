@@ -99,6 +99,8 @@ for (const file of files) {
     finished: Boolean(completed),
     quality: completed?.quality,
     databaseResultBytes: completed?.databaseResultBytes,
+    databaseSizeBytes: completed?.databaseSizeBytes,
+    stateSizeBytes: completed?.stateSizeBytes,
     failedBoards: completed?.failedBoards ?? [],
     deferred: feeds.reduce((sum, row) => sum + (row.deferred ?? 0), 0),
     planned: started?.planned ?? completed?.planned ?? null,

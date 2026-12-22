@@ -49,3 +49,34 @@ test('UK nations are explicit evidence and state abbreviations do not imply a co
   assert.deepEqual(countries('Toronto', ['CA']), ['CA']);
   assert.deepEqual(countries('Wilmington, DE, United States'), ['US']);
 });
+
+import { boardSnapshot } from '../scripts/opportunities/review-snapshot.mjs';
+
+test('one consistent read per board covers unlinked jobs, excludes other boards and returns an empty baseline', async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(`
+    create schema private;
+    create table private.opportunity_source_pilot(source_id text, state jsonb, version int);
+    create table private.opportunity_reviews(id text,record jsonb,publishable boolean,source_platform text,source_job_id text);
+    create table private.opportunity_source_links(opportunity_id text,posting_id text,source_id text);
+    create table public.opportunity_source_availability(opportunity_id text,availability text);
+    insert into private.opportunity_source_pilot values ('board','{"inventory":["x"]}',4);
+    insert into private.opportunity_reviews values ('one','{}',true,'platform','x'),('other','{}',true,'platform','z'),('legacy','{}',true,'platform','y');
+    insert into private.opportunity_source_links values ('one','x','board'),('other','z','different');
+    insert into public.opportunity_source_availability values ('one','active');`);
+    const first = await boardSnapshot(db, 'board', 'platform');
+    assert.equal(first.saved.version, 4);
+    assert.deepEqual(
+      first.monitored.map((x) => x.id),
+      ['legacy', 'one'],
+    );
+    assert.equal(first.monitored[1].availability, 'active');
+    assert.deepEqual(await boardSnapshot(db, 'empty', 'empty'), {
+      saved: null,
+      monitored: [],
+    });
+  } finally {
+    await db.close();
+  }
+});

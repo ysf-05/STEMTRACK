@@ -33,3 +33,24 @@ export function reviewSnapshotReader(db) {
     return [...next.values()].map((entry) => entry.value);
   };
 }
+
+// One server snapshot and one TLS connection per board. Keep the SQL version
+// for the subsequent compare-and-swap, including the missing-board case.
+export async function boardSnapshot(db, key, platform) {
+  const { rows } = await db.query(
+    `
+    select (select jsonb_build_object('state',state,'version',version)
+      from private.opportunity_source_pilot where source_id=$2) as saved,
+      coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'record', r.record,
+        'posting_id', l.posting_id,'availability',a.availability) order by r.id), '[]'::jsonb) as monitored
+    from private.opportunity_reviews r
+    left join private.opportunity_source_links l on l.opportunity_id=r.id
+    left join public.opportunity_source_availability a on a.opportunity_id=r.id
+    where r.publishable and r.source_platform=$1 and r.source_job_id is not null
+    and (l.source_id is null or l.source_id=$2)`,
+    [platform, key],
+  );
+  if (rows.length !== 1 || !Array.isArray(rows[0].monitored))
+    throw Error('Incomplete board baseline');
+  return rows[0];
+}

@@ -8,7 +8,7 @@ import {
   searchBoards,
 } from './search-sync.mjs';
 import { verificationOutcomes } from './rechecks.mjs';
-import { reviewSnapshotReader } from './review-snapshot.mjs';
+import { boardSnapshot, reviewSnapshotReader } from './review-snapshot.mjs';
 import { PGlite } from '@electric-sql/pglite';
 import { readFile, stat, mkdir } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -238,9 +238,10 @@ async function syncBoards(keys) {
   const errors = [];
   for (const key of keys) {
     try {
-      const saved = await readSource(key);
-      const monitored = await monitoredRows(key);
-      if (searchOnly) await collectSearch(key, monitored, directory);
+      const { saved, monitored } = await readBoard(key);
+      const batch = { details: new Map(), memoryOnly: hosted };
+      if (searchOnly)
+        await collectSearch(key, monitored, directory, fetch, batch);
       else
         await collectSmartDetails(
           [key],
@@ -250,9 +251,12 @@ async function syncBoards(keys) {
               .map((x) => x.record.sourceJobId),
           ),
           saved?.state.observations,
+          batch,
         );
-      successful += await importBoards([key], false, readReviews, monitored, {
+      successful += await importBoards([key], false, readReviews, {
+        batch,
         saved,
+        monitored,
         errors,
       });
     } catch (error) {
@@ -271,6 +275,14 @@ async function syncBoards(keys) {
     errors,
   });
   await reportCatalogue();
+  const usage = hosted
+    ? (
+        await db.query(`
+    select pg_database_size(current_database()) as database_bytes,
+      pg_total_relation_size('private.opportunity_source_pilot') as state_bytes
+  `)
+      ).rows[0]
+    : null;
   const heartbeat = syncHeartbeatSql({
     environment: hosted ? target : 'staging',
     started,
@@ -286,6 +298,8 @@ async function syncBoards(keys) {
       event: 'run',
       quality,
       databaseResultBytes: db.readBytes,
+      databaseSizeBytes: usage?.database_bytes,
+      stateSizeBytes: usage?.state_bytes,
       failedBoards: errors.map((x) => x.source),
       planned: keys.length,
       successful,
@@ -295,37 +309,19 @@ async function syncBoards(keys) {
   if (quality === 'failed') process.exitCode = 1;
 }
 
-async function readSource(key) {
-  return (
-    await db.query(
-      'select state,version from private.opportunity_source_pilot where source_id=$1',
-      [key],
-    )
-  ).rows[0];
-}
-
-async function monitoredRows(key) {
+function readBoard(key) {
   const config = sources[key] ?? workdaySites[key];
-  const platform = config.provider + '-' + config.board.toLowerCase();
-  return (
-    await db.query(
-      `
-    select r.id,r.record,l.posting_id,a.availability
-    from private.opportunity_reviews r
-    left join private.opportunity_source_links l on l.opportunity_id=r.id
-    left join public.opportunity_source_availability a on a.opportunity_id=r.id
-    where r.publishable and r.source_platform=$1 and r.source_job_id is not null
-    and (l.source_id is null or l.source_id=$2)`,
-      [platform, key],
-    )
-  ).rows;
+  return boardSnapshot(
+    db,
+    key,
+    config.provider + '-' + config.board.toLowerCase(),
+  );
 }
 
 async function importBoards(
   keys,
   summarize = true,
   readReviews = reviewSnapshotReader(db),
-  monitored,
   context,
 ) {
   let successful = 0;
@@ -336,7 +332,7 @@ async function importBoards(
     )
       throw Error('Unknown source');
     const file = directory + '/' + key + '.json';
-    const snap = await json(file);
+    const snap = context ? context.batch.snapshot : await json(file);
     if (
       snap.source !== key ||
       !Number.isFinite(Date.parse(snap.collectedAt)) ||
@@ -348,13 +344,12 @@ async function importBoards(
       );
       continue;
     }
-    const saved = context ? context.saved : await readSource(key);
+    const { saved, monitored: existing } = context ?? (await readBoard(key));
     if (
       saved &&
       Date.parse(saved.state.lastRun) >= Date.parse(snap.collectedAt)
     )
       throw Error('Source snapshot already consumed');
-    const existing = monitored ?? (await monitoredRows(key));
     const known = new Map(
       existing.map((item) => [item.record.sourceJobId, item]),
     );
@@ -429,9 +424,17 @@ async function importBoards(
       let checkingApplication = false;
       const path = directory + '/' + key + '-' + row.posting.id + '.json';
       try {
-        if ((await stat(path)).mtimeMs < Date.parse(snap.collectedAt))
-          throw Error('detail unavailable');
-        const detail = await json(path);
+        // Hosted details are scoped to this source and invocation. Never fall
+        // back to an older file when an employer detail request fails.
+        let detail;
+        if (context) {
+          detail = context.batch.details.get(row.posting.id);
+          if (!detail) throw Error('detail unavailable');
+        } else {
+          if ((await stat(path)).mtimeMs < Date.parse(snap.collectedAt))
+            throw Error('detail unavailable');
+          detail = await json(path);
+        }
         inspected.add(row.posting.id);
         const hash = createHash('sha256')
           .update(JSON.stringify(detail.inline ?? detail.jobAd.sections))

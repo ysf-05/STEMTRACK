@@ -13,7 +13,10 @@ export async function collectSmartDetails(
   keys,
   monitored = new Set(),
   previous = [],
+  batch,
 ) {
+  if (batch && keys.length !== 1) throw Error('One current batch per employer');
+
   await mkdir(dir, { recursive: true });
   for (const key of keys) {
     if (!Object.hasOwn(sources, key)) throw Error('Unknown employer source');
@@ -89,7 +92,17 @@ export async function collectSmartDetails(
     );
     snapshot.candidateIds = eligible.map((p) => p.id);
     snapshot.detailIds = due.map((p) => p.id);
-    await writeFile(dir + '/' + key + '.json', JSON.stringify(snapshot));
+    if (batch) batch.snapshot = snapshot;
+    if (!batch?.memoryOnly)
+      await writeFile(dir + '/' + key + '.json', JSON.stringify(snapshot));
+    async function capture(id, detail) {
+      batch?.details.set(id, detail);
+      if (!batch?.memoryOnly)
+        await writeFile(
+          dir + '/' + key + '-' + id + '.json',
+          JSON.stringify(detail),
+        );
+    }
     let detailRetrieved = 0;
     for (let i = 0; i < due.length; i += 3) {
       await Promise.all(
@@ -97,10 +110,7 @@ export async function collectSmartDetails(
           try {
             if (provider !== 'smartrecruiters') {
               if (inline.has(p.id)) {
-                await writeFile(
-                  dir + '/' + key + '-' + p.id + '.json',
-                  JSON.stringify({ inline: inline.get(p.id) }),
-                );
+                await capture(p.id, { inline: inline.get(p.id) });
                 detailRetrieved++;
               }
               return;
@@ -113,10 +123,7 @@ export async function collectSmartDetails(
               { signal: AbortSignal.timeout(10000), redirect: 'error' },
             );
             if (r.ok) {
-              await writeFile(
-                dir + '/' + key + '-' + p.id + '.json',
-                JSON.stringify(await r.json()),
-              );
+              await capture(p.id, await r.json());
               detailRetrieved++;
             }
           } catch (error) {
@@ -124,7 +131,8 @@ export async function collectSmartDetails(
           }
         }),
       );
-      await new Promise((r) => setTimeout(r, 200));
+      if (provider === 'smartrecruiters')
+        await new Promise((r) => setTimeout(r, 200));
     }
     console.log(
       JSON.stringify({
