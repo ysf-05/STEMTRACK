@@ -59,6 +59,7 @@ export default defineConfig(async ({command}) => {
     cacheDir: process.env.STEMTRACK_MONITOR_FIXTURE==='1' ? 'node_modules/.vite-heartbeat' : undefined,
     define: {
       'process.env.STEMTRACK_DEPLOYMENT_ENV': JSON.stringify(process.env.STEMTRACK_DEPLOYMENT_ENV ?? 'preview'),
+      'process.env.STEMTRACK_BROWSER_CATALOGUE': JSON.stringify(command === 'build' && source === 'supabase' ? '1' : '0'),
       'process.env.STEMTRACK_ARCADE_ENABLED': JSON.stringify(command === 'serve' || process.env.STEMTRACK_ARCADE_D1_ID ? '1' : '0'),
     },
     css: { postcss: { plugins: [tailwindcss()] } },

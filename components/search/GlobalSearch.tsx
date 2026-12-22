@@ -23,7 +23,6 @@ export function GlobalSearch({
 }: {
   trigger?: 'icon' | 'hero';
 }) {
-  const opportunitiesV2 = usePublicOpportunities();
   const shortcut = useSyncExternalStore(
     subscribePlatform,
     () => (/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'),
@@ -31,6 +30,7 @@ export function GlobalSearch({
   );
   const [open, setOpen] = useState(false),
     [query, setQuery] = useState('');
+  const opportunitiesV2 = usePublicOpportunities(open);
   useEffect(() => {
     const show = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {

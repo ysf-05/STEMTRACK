@@ -1,4 +1,5 @@
 'use client';
+import { useInitialQuery } from '@/hooks/use-initial-query';
 import { useState } from 'react';
 import { ArrowUpRight, ArrowRight } from 'lucide-react';
 import { industriesV2 } from '@/data/industries';
@@ -15,8 +16,9 @@ export function IndustryExplorer({
   field?: string;
   work?: string;
 }) {
-  const [subject, pick] = useState(field);
-  const [style, change] = useState(work);
+  const params = useInitialQuery();
+  const [subject, pick] = useState(params.get('field') ?? field);
+  const [style, change] = useState(params.get('work') ?? work);
   const catalogue = usePublicOpportunities().filter((x) =>
     isCurrentPublicOpportunity(x),
   );

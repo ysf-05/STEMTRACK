@@ -1,3 +1,5 @@
+import { catalogueResponse } from './lib/opportunities/catalogue-http';
+import { isProductionDeployment } from './lib/site-config';
 import handler from 'vinext/server/fetch-handler';
 import type { OpportunitySourceConfig } from './lib/opportunities/source-config';
 import { withOpportunityRequest } from './lib/opportunities/request-context';
@@ -13,6 +15,14 @@ function unavailable() {
 const worker = {
   async fetch(request: Request, env: OpportunitySourceConfig, ctx: ExecutionContext) {
     try {
+      const url = new URL(request.url);
+      if (env.STEMTRACK_OPPORTUNITY_SOURCE === 'supabase' && url.pathname.startsWith('/api/catalogue')) {
+        const edge = isProductionDeployment && url.pathname === '/api/catalogue'
+          ? await caches.open('stemtrack-opportunity-data').catch(() => undefined)
+          : undefined;
+        const response = await catalogueResponse(request, env, edge);
+        if (response) return response;
+      }
       const response = await withOpportunityRequest(() => handler.fetch(request, env, ctx));
       const supabase = env.STEMTRACK_OPPORTUNITY_SOURCE === 'supabase';
       if (supabase && response.status >= 500) {

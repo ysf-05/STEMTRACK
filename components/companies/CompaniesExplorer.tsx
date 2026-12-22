@@ -1,7 +1,7 @@
 'use client';
 import {isFinanceEmployer} from '@/lib/opportunities/editorial-exclusions';
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useInitialQuery } from '@/hooks/use-initial-query';
 import { Search, X } from 'lucide-react';
 import { companies } from '@/data/companies';
 import {
@@ -24,7 +24,7 @@ type Sort = 'featured' | 'az' | 'open';
 const COMPANY_BATCH_SIZE = 21;
 
 export function CompaniesExplorer() {
-  const params = useSearchParams();
+  const params = useInitialQuery();
   const opportunities = usePublicOpportunities();
   const hiringCountries = useMemo(() => {
     const byCompany = new Map<string, Set<CountryCode>>();

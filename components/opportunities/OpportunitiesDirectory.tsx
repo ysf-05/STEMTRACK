@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
-import type { MonitoringHeartbeat } from '@/lib/opportunities/monitoring';
+import { useInitialQuery } from '@/hooks/use-initial-query';
+import { parseMonitoringHeartbeat, type MonitoringHeartbeat } from '@/lib/opportunities/monitoring';
 import { selectOpportunityMatches } from '@/lib/recommendations';
 import { SaveSearch } from './SavedSearches';
 import { MonitoringStatus } from './MonitoringStatus';
@@ -35,12 +35,22 @@ import { OpportunityFilters } from './OpportunityFilters';
 
 const pageSize = 30;
 export function OpportunitiesDirectory({
-  heartbeat = null,
+  heartbeat: initialHeartbeat = null,
 }: {
   heartbeat?: MonitoringHeartbeat | null;
 }) {
+  const [heartbeat, setHeartbeat] = useState(initialHeartbeat);
+  useEffect(() => {
+    if (process.env.STEMTRACK_BROWSER_CATALOGUE !== '1') return;
+    const controller = new AbortController();
+    fetch('/api/catalogue-health', { signal: controller.signal })
+      .then(response => response.ok ? response.json() : null)
+      .then(value => { if (!controller.signal.aborted) setHeartbeat(parseMonitoringHeartbeat(value)); })
+      .catch(() => { /* Health is optional. */ });
+    return () => controller.abort();
+  }, []);
   const catalogue = usePublicOpportunities();
-  const searchParams = useSearchParams();
+  const searchParams = useInitialQuery();
   const preferences = useStoredPreferences();
   const [filters, setFilters] = useState<FilterState>(() =>
     filtersFromSearchParams(new URLSearchParams(searchParams.toString())),

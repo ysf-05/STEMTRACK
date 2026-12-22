@@ -99,3 +99,11 @@ git push origin main
 ```
 
 Cloudflare will build and deploy the reverted `main`. If several commits must be undone, ask a developer to review the exact range before reverting; do not force-push or reset the shared production branch.
+
+## Keeping navigation within Worker limits
+
+For Supabase builds, `scripts/render-pages.mts` runs the compiled Vinext application in local Wrangler with an isolated static source. Cloudflare serves the resulting public HTML from the static assets bundle. Keep this step in the build and leave assets ahead of Worker dispatch. Never bake the current listings, heartbeat or user state into those pages.
+
+The interactive directory and filters use JavaScript. They fetch the validated public projection from `/api/catalogue` with a one-minute browser cache. The Tracker separately requests `/api/catalogue-health`. Games and informational pages only request job data when search opens. Individual vacancy URLs still render the requested role and canonical metadata on the server. The sitemap uses the current repository. Existing KV and edge refresh windows still control origin traffic.
+
+Run `BASE_URL=http://127.0.0.1:8834 node tests/worker-navigation-playwright.mjs` against a compiled Supabase preview with a representative public fixture. This checks deep links, browser reuse, saved tools and an isolated failed read. On a public host the same test skips failure simulation. Verify the deployed site, the Workers Builds check and the Worker invocation outcomes for the deployed version. Static asset hits do not appear in Worker execution counts.

@@ -1,4 +1,5 @@
 import { DailyGames } from '@/components/games/DailyGames';
+import { CatalogueGate } from '@/components/opportunities/OpportunityDataProvider';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { Home } from '@/components/home/Home';
@@ -25,6 +26,15 @@ import { industriesV2 } from '@/data/industries';
 import { companies } from '@/data/companies';
 import { insightsV2 } from '@/data/insights';
 
+const cataloguePages: Record<string, string> = {
+  '/': 'Discover',
+  '/opportunities': 'Tracker',
+  '/companies': 'Companies',
+  '/industries': 'Industries',
+  '/personalise': 'Path Finder',
+  '/my-track': 'My Track',
+};
+
 function Missing() {
   return (
     <section className="pagehero static-hero">
@@ -44,12 +54,9 @@ export default async function Site({
   pathname: string;
   industryScope?: { field?: string; work?: string };
 }) {
-  const [repository, monitoring] = await Promise.all([
-    loadOpportunityRepository(),
-    pathname === '/opportunities' ? loadOpportunityMonitoring() : null,
-  ]);
-  const opportunitiesV2 = repository.listPublic();
   const [, section, slug] = pathname.split('/');
+  const deferred = process.env.STEMTRACK_BROWSER_CATALOGUE === '1';
+  const monitoring = pathname === '/opportunities' && !deferred ? await loadOpportunityMonitoring() : null;
   let page: React.ReactNode;
   if (pathname === '/') page = <Home />;
   else if (pathname === '/games')
@@ -69,16 +76,16 @@ export default async function Site({
   else if (pathname === '/opportunities')
     page = <OpportunitiesDirectory heartbeat={monitoring} />;
   else if (section === 'opportunities' && slug) {
-    const item = repository.findPublicBySlug(slug);
+    const item = (await loadOpportunityRepository()).findPublicBySlug(slug);
     page = item ? (
-      <OpportunityDetail opportunitiesV2={opportunitiesV2} opportunity={item} />
+      <OpportunityDetail opportunity={item} />
     ) : (
       <Missing />
     );
   } else if (section === 'careers' && slug) {
     const item = careersV2.find((value) => value.slug === slug);
     page = item ? (
-      <CareerDetail opportunitiesV2={opportunitiesV2} career={item} />
+      <CareerDetail career={item} />
     ) : (
       <Missing />
     );
@@ -87,7 +94,7 @@ export default async function Site({
   else if (section === 'industries' && slug) {
     const item = industriesV2.find((value) => value.slug === slug);
     page = item ? (
-      <IndustryDetail opportunitiesV2={opportunitiesV2} industry={item} />
+      <IndustryDetail industry={item} />
     ) : (
       <Missing />
     );
@@ -95,7 +102,7 @@ export default async function Site({
   else if (section === 'companies' && slug) {
     const item = companies.find((value) => value.slug === slug);
     page = item ? (
-      <CompanyDetail opportunitiesV2={opportunitiesV2} company={item} />
+      <CompanyDetail company={item} />
     ) : (
       <Missing />
     );
@@ -103,7 +110,7 @@ export default async function Site({
   else if (section === 'insights' && slug) {
     const item = insightsV2.find((value) => value.slug === slug);
     page = item ? (
-      <InsightArticle opportunitiesV2={opportunitiesV2} insight={item} />
+      <InsightArticle insight={item} />
     ) : (
       <Missing />
     );
@@ -114,6 +121,10 @@ export default async function Site({
   )
     page = <StaticPage kind={pathname.slice(1) as StaticPageKind} />;
   else page = <Missing />;
+  const title = cataloguePages[pathname];
+  if (deferred && title) page = (
+    <CatalogueGate title={title}>{page}</CatalogueGate>
+  );
   return (
     <>
       <div className="landscape" aria-hidden="true" />

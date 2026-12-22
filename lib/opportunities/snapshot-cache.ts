@@ -18,6 +18,13 @@ const freshFor = 6 * 60 * 60 * 1000;
 const keepFor = 24 * 60 * 60;
 const retryAfter = 10 * 60;
 
+// The edge key and capture timestamp are authoritative. Reuse only a validated
+// public projection for the same project and timestamp. Bound to one snapshot
+// per Worker isolate. No Request, Response, user data or pending IO is retained.
+let recent:
+  | { project: string; at: number; repository: OpportunityRepository }
+  | undefined;
+
 /** Cache validated public data only. Never cache HTML, RSC or a fallback seed. */
 export async function loadCachedOpportunitySnapshot(
   cache: Cache,
@@ -61,10 +68,23 @@ export async function loadCachedOpportunitySnapshot(
     if (hit) {
       const at = Number(hit.headers.get('X-Snapshot-At'));
       if (at > 0 && at <= now() && now() - at < keepFor * 1000) {
+        if (
+          shared &&
+          now() - at < ttl &&
+          recent?.project === projectOrigin &&
+          recent.at === at
+        ) {
+          // A cloned stream can wait for its other reader indefinitely.
+          void hit.body?.cancel().catch(() => undefined);
+          return recent.repository;
+        }
         const records: unknown = await hit.json();
         assertPublicSnapshot(records);
         const repository = createOpportunityRepository(records);
-        if (now() - at < ttl) return repository;
+        if (now() - at < ttl) {
+          if (shared) recent = { project: projectOrigin, at, repository };
+          return repository;
+        }
         saved = repository;
         savedAt = at;
       }
@@ -89,7 +109,10 @@ export async function loadCachedOpportunitySnapshot(
           assertPublicSnapshot(records);
           saved = createOpportunityRepository(records);
           await storeEdge(saved, at);
-          if (now() - at < ttl) return saved;
+          if (now() - at < ttl) {
+            recent = { project: projectOrigin, at, repository: saved };
+            return saved;
+          }
         }
       }
     } catch {
@@ -156,5 +179,6 @@ export async function loadCachedOpportunitySnapshot(
       })
       .catch(() => undefined),
   ]);
+  if (shared) recent = { project: projectOrigin, at, repository: snapshot };
   return snapshot;
 }

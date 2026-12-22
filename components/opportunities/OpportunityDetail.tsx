@@ -1,3 +1,5 @@
+'use client';
+import { usePublicOpportunities } from '@/components/opportunities/OpportunityDataProvider';
 import {RequirementNotes} from './RequirementNotes';
 import { opportunityRoleCategory } from '@/lib/opportunities/role-category';
 import { RoleCategoryLabel } from './RoleCategoryLabel';
@@ -11,7 +13,6 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import type { Opportunity } from '@/data/types';
-import type { PublicOpportunity } from '@/data/types';
 import { careersV2 } from '@/data/careers';
 import { companies } from '@/data/companies';
 import { opportunityStatus } from '@/lib/filters';
@@ -37,11 +38,10 @@ import {
 } from '@/lib/opportunities/related';
 export function OpportunityDetail({
   opportunity,
-  opportunitiesV2,
 }: {
   opportunity: Opportunity;
-  opportunitiesV2: PublicOpportunity[];
 }) {
+  const opportunitiesV2 = usePublicOpportunities();
   const status = opportunityStatus(opportunity),
     similar = relatedOpportunitiesFor(opportunity, opportunitiesV2).map(
       ({ item }) => item,

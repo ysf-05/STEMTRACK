@@ -1,9 +1,10 @@
+'use client';
+import { usePublicOpportunities } from '@/components/opportunities/OpportunityDataProvider';
 import { AppLink as Link } from '@/components/shared/AppLink';
 import { ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
 import type { Industry } from '@/data/types';
 import { careersV2 } from '@/data/careers';
 import { companies } from '@/data/companies';
-import type { PublicOpportunity } from '@/data/types';
 import { CareerCard } from '@/components/careers/CareerCard';
 import { OpportunityCard } from '@/components/opportunities/OpportunityCard';
 import { SectionHeading } from '@/components/shared/SectionHeading';
@@ -13,11 +14,10 @@ import { industryOpportunitiesFor } from '@/lib/opportunities/discovery';
 
 export function IndustryDetail({
   industry,
-  opportunitiesV2,
 }: {
   industry: Industry;
-  opportunitiesV2: PublicOpportunity[];
 }) {
+  const opportunitiesV2 = usePublicOpportunities();
   const careers = careersV2.filter(
     (career) =>
       industry.careerIds.includes(career.id) ||

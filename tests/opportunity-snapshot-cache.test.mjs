@@ -147,3 +147,27 @@ test('a project quota rejection backs off across regions and expires without a d
     records.length,
   );
 });
+
+test('hot Worker reuse follows the validated edge timestamp and cannot leak across projects', async () => {
+  const shared = { get: async () => null, put: async () => {} };
+  const region = setup(shared);
+  const separate = createOpportunityRepository(records.slice(0, 1));
+  const first = await region.read(async () => repository);
+  assert.equal(
+    await region.read(async () => assert.fail('unexpected origin read')),
+    first,
+  );
+  const second = await region.read(
+    async () => separate,
+    'https://other.example',
+  );
+  assert.equal(second.listPublic().length, 1);
+  assert.equal(
+    (
+      await region.read(async () => assert.fail('unexpected origin read'))
+    ).listPublic().length,
+    records.length,
+  );
+  region.advance(3 * hour);
+  assert.equal(await region.read(async () => separate), separate);
+});
