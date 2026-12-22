@@ -10,6 +10,9 @@ type Row = [
   CompanyType,
 ];
 const rows: Row[] = [
+  ["Astera Labs","Designs connectivity chips and systems for AI and cloud infrastructure.",["Semiconductors"],["Engineering","Computer Science","Physics"],["Engineering","Research & Development"],["USA"],"San Jose, USA","Technology company"],
+  ["Tenstorrent","Builds AI processors, RISC-V CPUs and their software tools.",["Semiconductors","Technology"],["Computer Science","Engineering"],["Engineering","Research & Development"],["USA"],"United States","Technology company"],
+  ["Formlabs","Develops 3D printers, materials and software for additive manufacturing.",["Advanced Materials","Technology"],["Engineering","Chemistry","Materials Science"],["Engineering","Research & Development"],["USA"],"Somerville, USA","Technology company"],
   ["PhysicsX","Builds simulation and machine learning tools for engineering design.",["Advanced Materials","Technology"],["Engineering","Physics","Computer Science"],["Engineering","Research & Development"],["UK","USA"],"London, UK","Technology company"],
   ["Figma","Develops collaborative software for interface design and prototyping.",["Technology"],["Computer Science"],["Technology"],["UK","USA"],"San Francisco, USA","Technology company"],
   ["Property Finder","Operates a property search platform and builds listing and analytics software.",["Technology"],["Computer Science"],[],["UAE"],"United Arab Emirates","Technology company"],

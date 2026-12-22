@@ -97,3 +97,89 @@ test('only quarantined removals within the coverage tolerance are warnings', () 
     /,null,20,19/,
   );
 });
+
+import {
+  greenhouseTriage,
+  validateStudentBoard,
+} from '../scripts/opportunities/source-pilot.ts';
+import { classifyDetail } from '../scripts/opportunities/smart-detail-review.mjs';
+
+test('office evidence resolves state abbreviations while conflicting country evidence blocks intake', () => {
+  const posting = {
+    title: 'Design Engineer Intern',
+    location: { name: 'San Jose, CA' },
+  };
+  assert.deepEqual(greenhouseTriage(posting).countries, []);
+  const office = { ...posting, offices: [{ location: 'California' }] };
+  assert.deepEqual(greenhouseTriage(office).countries, ['US']);
+  const metadata = (value) => [{ name: 'Country', value }];
+  assert.deepEqual(
+    greenhouseTriage({ ...office, metadata: metadata('Canada') }).countries,
+    [],
+  );
+  assert.deepEqual(
+    greenhouseTriage({ ...office, metadata: metadata('India') }).countries,
+    [],
+  );
+  assert.deepEqual(
+    greenhouseTriage({
+      ...posting,
+      location: { name: 'Toronto' },
+      metadata: metadata('Canada'),
+    }).countries,
+    ['CA'],
+  );
+  assert.throws(
+    () =>
+      validateStudentBoard('asteraearlycareer2027', {
+        company_name: 'Astera Labs Early Career - North America 2027',
+        metadata: [],
+      }),
+    /Unverified/,
+  );
+  assert.throws(
+    () =>
+      validateStudentBoard('tenstorrentuniversity', {
+        company_name: 'Unrelated',
+      }),
+    /Unverified/,
+  );
+});
+
+test('an explicit cross-country posting keeps both countries and date evidence must be current', () => {
+  const location = 'Austin, Texas, United States; Toronto, Ontario, Canada';
+  const title = 'Software Engineer Intern';
+  const posting = {
+    id: '123',
+    title,
+    sourceUrl:
+      'https://job-boards.greenhouse.io/tenstorrentuniversity/jobs/123',
+    location,
+    triage: greenhouseTriage({ title, location: { name: location } }),
+  };
+  const inspect = (date) =>
+    classifyDetail(
+      'tenstorrent-university',
+      {
+        posting,
+        status: 'pending verification',
+        history: [],
+        lastSeen: time(0),
+        firstSeen: time(0),
+      },
+      {
+        inline: {
+          content:
+            'Design and test software. Currently pursuing a bachelor’s degree in computer science. Applications will be open until ' +
+            date +
+            '.',
+        },
+      },
+      time(0),
+      { allStages: true },
+    );
+  const review = inspect('7 January 2027').row.eligibilityReview;
+  assert.deepEqual(review.countries.sort(), ['CA', 'US']);
+  assert.equal(review.deadline, '2027-01-07');
+  assert.throws(() => inspect('30 November 2026'), /closed deadline/);
+});

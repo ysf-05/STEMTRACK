@@ -1,7 +1,7 @@
 import { editorialExclusion } from '../../lib/opportunities/editorial-exclusions.ts';
 
 export const earlyCareerTitle =
-  /\b(?:intern(?:ship)?s?|industrial placement|placement student|studentship|graduate|entry.level|co.op|fellowship|junior|summer analyst|summer researcher|research assistant|year.in.industry)\b/i;
+  /\b(?:intern(?:ship)?s?|industrial placement|placement student|studentship|graduate|new grad|entry.level|co.op|fellowship|junior|summer analyst|summer researcher|research assistant|year.in.industry)\b/i;
 export const earlyCareerEvidence =
   /\b(?:this (?:internship|placement) (?:is|offers|will)|currently (?:enrolled|pursuing|studying)|recent graduates? (?:are|with)|(?:internship|placement) (?:programme|program)|0\s*(?:to|–|-)\s*[12] years of experience)\b/i;
 

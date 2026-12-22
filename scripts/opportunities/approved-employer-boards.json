@@ -1,4 +1,28 @@
 {
+  "astera-university": {
+    "provider": "greenhouse",
+    "board": "asteraearlycareer2027",
+    "employer": "Astera Labs",
+    "homepage": "https://www.asteralabs.com/careers/",
+    "market": "US",
+    "focus": "early-careers"
+  },
+  "tenstorrent-university": {
+    "provider": "greenhouse",
+    "board": "tenstorrentuniversity",
+    "employer": "Tenstorrent",
+    "homepage": "https://tenstorrent.com/en/university",
+    "market": "US",
+    "focus": "early-careers"
+  },
+  "formlabs-internships": {
+    "provider": "greenhouse",
+    "board": "formlabsinternships",
+    "employer": "Formlabs",
+    "homepage": "https://careers.formlabs.com/internships/",
+    "market": "US",
+    "focus": "early-careers"
+  },
   "physicsx-internships": {
     "provider": "greenhouse",
     "board": "earlycareers-px",

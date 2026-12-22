@@ -358,6 +358,7 @@ async function importBoards(
     const known = new Map(
       existing.map((item) => [item.record.sourceJobId, item]),
     );
+    const boardHealth = {};
     const outcomes = new Map();
     const previous = saved?.state ?? { observations: [] };
     const selected =
@@ -395,7 +396,12 @@ async function importBoards(
     const count = (reason) => (report[reason] = (report[reason] ?? 0) + 1);
     const reqNumbers = new Set();
     const observed = new Set(snap.postings.map((p) => p.id));
-    for (const row of state.observations) {
+    // Verify saved listings before new candidates, including on throttled boards.
+    const priorityRows = [...state.observations].sort(
+      (a, b) =>
+        Number(known.has(b.posting.id)) - Number(known.has(a.posting.id)),
+    );
+    for (const row of priorityRows) {
       const original = known.get(row.posting.id);
       const published = original?.record;
       if (original?.posting_id && original.posting_id !== row.posting.id)
@@ -443,7 +449,9 @@ async function importBoards(
           { allStages: true },
         );
         checkingApplication = true;
-        await verifyApplicationRoute(key, approved.posting, detail);
+        await verifyApplicationRoute(key, approved.posting, detail, {
+          boardHealth,
+        });
         checkingApplication = false;
         count('applicationLinksVerified');
         const requisition =

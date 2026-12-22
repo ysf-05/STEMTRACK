@@ -183,7 +183,11 @@ export function sourceCandidate(
       officialEmployerUrl: config.homepage,
       employerSourceRelationship: Object.hasOwn(workdaySites, source)
         ? 'The employer careers page links to this Workday tenant and site.'
-        : `Registered employer careers page links to its ${config.provider} board.`,
+        : source === 'astera-university'
+          ? 'Astera Labs links to Greenhouse. The student board shares its ATS office, department and custom field identifiers.'
+          : source === 'formlabs-internships'
+            ? 'Formlabs internship vacancies match its primary Greenhouse internal requisitions, department and office identifiers.'
+            : `Registered employer careers page links to its ${config.provider} board.`,
       sourceUrl: approved.sourceUrl,
       applicationUrl: approved.applicationUrl,
       sourceContentSha256: row.posting.descriptionDigest ?? row.revision,

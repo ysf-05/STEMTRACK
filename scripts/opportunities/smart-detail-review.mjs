@@ -49,7 +49,15 @@ export function classifyDetail(
     inline && posting.triage.countries.length === 1
       ? posting.triage.countries[0]
       : countryCode(detail.location?.country ?? '');
-  if (!country) throw Error('identity, scope or activity');
+  const permittedLocations =
+    inline &&
+    provider === 'greenhouse' &&
+    posting.triage.countries.length > 1 &&
+    posting.location
+      .split(';')
+      .every((part) => Boolean(countryCode(part.split(',').at(-1))));
+  if (!country && !permittedLocations)
+    throw Error('identity, scope or activity');
   if (
     !inline &&
     (!/^en(?:-|$)/i.test(detail.language?.code ?? '') ||
@@ -99,6 +107,10 @@ export function classifyDetail(
     plain(sections?.additionalInformation?.text),
   ]
     .join(' ')
+    .replace(
+      /(?:closing date:\s*)?applications (?:will be|are) open until\s+/gi,
+      'Closing date: ',
+    )
     .replace(
       /military (?:and veteran )?(?:status|service|experience|environments?|spouses?)/gi,
       '',
@@ -235,6 +247,11 @@ export function classifyDetail(
   if (/\bpre[ -]?graduate\b/i.test(posting.title))
     throw Error('programme review');
   const graduate =
+    // Astera explicitly expands NCG to New College Graduate on this student board.
+    // Require the named programme, role-level degree check and technical duties together.
+    (source === 'astera-university' &&
+      /\bNCG\b/.test(posting.title) &&
+      /bachelor|master.s degree|degree in/i.test(qualifications)) ||
     /\bgraduate\b|entry.level|new grad/i.test(posting.title) ||
     (/\b(?:associate|analyst|junior|research assistant)\b/i.test(
       posting.title,
@@ -334,7 +351,7 @@ export function classifyDetail(
                 posting.title,
               )
             ? 'Computer Science'
-            : /engineer|electronics|hardware|renewables|manufacturing|semiconductor|product design/i.test(
+            : /engineer|electronics|hardware|renewables|manufacturing|semiconductor|product design|mechanical solutions architect|silicon intern|risc-v cpu/i.test(
                   posting.title,
                 )
               ? 'Engineering'
@@ -452,7 +469,7 @@ export function classifyDetail(
   const review = {
     sourceUrl: vacancy.href,
     applicationUrl: apply.href,
-    countries: [country],
+    countries: permittedLocations ? posting.triage.countries : [country],
     educationStages: study.length
       ? study
       : internship &&

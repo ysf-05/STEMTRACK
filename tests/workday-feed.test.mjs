@@ -204,3 +204,29 @@ test('a tracked Workday vacancy is fetched even when it drops out of search and 
   ]);
   assert.equal(mismatch.snapshot.postings.length, 0);
 });
+
+test('a denied application pauses that board without treating any role as verified', async (t) => {
+  let probes = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    probes++;
+    return new Response(null, { status: 429 });
+  });
+  const posting = {
+    applicationUrl: 'https://jobs.smartrecruiters.com/BoschGroup/1-role',
+  };
+  const boardHealth = {};
+  await assert.rejects(
+    verifyApplicationRoute('bosch', posting, {}, { boardHealth }),
+    /application check/,
+  );
+  await assert.rejects(
+    verifyApplicationRoute('bosch', posting, {}, { boardHealth }),
+    /paused/,
+  );
+  assert.equal(probes, 1);
+  await assert.rejects(
+    verifyApplicationRoute('bosch', posting, {}, { boardHealth: {} }),
+    /application check/,
+  );
+  assert.equal(probes, 2);
+});

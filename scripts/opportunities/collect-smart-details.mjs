@@ -60,6 +60,8 @@ export async function collectSmartDetails(
           (provider !== 'smartrecruiters' ||
             /^en(?:-|$)/i.test(p.language ?? '')) &&
           (earlyCareerTitle.test(p.title) ||
+            (sources[key].focus === 'early-careers' &&
+              /\bNCG\b/.test(p.title)) ||
             /\b(?:summer placement|sandwich placement|placement year|undergraduate placement)\b/i.test(
               p.title,
             ) ||

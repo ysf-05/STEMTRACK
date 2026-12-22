@@ -13,7 +13,7 @@ export async function verifyApplicationRoute(
   key,
   posting,
   detail,
-  { acceptProtectedForm = false } = {},
+  { acceptProtectedForm = false, boardHealth } = {},
 ) {
   // The Workday feed only keeps postings whose live record says canApply.
   if (Object.hasOwn(workdaySites, key)) {
@@ -42,6 +42,9 @@ export async function verifyApplicationRoute(
     return 'employer record accepts applications';
   }
   const provider = sources[key].provider;
+  // A tenant-wide block is never evidence of closure. Limit probes to the
+  // current board and discard this flag at the next independent sync.
+  if (boardHealth?.paused) throw Error('application checks paused');
   const url = new URL(posting.applicationUrl);
   if (provider === 'pinpoint' || provider === 'teamtailor') {
     // Pinpoint's form may reject HEAD. Confirm the actual vacancy-specific form with GET.
@@ -75,6 +78,8 @@ export async function verifyApplicationRoute(
     });
     await response.body?.cancel();
   }
+  if (boardHealth && [401, 403, 429].includes(response.status))
+    boardHealth.paused = true;
   if (response.ok) return 'application page';
   const redirect = response.headers.get('location');
   if (provider === 'smartrecruiters' && response.status === 302 && redirect) {
@@ -92,6 +97,9 @@ export async function verifyApplicationRoute(
         redirect: 'error',
         signal: AbortSignal.timeout(8_000),
       });
+      if (boardHealth && [401, 403, 429].includes(form.status))
+        boardHealth.paused = true;
+      await form.body?.cancel();
       if (form.ok) return 'application form';
       if (acceptProtectedForm && form.status === 403)
         return 'active publication redirect; form protected by browser challenge';

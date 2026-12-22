@@ -136,6 +136,101 @@ async function fetchLeverBoard(
   throw new Error('Lever pagination exceeded the configured board budget');
 }
 
+// Only use a state abbreviation when both the role and the vacancy's own
+// structured office identify the same state. CA alone is ambiguous.
+export function greenhouseOfficeCodes(
+  location: string,
+  offices: unknown,
+): string[] {
+  if (!Array.isArray(offices) || !offices.length) return [];
+  const states = [
+    ['CA', 'California'],
+    ['NC', 'North Carolina'],
+    ['WA', 'Washington'],
+    ['MA', 'Massachusetts'],
+    ['TX', 'Texas'],
+    ['NY', 'New York'],
+    ['CO', 'Colorado'],
+    ['IL', 'Illinois'],
+    ['NJ', 'New Jersey'],
+  ];
+  const parts = location.split(/;| or /i).map((x) => x.trim());
+  const corroborated = parts.every((part) =>
+    states.some(([code, name]) => {
+      if (![code, name].some((state) => part.endsWith(', ' + state)))
+        return false;
+      return offices.some((office) => {
+        const value = String(office?.location ?? '');
+        return (
+          value === name ||
+          value === part + ', United States' ||
+          value === part + ', USA'
+        );
+      });
+    }),
+  );
+  return corroborated ? ['US'] : [];
+}
+
+export function greenhouseTriage(job: Record<string, unknown>) {
+  const location = textField(objectField(job.location).name);
+  const triage = triagePosting(
+    textField(job.title),
+    typeof job.content === 'string' ? job.content : '',
+    location,
+    greenhouseOfficeCodes(location, job.offices),
+  );
+  const explicit = Array.isArray(job.metadata)
+    ? job.metadata
+        .filter((x) => x?.name === 'Country' && x.value != null)
+        .flatMap((x) => x.value)
+    : [];
+  if (!explicit.length) return triage;
+  const countries = explicit.map((value) =>
+    typeof value === 'string' ? countryCode(value) : undefined,
+  );
+  if (
+    countries.some((x) => !x) ||
+    triage.countries.some((code) => !countries.includes(code))
+  )
+    return { ...triage, countries: [], priority: 0, reason: 'location-review' };
+  return triagePosting(
+    textField(job.title),
+    typeof job.content === 'string' ? job.content : '',
+    location,
+    explicit,
+  );
+}
+
+// The student feeds share ATS identifiers with each employer's primary board.
+// Fail closed if a tenant is renamed or stops returning its ownership evidence.
+export function validateStudentBoard(
+  board: string,
+  job: Record<string, unknown>,
+) {
+  if (
+    board === 'asteraearlycareer2027' &&
+    (job.company_name !== 'Astera Labs Early Career - North America 2027' ||
+      !Array.isArray(job.metadata) ||
+      ![12428963005, 12122734005, 12122790005, 7826080005].every((id) =>
+        (job.metadata as { id: number }[]).some((field) => field.id === id),
+      ))
+  )
+    throw Error('Unverified Astera Labs board identity');
+  if (
+    board === 'formlabsinternships' &&
+    (job.company_name !== 'Formlabs Internships' ||
+      !Array.isArray(job.offices) ||
+      !job.offices.some((office) => office.id === 3986))
+  )
+    throw Error('Unverified Formlabs board identity');
+  if (
+    board === 'tenstorrentuniversity' &&
+    job.company_name !== 'Tenstorrent University Jobs'
+  )
+    throw Error('Unverified Tenstorrent board identity');
+}
+
 export function pinpointDescription(job: Record<string, unknown>): string {
   return [
     job.description,
@@ -170,6 +265,7 @@ export async function collectSource(
         throw new Error('Unexpected Greenhouse envelope');
       for (const value of data.jobs as unknown[]) {
         const job = objectField(value);
+        validateStudentBoard(config.board, job);
         if (!Number.isSafeInteger(job.id))
           throw new Error('Missing Greenhouse posting ID');
         postings.push({
@@ -180,11 +276,7 @@ export async function collectSource(
           descriptionDigest:
             typeof job.content === 'string' ? digest(job.content) : undefined,
           language: typeof job.language === 'string' ? job.language : undefined,
-          triage: triagePosting(
-            textField(job.title),
-            typeof job.content === 'string' ? job.content : '',
-            textField(objectField(job.location).name),
-          ),
+          triage: greenhouseTriage(job),
         });
       }
     } else if (config.provider === 'teamtailor') {
