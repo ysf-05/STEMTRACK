@@ -199,6 +199,11 @@ main .experience-section {
   min-width: 0;
   backdrop-filter: blur(14px);
 }
+/* The first seven jobs fill this space. Hold the mobile rail below the
+   viewport while the public data is in flight. */
+.feed > .station-empty[aria-busy='true'] {
+  min-height: min(100svh, 64rem);
+}
 .station-rail {
   display: grid;
   align-items: start;
@@ -650,7 +655,8 @@ body .site-header {
 .station-rail .trail {
   background-image:
     linear-gradient(90deg, #071910f5 4%, #071910a6 53%, transparent),
-    url(/trail.webp);
+    var(--trail-image, none);
+  background-color: #102d21;
   background-size: cover;
   background-position: center 75%;
   color: #fff;

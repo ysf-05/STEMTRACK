@@ -46,6 +46,13 @@ const structuredData = {
   ],
 };
 
+// Register before the Vinext runtime. Let its history handler run normally
+// unless the mounted workspace owns this entry and handles the traversal.
+const workspaceHistory = `window.addEventListener("popstate",function(e){
+  var entry=e.state?.stemtrackEntry;
+  if(typeof entry==="number" && !window.dispatchEvent(new CustomEvent("stemtrack:restore",{detail:entry,cancelable:true}))) e.stopImmediatePropagation();
+})`;
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -56,7 +63,11 @@ export default async function RootLayout({
     : (await loadOpportunityRepository()).listPublic();
   return (
     <html lang="en" data-theme="dark" suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{__html:"try{if(localStorage.getItem('stemtrack-theme')==='light')document.documentElement.dataset.theme='light'}catch{}"}}/><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structuredData).replaceAll('<', '\\u003c')}} /></head>
+      <head>
+        {process.env.STEMTRACK_BROWSER_CATALOGUE === '1' && (
+          <script dangerouslySetInnerHTML={{__html:workspaceHistory}} />
+        )}
+        <script dangerouslySetInnerHTML={{__html:"try{if(localStorage.getItem('stemtrack-theme')==='light')document.documentElement.dataset.theme='light'}catch{}"}}/><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structuredData).replaceAll('<', '\\u003c')}} /></head>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >

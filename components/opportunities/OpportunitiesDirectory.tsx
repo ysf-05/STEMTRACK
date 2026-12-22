@@ -1,6 +1,13 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useInitialQuery } from '@/hooks/use-initial-query';
 import {
   parseMonitoringHeartbeat,
@@ -37,6 +44,7 @@ import { OpportunityRow } from './OpportunityRow';
 import { OpportunityFilters } from './OpportunityFilters';
 
 const pageSize = 30;
+const TrackerRow = memo(OpportunityRow);
 export function OpportunitiesDirectory({
   heartbeat: initialHeartbeat = null,
 }: {
@@ -82,8 +90,12 @@ export function OpportunitiesDirectory({
   const [personal, setPersonal] = useState(
     () => searchParams.get('matches') === '1',
   );
-  const [page, setPage] = useState(1);
+  const [requestedPage, setPage] = useState(() => {
+    const number = Number(searchParams.get('page'));
+    return Number.isSafeInteger(number) && number > 0 ? number : 1;
+  });
   const [now] = useState(() => new Date());
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -127,6 +139,7 @@ export function OpportunitiesDirectory({
   }, [selected, filters, now, results]);
   const count = results.length;
   const pages = Math.max(1, Math.ceil(count / pageSize));
+  const page = Math.min(pages, requestedPage);
   const active = Object.entries(filters).filter(
     ([key, value]) => key !== 'keyword' && value,
   );
@@ -135,13 +148,14 @@ export function OpportunitiesDirectory({
     if (sort === 'recent') params.delete('sort');
     else params.set('sort', sort);
     if (personal) params.set('matches', '1');
+    if (page > 1) params.set('page', String(page));
     const query = params.toString();
     window.history.replaceState(
       window.history.state,
       '',
       query ? `/opportunities?${query}` : '/opportunities',
     );
-  }, [filters, sort, personal]);
+  }, [filters, sort, personal, page]);
   useLayoutEffect(() => {
     const previous = previousView.current;
     previousView.current = { filters, sort };
@@ -265,7 +279,13 @@ export function OpportunitiesDirectory({
               ))}
           </select>
         </label>
-        <button type="button" onClick={() => drawer.current?.showModal()}>
+        <button
+          type="button"
+          onClick={() => {
+            setFiltersOpen(true);
+            drawer.current?.showModal();
+          }}
+        >
           <SlidersHorizontal size={16} /> Filters
           {active.length > 0 && <span> ({active.length})</span>}
         </button>
@@ -358,7 +378,7 @@ export function OpportunitiesDirectory({
         {results
           .slice((page - 1) * pageSize, page * pageSize)
           .map((opportunity) => (
-            <OpportunityRow
+            <TrackerRow
               key={opportunity.id}
               opportunity={opportunity}
               now={now}
@@ -404,6 +424,7 @@ export function OpportunitiesDirectory({
       )}
       <dialog
         ref={drawer}
+        onClose={() => setFiltersOpen(false)}
         className="catalogue-filter-dialog"
         aria-label="Opportunity filters"
       >
@@ -414,12 +435,14 @@ export function OpportunitiesDirectory({
         >
           <X />
         </button>
-        <OpportunityFilters
-          items={selected}
-          filters={filters}
-          onChange={update}
-          onClear={clear}
-        />
+        {filtersOpen && (
+          <OpportunityFilters
+            items={selected}
+            filters={filters}
+            onChange={update}
+            onClear={clear}
+          />
+        )}
         <button className="btn" onClick={() => drawer.current?.close()}>
           Show {count} results
         </button>

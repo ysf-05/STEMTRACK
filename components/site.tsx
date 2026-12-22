@@ -1,52 +1,11 @@
-import { DailyGames } from '@/components/games/DailyGames';
-import { CatalogueGate } from '@/components/opportunities/OpportunityDataProvider';
-import { Header } from '@/components/layout/Header';
-import { Footer } from '@/components/layout/Footer';
-import { Home } from '@/components/home/Home';
-import { OpportunitiesDirectory } from '@/components/opportunities/OpportunitiesDirectory';
-import { OpportunityDetail } from '@/components/opportunities/OpportunityDetail';
-import { CareerDetail } from '@/components/careers/CareerDetail';
-import { IndustryExplorer } from '@/components/industries/IndustryExplorer';
-import { IndustryDetail } from '@/components/industries/IndustryDetail';
-import { CompaniesExplorer } from '@/components/companies/CompaniesExplorer';
-import { CompanyDetail } from '@/components/companies/CompanyDetail';
-import { InsightsLanding } from '@/components/insights/InsightsLanding';
-import { InsightArticle } from '@/components/insights/InsightArticle';
-import { PersonalisationFlow } from '@/components/personalisation/PersonalisationFlow';
-import {
-  StaticPage,
-  type StaticPageKind,
-} from '@/components/static/StaticPage';
+import { preload } from 'react-dom';
+import { Workspace } from './Workspace';
+import { needsCatalogue } from '@/lib/workspace-routes';
 import {
   loadOpportunityRepository,
   loadOpportunityMonitoring,
 } from '@/lib/opportunities/source.server';
-import { careersV2 } from '@/data/careers';
-import { industriesV2 } from '@/data/industries';
-import { companies } from '@/data/companies';
-import { insightsV2 } from '@/data/insights';
 
-const cataloguePages: Record<string, string> = {
-  '/': 'Discover',
-  '/opportunities': 'Tracker',
-  '/companies': 'Companies',
-  '/industries': 'Industries',
-  '/personalise': 'Path Finder',
-  '/my-track': 'My Track',
-};
-
-function Missing() {
-  return (
-    <section className="pagehero static-hero">
-      <p className="eyebrow">NOT FOUND</p>
-      <h1>Page not found</h1>
-      <p>
-        Return to Discover or use global search to find a career, company,
-        industry or opportunity.
-      </p>
-    </section>
-  );
-}
 export default async function Site({
   pathname,
   industryScope,
@@ -56,81 +15,28 @@ export default async function Site({
 }) {
   const [, section, slug] = pathname.split('/');
   const deferred = process.env.STEMTRACK_BROWSER_CATALOGUE === '1';
-  const monitoring = pathname === '/opportunities' && !deferred ? await loadOpportunityMonitoring() : null;
-  let page: React.ReactNode;
-  if (pathname === '/') page = <Home />;
-  else if (pathname === '/games')
-    page = (
-      <div className="games-hub">
-        <div className="station-banner">
-          <div>
-            <h1>Arcade</h1>
-            <p>
-              Three daily games. Beat your best or practise with a new puzzle.
-            </p>
-          </div>
-        </div>
-        <DailyGames full />
-      </div>
-    );
-  else if (pathname === '/opportunities')
-    page = <OpportunitiesDirectory heartbeat={monitoring} />;
-  else if (section === 'opportunities' && slug) {
-    const item = (await loadOpportunityRepository()).findPublicBySlug(slug);
-    page = item ? (
-      <OpportunityDetail opportunity={item} />
-    ) : (
-      <Missing />
-    );
-  } else if (section === 'careers' && slug) {
-    const item = careersV2.find((value) => value.slug === slug);
-    page = item ? (
-      <CareerDetail career={item} />
-    ) : (
-      <Missing />
-    );
-  } else if (pathname === '/industries')
-    page = <IndustryExplorer {...industryScope} />;
-  else if (section === 'industries' && slug) {
-    const item = industriesV2.find((value) => value.slug === slug);
-    page = item ? (
-      <IndustryDetail industry={item} />
-    ) : (
-      <Missing />
-    );
-  } else if (pathname === '/companies') page = <CompaniesExplorer />;
-  else if (section === 'companies' && slug) {
-    const item = companies.find((value) => value.slug === slug);
-    page = item ? (
-      <CompanyDetail company={item} />
-    ) : (
-      <Missing />
-    );
-  } else if (pathname === '/insights') page = <InsightsLanding />;
-  else if (section === 'insights' && slug) {
-    const item = insightsV2.find((value) => value.slug === slug);
-    page = item ? (
-      <InsightArticle insight={item} />
-    ) : (
-      <Missing />
-    );
-  } else if (pathname === '/personalise') page = <PersonalisationFlow />;
-  else if (pathname === '/my-track') page = <PersonalisationFlow trackMode />;
-  else if (
-    ['/about', '/methodology', '/privacy', '/contact'].includes(pathname)
-  )
-    page = <StaticPage kind={pathname.slice(1) as StaticPageKind} />;
-  else page = <Missing />;
-  const title = cataloguePages[pathname];
-  if (deferred && title) page = (
-    <CatalogueGate title={title}>{page}</CatalogueGate>
-  );
+  if (deferred) preload('/ridge.webp', { as: 'image' });
+  if (deferred && (needsCatalogue(pathname) || section === 'opportunities')) {
+    preload('/api/catalogue', {
+      as: 'fetch',
+      crossOrigin: 'anonymous',
+      fetchPriority: 'high',
+    });
+  }
+  const opportunity =
+    section === 'opportunities' && slug
+      ? (await loadOpportunityRepository()).findPublicBySlug(slug)
+      : undefined;
+  const monitoring =
+    pathname === '/opportunities' && !deferred
+      ? await loadOpportunityMonitoring()
+      : null;
   return (
-    <>
-      <div className="landscape" aria-hidden="true" />
-      <Header pathname={pathname} />
-      <main className={'page-' + (section || 'discover')}>{page}</main>
-      <Footer />
-    </>
+    <Workspace
+      initialPath={pathname}
+      initialOpportunity={opportunity}
+      monitoring={monitoring}
+      industryScope={industryScope}
+    />
   );
 }

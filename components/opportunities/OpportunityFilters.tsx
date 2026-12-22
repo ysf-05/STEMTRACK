@@ -11,8 +11,7 @@ import type { OpportunityFilters as FilterState } from '@/lib/filters';
 import {
   locationGroups,
   locationLabel,
-  locationMatches,
-  opportunityCountries,
+  opportunityLocationCounts,
 } from '@/lib/geography';
 import { universityStages } from '@/lib/opportunities/university';
 import { filterOpportunities, emptyOpportunityFilters } from '@/lib/filters';
@@ -68,21 +67,13 @@ export function OpportunityFilters({
     category: 'Role category',
     status: 'Deadline / status',
   };
-  const locationCounts = useMemo(() => {
-    const locations = filterOpportunities(items, emptyOpportunityFilters).map(
-      opportunityCountries,
-    );
-    const choices = locationGroups.flatMap(({ region, countries }) => [
-      region,
-      ...Object.keys(countries),
-    ]);
-    return new Map(
-      choices.map((value) => [
-        value,
-        locations.filter((codes) => locationMatches(value, codes)).length,
-      ]),
-    );
-  }, [items]);
+  const locationCounts = useMemo(
+    () =>
+      opportunityLocationCounts(
+        filterOpportunities(items, emptyOpportunityFilters),
+      ),
+    [items],
+  );
   const active = Object.values(filters).some(Boolean);
   return (
     <aside

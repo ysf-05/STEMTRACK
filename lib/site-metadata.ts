@@ -3,7 +3,6 @@ import { careersV2 } from '@/data/careers';
 import { companies } from '@/data/companies';
 import { industriesV2 } from '@/data/industries';
 import { insightsV2 } from '@/data/insights';
-import { loadOpportunityRepository } from './opportunities/source.server';
 import type { PublicOpportunity } from '@/data/types';
 import { isCurrentPublicOpportunity } from '@/lib/opportunities/discovery';
 import { absoluteSiteUrl, isProductionDeployment, siteConfig, socialImage } from '@/lib/site-config';
@@ -24,7 +23,7 @@ const routeCopy: Record<string, { title: string; description: string; noindex?: 
   '/contact': { title: 'Contact', description: 'Learn how to prepare useful corrections and product feedback for STEMTRACK.' },
 };
 
-function buildMetadata(title: string, description: string, pathname: string, noindex = false, article = false, absoluteTitle = false): Metadata {
+function buildMetadata(title: string, description: string, pathname: string, noindex = false, article = false, absoluteTitle = false) {
   const fullTitle = absoluteTitle ? title : `${title} | ${siteConfig.name}`;
   const canonicalUrl = absoluteSiteUrl(pathname);
   const shouldNoindex = noindex || !isProductionDeployment;
@@ -35,7 +34,7 @@ function buildMetadata(title: string, description: string, pathname: string, noi
     robots: shouldNoindex ? { index: false, follow: true } : { index: true, follow: true },
     openGraph: { title: fullTitle, description, siteName: siteConfig.name, type: article ? 'article' : 'website', url: canonicalUrl, images: [socialImage] },
     twitter: { card: 'summary_large_image', title: fullTitle, description, images: [socialImage] },
-  };
+  } satisfies Metadata;
 }
 
 function cleanOpportunityRole(title: string) {
@@ -60,7 +59,7 @@ function opportunityMetadataTitle(item: PublicOpportunity) {
   return `${item.opportunityType} – ${item.companyName}`;
 }
 
-export async function metadataForPath(pathname: string): Promise<Metadata> {
+export function metadataForPage(pathname: string, opportunity?: PublicOpportunity) {
   const fixed = routeCopy[pathname];
   if (fixed) return buildMetadata(fixed.title, fixed.description, pathname, fixed.noindex, false, fixed.absoluteTitle);
 
@@ -82,7 +81,7 @@ export async function metadataForPath(pathname: string): Promise<Metadata> {
     if (item) return buildMetadata(item.title, item.standfirst, pathname, false, true);
   }
   if (section === 'opportunities') {
-    const item = (await loadOpportunityRepository()).findPublicBySlug(slug);
+    const item = opportunity;
     if (item) return buildMetadata(opportunityMetadataTitle(item), item.summary, pathname, !isCurrentPublicOpportunity(item));
   }
   return buildMetadata('Page not found', 'The requested STEMTRACK page could not be found.', pathname, true);

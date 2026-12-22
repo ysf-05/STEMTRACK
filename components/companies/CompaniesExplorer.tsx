@@ -62,7 +62,7 @@ export function CompaniesExplorer() {
       if (selected) url.set(name, selected);
     if (nextSort !== 'open') url.set('sort', nextSort);
     window.history.replaceState(
-      {},
+      window.history.state,
       '',
       url.toString() ? `/companies?${url}` : '/companies',
     );
