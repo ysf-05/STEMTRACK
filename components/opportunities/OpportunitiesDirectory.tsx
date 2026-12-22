@@ -2,7 +2,10 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useInitialQuery } from '@/hooks/use-initial-query';
-import { parseMonitoringHeartbeat, type MonitoringHeartbeat } from '@/lib/opportunities/monitoring';
+import {
+  parseMonitoringHeartbeat,
+  type MonitoringHeartbeat,
+} from '@/lib/opportunities/monitoring';
 import { selectOpportunityMatches } from '@/lib/recommendations';
 import { SaveSearch } from './SavedSearches';
 import { MonitoringStatus } from './MonitoringStatus';
@@ -39,15 +42,30 @@ export function OpportunitiesDirectory({
 }: {
   heartbeat?: MonitoringHeartbeat | null;
 }) {
-  const [heartbeat, setHeartbeat] = useState(initialHeartbeat);
+  const [heartbeat, setHeartbeat] = useState(
+    process.env.STEMTRACK_BROWSER_CATALOGUE === '1'
+      ? undefined
+      : initialHeartbeat,
+  );
   useEffect(() => {
     if (process.env.STEMTRACK_BROWSER_CATALOGUE !== '1') return;
     const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 6000);
+    let active = true;
     fetch('/api/catalogue-health', { signal: controller.signal })
-      .then(response => response.ok ? response.json() : null)
-      .then(value => { if (!controller.signal.aborted) setHeartbeat(parseMonitoringHeartbeat(value)); })
-      .catch(() => { /* Health is optional. */ });
-    return () => controller.abort();
+      .then((response) => (response.ok ? response.json() : null))
+      .then((value) => {
+        if (active) setHeartbeat(parseMonitoringHeartbeat(value));
+      })
+      .catch(() => {
+        if (active) setHeartbeat(null);
+      })
+      .finally(() => window.clearTimeout(timeout));
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
   }, []);
   const catalogue = usePublicOpportunities();
   const searchParams = useInitialQuery();

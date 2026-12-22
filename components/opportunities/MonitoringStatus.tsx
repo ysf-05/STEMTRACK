@@ -7,6 +7,7 @@ import {
 import { isProductionDeployment } from '@/lib/site-config';
 
 const labels = {
+  checking: 'Checking updates…',
   live: 'Live',
   delayed: 'Updates delayed',
   unconfigured: 'Monitoring not configured',
@@ -24,13 +25,16 @@ export function MonitoringStatus({
   verifiedAt,
   now,
 }: {
-  heartbeat: MonitoringHeartbeat | null;
+  heartbeat: MonitoringHeartbeat | null | undefined;
   verifiedAt?: string;
   now: Date;
 }) {
   const [expiredSync, setExpiredSync] = useState<string>();
   const latestSync = heartbeat?.lastSuccessAt;
-  const initialStatus = monitoringState(heartbeat, isProductionDeployment, now);
+  const initialStatus =
+    heartbeat === undefined
+      ? 'checking'
+      : monitoringState(heartbeat, isProductionDeployment, now);
   const status =
     initialStatus === 'live' && expiredSync === latestSync
       ? 'delayed'

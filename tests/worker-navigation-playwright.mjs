@@ -96,9 +96,22 @@ try {
     await mobile.goto(base + '/opportunities');
     await mobile.getByRole('alert').waitFor();
     await mobile.unroute('**/api/catalogue');
+    // Hold a local fixture response open while listings become usable.
+    const { promise: pending, resolve: release } = Promise.withResolvers();
+    await mobile.route('**/api/catalogue-health', async (route) => {
+      await pending;
+      await route.fulfill({ status: 200, json: null });
+    });
     await mobile.getByRole('button', { name: 'Try again' }).tap();
     await mobile.locator('.catalogue-row').first().waitFor();
-    console.log('Simulated outage, independent Arcade and mobile retry passed');
+    await mobile
+      .locator('[data-monitor="checking"]')
+      .waitFor({ timeout: 4000 });
+    release();
+    await mobile.locator('[data-monitor="unconfigured"]').waitFor();
+    console.log(
+      'Simulated outage, independent Arcade, mobile retry and slow heartbeat passed',
+    );
   }
 } finally {
   await browser.close();
