@@ -304,12 +304,9 @@
 .stem-connection svg{display:block;width:100%;height:40px;overflow:visible}
 .stem-connection__links{fill:none;stroke:currentColor;stroke-width:1;opacity:.24}
 .stem-connection__nodes{fill:var(--paper);stroke:currentColor;stroke-width:1;opacity:.65}
-.stem-connection__signal{fill:currentColor;offset-path:path('M 0 30 L 160 30 L 205 10 L 300 10 L 350 30 L 470 30 L 515 10 L 610 10 L 660 30 L 800 30');animation:stem-signal 9s linear infinite;opacity:0}
-.stem-connection__signal--second{animation-delay:4.5s}
+.stem-connection__signal{fill:currentColor;offset-path:path('M 0 30 L 160 30 L 205 10 L 300 10 L 350 30 L 470 30 L 515 10 L 610 10 L 660 30 L 800 30');animation:stem-signal 4s linear 1;opacity:0}
+.stem-connection__signal--second{animation-delay:.8s}
 @keyframes stem-signal{0%{offset-distance:0%;opacity:0}8%,90%{opacity:.8}100%{offset-distance:100%;opacity:0}}
-.discover-network__pulse{animation:discover-pulse 5s linear 630ms infinite}
 .personalisation-progress span{transition:width .35s ease-out}
 @media(max-width:700px){.stem-connection{padding:0 14px;height:30px}.stem-connection svg{height:30px}}
 @media(prefers-reduced-motion:reduce){.stem-connection__signal,.discover-network__pulse{animation:none;display:none}.personalisation-progress span{transition:none}}
-
-.verification-warning { color: var(--warning, currentColor); font-weight: 600; font-size: .85em; }

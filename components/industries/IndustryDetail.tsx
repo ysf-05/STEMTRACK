@@ -3,11 +3,9 @@ import { ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
 import type { Industry } from '@/data/types';
 import { careersV2 } from '@/data/careers';
 import { companies } from '@/data/companies';
-import { insightsV2 } from '@/data/insights';
 import type { PublicOpportunity } from '@/data/types';
 import { CareerCard } from '@/components/careers/CareerCard';
 import { OpportunityCard } from '@/components/opportunities/OpportunityCard';
-import { InsightCard } from '@/components/insights/InsightCard';
 import { SectionHeading } from '@/components/shared/SectionHeading';
 import { DetailHeroFooter } from '@/components/shared/DetailHeroFooter';
 import { opportunityCollectionLabel } from '@/lib/opportunity-presentation';
@@ -32,10 +30,6 @@ export function IndustryDetail({
     industry.name,
     opportunitiesV2,
   );
-  const insights = insightsV2.filter((insight) =>
-    industry.relatedInsightIds.includes(insight.id),
-  );
-
   return (
     <>
       <section className="detail-hero industry-detail-hero">
@@ -226,16 +220,6 @@ export function IndustryDetail({
           <div className="stacked-results">
             {opportunities.map((item) => (
               <OpportunityCard key={item.id} opportunity={item} />
-            ))}
-          </div>
-        </section>
-      )}
-      {insights.length > 0 && (
-        <section className="experience-section">
-          <SectionHeading eyebrow="READ NEXT" title="Understand the sector" />
-          <div className="insight-grid">
-            {insights.map((item) => (
-              <InsightCard key={item.id} insight={item} />
             ))}
           </div>
         </section>

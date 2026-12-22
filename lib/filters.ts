@@ -1,4 +1,4 @@
-import { isEditoriallyExcluded } from './opportunities/editorial-exclusions.ts';
+import {isEditoriallyExcluded} from './opportunities/editorial-exclusions.ts';
 import type { Opportunity, OpportunityStatus, Preferences } from '@/data/types';
 import { isPublishableOpportunity } from './opportunities/schema.ts';
 
@@ -12,11 +12,9 @@ import {
   roleCategories,
   roleCategoryKey,
 } from './opportunities/role-category.ts';
+import { scoreOpportunity } from './recommendations.ts';
 import { opportunityDate } from './opportunities/recency.ts';
-import {
-  opportunityFunction,
-  opportunityWorkStyle,
-} from './opportunities/career-function.ts';
+import { opportunityFunction } from './opportunities/career-function.ts';
 import { inUniversityScope } from './opportunities/university.ts';
 
 export interface OpportunityFilters {
@@ -32,7 +30,7 @@ export interface OpportunityFilters {
   category?: string;
   employer: string;
 }
-export type OpportunitySort = 'relevance' | 'deadline' | 'recent';
+export type OpportunitySort = 'relevance' | 'deadline' | 'recent' | 'mix';
 export const emptyOpportunityFilters: OpportunityFilters = {
   keyword: '',
   opportunityType: '',
@@ -87,8 +85,7 @@ export function filterOpportunities(
     const category =
       q || filters.category ? opportunityRoleCategory(item) : undefined;
     return (
-      !isEditoriallyExcluded(item) &&
-      inUniversityScope(item) &&
+      !isEditoriallyExcluded(item) && inUniversityScope(item) &&
       (filters.status ||
         !['Closed', 'Needs verification'].includes(
           opportunityStatus(item, now),
@@ -98,9 +95,12 @@ export function filterOpportunities(
           item.title,
           item.companyName,
           item.summary,
+          ...item.stemFields,
+          ...item.industries,
+          item.opportunityType,
+          item.locationDisplayText,
           opportunityFunction(item),
           category && roleCategories[category],
-          ...item.stemFields,
           ...item.tags,
         ]
           .join(' ')
@@ -131,22 +131,21 @@ export function filterOpportunities(
 
 function relevance(item: Opportunity, prefs?: Preferences): number {
   if (!prefs) return item.featured ? 1 : 0;
-  const style = opportunityWorkStyle(item);
-  return (
-    (style && prefs.work?.includes(style) ? 2 : 0) +
-    prefs.fields.filter((x) => item.stemFields.includes(x)).length * 4 +
-    prefs.industries.filter((x) => item.industries.includes(x)).length * 3 +
-    prefs.locations.filter((x) =>
-      locationMatches(x, opportunityCountries(item)),
-    ).length *
-      3 +
-    prefs.opportunityTypes.filter((x) => item.opportunityType === x).length *
-      3 +
-    prefs.stage.filter((x) => item.educationStages.includes(x)).length * 4 +
-    prefs.undergraduateYears.filter((x) => item.undergraduateYears.includes(x))
-      .length *
-      2
-  );
+  const match = scoreOpportunity(item, prefs);
+  return match.score - (match.label === 'Explore further' ? 100 : 0);
+}
+
+/** Deal newest-first matches into rounds, one role per employer in each round. */
+export function mixEmployers(recent: readonly Opportunity[]): Opportunity[] {
+  const occurrences = new Map<string, number>();
+  const rounds: Opportunity[][] = [];
+  for (const item of recent) {
+    const key = item.companyName.trim().replace(/\s+/g, ' ').toLowerCase();
+    const index = occurrences.get(key) ?? 0;
+    (rounds[index] ??= []).push(item);
+    occurrences.set(key, index + 1);
+  }
+  return rounds.flat();
 }
 
 export function sortOpportunities(
@@ -154,6 +153,7 @@ export function sortOpportunities(
   sort: OpportunitySort,
   prefs?: Preferences,
 ): Opportunity[] {
+  if (sort === 'mix') return mixEmployers(sortOpportunities(items, 'recent'));
   if (sort === 'relevance') {
     return items
       .map((item) => ({ item, score: relevance(item, prefs) }))
@@ -216,6 +216,6 @@ export function filtersToSearchParams(
     const value = filters[key];
     if (value) params.set(param, value);
   }
-  if (sort !== 'relevance') params.set('sort', sort);
+  params.set('sort', sort);
   return params;
 }

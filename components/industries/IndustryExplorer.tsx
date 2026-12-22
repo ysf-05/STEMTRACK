@@ -1,58 +1,141 @@
+'use client';
+import { useState } from 'react';
+import { ArrowUpRight, ArrowRight } from 'lucide-react';
 import { industriesV2 } from '@/data/industries';
 import { careersV2 } from '@/data/careers';
+import { stemFields, workStyles } from '@/data/taxonomies';
 import { AppLink as Link } from '@/components/shared/AppLink';
-import { IndustryCard } from './IndustryCard';
-import { SectionHeading } from '@/components/shared/SectionHeading';
+import { usePublicOpportunities } from '@/components/opportunities/OpportunityDataProvider';
+import { isCurrentPublicOpportunity } from '@/lib/opportunities/discovery';
+
 export function IndustryExplorer({
-  field,
-  work,
+  field = '',
+  work = '',
 }: {
   field?: string;
   work?: string;
 }) {
-  const visible = industriesV2.filter((industry) => {
-    if (!field && !work) return true;
-    return (
-      (!work && field && industry.stemFields.includes(field)) ||
-      careersV2.some(
-        (career) =>
-          (career.industries.includes(industry.name) ||
-            industry.careerIds.includes(career.id)) &&
-          (!field || career.stemFields.includes(field)) &&
-          (!work || career.workStyles.some((style) => style === work)),
-      )
+  const [subject, pick] = useState(field);
+  const [style, change] = useState(work);
+  const catalogue = usePublicOpportunities().filter((x) =>
+    isCurrentPublicOpportunity(x),
+  );
+  const careers = careersV2.filter(
+    (c) =>
+      (!subject || c.stemFields.includes(subject)) &&
+      (!style || c.workStyles.some((w) => w === style)),
+  );
+  const sectors = industriesV2
+    .map((industry) => {
+      const paths = careers.filter(
+        (c) =>
+          industry.careerIds.includes(c.id) ||
+          c.industries.includes(industry.name),
+      );
+      const jobs = catalogue.filter(
+        (x) =>
+          x.industries.includes(industry.name) &&
+          (!subject || x.stemFields.includes(subject)),
+      );
+      return { industry, paths, jobs };
+    })
+    .filter(
+      (g) =>
+        g.paths.length ||
+        (!style && (!subject || g.industry.stemFields.includes(subject))),
+    )
+    .sort((a, b) => b.jobs.length - a.jobs.length);
+  function set(f: string, w: string) {
+    pick(f);
+    change(w);
+    const params = new URLSearchParams();
+    if (f) params.set('field', f);
+    if (w) params.set('work', w);
+    history.replaceState(
+      history.state,
+      '',
+      '/industries' + (params.size ? '?' + params : ''),
     );
-  });
-
+  }
   return (
     <>
       <section className="pagehero industries-hero">
-        <p className="eyebrow">STEMTRACK INDUSTRY LANDSCAPE</p>
-        <h1>Where in the economy could STEM take you?</h1>
+        <h1>Industries</h1>
         <p>
-          Explore the sectors where scientific and technical thinking becomes
-          products, infrastructure, healthcare and climate solutions.
+          Explore careers by subject and work style, then check openings in each
+          industry.
         </p>
       </section>
-      <section className="experience-section">
-        <SectionHeading
-          eyebrow="THE LANDSCAPE"
-          title={
-            field || work
-              ? [field, work].filter(Boolean).join(' · ')
-              : 'Explore STEM industries'
-          }
-          description="Each sector has its own technologies, functions and routes in."
-        />
-        {(field || work) && (
-          <Link className="btn" href="/industries">
-            Show all industries
-          </Link>
-        )}
-        {visible.length === 0 && <p>No industries match those preferences.</p>}
-        <div className="industry-mosaic">
-          {visible.map((industry, index) => (
-            <IndustryCard key={industry.id} industry={industry} index={index} />
+      <section className="frame sectors">
+        <div className="sector-controls">
+          <select
+            value={subject}
+            onChange={(e) => set(e.target.value, style)}
+            aria-label="Subject"
+          >
+            <option value="">All subjects</option>
+            {stemFields.map((f) => (
+              <option key={f}>{f}</option>
+            ))}
+          </select>
+          <select
+            value={style}
+            onChange={(e) => set(subject, e.target.value)}
+            aria-label="Work style"
+          >
+            <option value="">All work styles</option>
+            {workStyles.map((w) => (
+              <option key={w}>{w}</option>
+            ))}
+          </select>
+          {(subject || style) && (
+            <button className="plain-link" onClick={() => set('', '')}>
+              Clear filters
+            </button>
+          )}
+        </div>
+        <p aria-live="polite">
+          {sectors.length} industries · {careers.length} career paths
+        </p>
+        {!sectors.length && <p>Try a different work style or subject.</p>}
+        <div className="sector-grid">
+          {sectors.map(({ industry, paths, jobs }) => (
+            <article key={industry.id}>
+              <Link href={'/industries/' + industry.slug}>
+                <h2>
+                  {industry.name}
+                  <ArrowUpRight size={20} />
+                </h2>
+              </Link>
+              <p>{industry.summary}</p>
+              <details>
+                <summary>{paths.length} related career paths</summary>
+                {paths.map((c) => (
+                  <Link key={c.id} href={'/careers/' + c.slug}>
+                    {c.title}
+                    <ArrowUpRight size={14} />
+                  </Link>
+                ))}
+              </details>
+              {jobs.length ? (
+                <Link
+                  className="plain-link"
+                  href={
+                    '/opportunities?' +
+                    new URLSearchParams({
+                      industry: industry.name,
+                      ...(subject ? { field: subject } : {}),
+                    })
+                  }
+                >
+                  {jobs.length}{' '}
+                  {jobs.length === 1 ? 'opportunity' : 'opportunities'} in this
+                  industry <ArrowRight size={16} />
+                </Link>
+              ) : (
+                <span>No current listings</span>
+              )}
+            </article>
           ))}
         </div>
       </section>

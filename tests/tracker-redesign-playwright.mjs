@@ -38,6 +38,7 @@ try {
           );
       });
     });
+  desktop.setDefaultTimeout(15000);
   desktop.setDefaultNavigationTimeout(60_000);
   await watchMotion(desktop);
   const errors = [];
@@ -164,7 +165,7 @@ try {
   await desktop.goto(base + link, { waitUntil: 'networkidle' });
   assert(
     await desktop
-      .getByRole('heading', { name: title, exact: true })
+      .getByRole('heading', { name: title, exact: true,level:1 })
       .isVisible(),
   );
   await desktop.goto(base + '/tracker?location=GB', {
@@ -174,25 +175,37 @@ try {
   await desktop.getByRole('button', { name: /^Filters/ }).click();
   const dialog = desktop.getByRole('dialog');
   assert(await dialog.isVisible());
-  await dialog.getByLabel('Role category').selectOption('technology');
+  // The historical seed has no UK technology roles. Exercise the same
+  // animation and category assertions against an available UK category.
+  const category = (await rows.evaluateAll((items) =>
+    items.some((row) => row.dataset.roleCategory === 'technology'),
+  ))
+    ? 'technology'
+    : 'engineering';
+  await dialog.getByLabel('Role category').selectOption(category);
   const filteredMotion = await desktop.evaluate(
     () => window.stemtrackMotion.rows,
   );
   assert(filteredMotion.length > 0 && filteredMotion.every(Boolean));
-  assert.match(desktop.url(), /category=technology/);
+  assert.equal(new URL(desktop.url()).searchParams.get('category'), category);
   await desktop.keyboard.press('Escape');
   assert.equal(await dialog.isVisible(), false);
   assert(
     await desktop
-      .getByRole('button', { name: 'Technology & AI', exact: true })
+      .getByRole('button', {
+        name:
+          category === 'technology'
+            ? 'Technology & AI'
+            : 'Engineering & manufacturing',
+        exact: true,
+      })
       .isVisible(),
   );
   const categories = await rows.evaluateAll((items) =>
     items.map((item) => item.dataset.roleCategory),
   );
   assert(
-    categories.length > 0 &&
-      categories.every((category) => category === 'technology'),
+    categories.length > 0 && categories.every((value) => value === category),
   );
   await desktop.getByRole('button', { name: 'Clear all', exact: true }).click();
   await desktop.getByLabel('Search opportunities').fill('qzx no vacancies');
@@ -222,10 +235,14 @@ try {
     waitUntil: 'networkidle',
   });
   assert.match(desktop.url(), /\/industries\?field=Chemistry$/);
-  assert(
-    await desktop
-      .getByRole('link', { name: 'Show all industries' })
-      .isVisible(),
+  assert.equal(
+    await desktop.getByLabel('Subject', { exact: true }).inputValue(),
+    'Chemistry',
+  );
+  await desktop.getByRole('button', { name: 'Clear filters' }).click();
+  assert.equal(
+    await desktop.getByLabel('Subject', { exact: true }).inputValue(),
+    '',
   );
   await desktop.goto(base + '/industries/consulting', {
     waitUntil: 'networkidle',
@@ -235,22 +252,18 @@ try {
     .first()
     .waitFor();
   await desktop.goto(base + '/', { waitUntil: 'networkidle' });
-  await desktop
-    .getByRole('heading', { name: 'Recent opportunities' })
-    .waitFor();
-  await desktop.waitForFunction(() => {
-    const events = window.stemtrackMotion.animations;
-    return (
-      events.filter((name) => name === 'stemtrack-draw').length >= 7 &&
-      events.includes('discover-pulse')
-    );
-  });
-  await desktop
-    .locator('.discover-network__pulse')
-    .evaluate((pulse) =>
-      Promise.all(pulse.getAnimations().map((animation) => animation.finished)),
-    );
-  assert.equal(await desktop.locator('.discover-network__node').count(), 6);
+  await desktop.locator('.feed .feed-row').first().waitFor();
+  await desktop.waitForFunction(() =>
+    window.stemtrackMotion.animations.includes('ridge-entry'),
+  );
+  const scene = desktop.locator('.landscape');
+  await scene.evaluate((el) =>
+    Promise.all(el.getAnimations().map((a) => a.finished)),
+  );
+  assert.match(
+    await scene.evaluate((el) => getComputedStyle(el).backgroundImage),
+    /ridge.webp/,
+  );
   const primaryAction = desktop.locator('.header-actions .btn');
   await primaryAction.hover();
   await desktop.mouse.down();
@@ -262,14 +275,19 @@ try {
   await desktop.mouse.move(0, 0);
   await desktop.mouse.up();
   await desktop.keyboard.press('Tab');
-  await desktop.locator('.discover-shortcut').first().focus();
-  await desktop.waitForFunction(
-    () =>
-      Number(getComputedStyle(document.activeElement, '::after').opacity) > 0.5,
-  );
+  const game = desktop.locator('.game-relay');
+  await game.focus();
+  await game.press('Enter');
+  await desktop.locator('.puzzle-dialog[open]').waitFor();
+  await desktop.keyboard.press('Escape');
+  await desktop.locator('.puzzle-dialog').waitFor({ state: 'hidden' });
+  assert(await game.evaluate((element) => element === document.activeElement));
   await desktop.screenshot({ path: root + '/discover-desktop.png' });
   await desktop.goto(base + '/personalise', { waitUntil: 'networkidle' });
-  await desktop.getByText('What stage are you at?', { exact: true }).waitFor();
+  await desktop
+    .locator('.choices legend')
+    .filter({ hasText: 'Study stage' })
+    .waitFor();
   assert(
     await desktop
       .getByRole('button', { name: 'Undergraduate', exact: true })
@@ -282,12 +300,13 @@ try {
   await desktop
     .getByRole('button', { name: 'Undergraduate', exact: true })
     .click();
+  await desktop.getByRole('heading', { name: 'Year of study' }).waitFor();
   await desktop.getByRole('button', { name: 'Continue', exact: true }).click();
   await desktop
-    .getByRole('heading', {
-      name: 'Where are you in your undergraduate degree?',
-    })
-    .waitFor();
+    .getByRole('button', { name: 'Engineering', exact: true })
+    .click();
+  await desktop.locator('.quick-match').click();
+  await desktop.locator('.finder-paths a').first().waitFor();
   for (const [key, width] of [
     ['tablet', 820],
     ['mobile', 390],
@@ -299,6 +318,7 @@ try {
       hasTouch: key.startsWith('mobile'),
       reducedMotion: key.endsWith('reduced') ? 'reduce' : 'no-preference',
     });
+    page.setDefaultTimeout(15000);
     page.setDefaultNavigationTimeout(60_000);
     await watchMotion(page);
     await page.goto(base + '/opportunities', { waitUntil: 'networkidle' });
@@ -392,10 +412,10 @@ try {
     }
     if (key.startsWith('mobile')) {
       await page.goto(base + '/', { waitUntil: 'networkidle' });
-      const pulse = page.locator('.discover-network__pulse');
+      const pulse = page.locator('.landscape');
       if (key === 'mobile') {
         await page.waitForFunction(() =>
-          window.stemtrackMotion.animations.includes('discover-pulse'),
+          window.stemtrackMotion.animations.includes('ridge-entry'),
         );
         await pulse.evaluate((element) =>
           Promise.all(
@@ -410,7 +430,10 @@ try {
           ),
           'none',
         );
-        assert.equal(await page.locator('.discover-network__node').count(), 6);
+        assert.match(
+          await pulse.evaluate((el) => getComputedStyle(el).backgroundImage),
+          /ridge.webp/,
+        );
       }
       assert.equal(
         await page.evaluate(() => document.documentElement.scrollWidth),

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-const stages = [
+export const stages = [
   'Interested',
   'Applied',
   'Interviewing',
@@ -11,7 +11,15 @@ const stages = [
 ] as const;
 type Stage = (typeof stages)[number];
 
-export function ApplicationStage({ id, title }: { id: string; title: string }) {
+export function ApplicationStage({
+  id,
+  title,
+  onStage,
+}: {
+  id: string;
+  title: string;
+  onStage?: (value: Stage) => void;
+}) {
   const key = `stemtrack-application-stage:${id}`;
   const [feedback, setFeedback] = useState<{
     message: string;
@@ -46,6 +54,7 @@ export function ApplicationStage({ id, title }: { id: string; title: string }) {
           onChange={(event) => {
             const next = event.target.value as Stage;
             setStage(next);
+            onStage?.(next);
             try {
               localStorage.setItem(key, next);
               setFeedback({ message: 'Stage saved', stage: next });

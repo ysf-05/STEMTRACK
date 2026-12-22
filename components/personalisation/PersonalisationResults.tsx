@@ -1,134 +1,305 @@
 'use client';
-
-import { useState } from 'react';
-import { AppLink as Link } from '@/components/shared/AppLink';
-import { ArrowRight, Bookmark, Pencil, RotateCcw } from 'lucide-react';
-import type { Preferences, SavedEntityType } from '@/data/types';
+import { useState, useEffect } from 'react';
+import {
+  ArrowRight,
+  Bookmark,
+  CalendarPlus,
+  ChevronRight,
+  NotebookPen,
+  Compass,
+} from 'lucide-react';
+import { AppLink } from '@/components/shared/AppLink';
+import { useSavedItems } from '@/hooks/use-saved-items';
 import { usePublicOpportunities } from '@/components/opportunities/OpportunityDataProvider';
+import { SavedSearches } from '@/components/opportunities/SavedSearches';
+import { OpportunityRow } from '@/components/opportunities/OpportunityRow';
+import { SaveButton } from '@/components/saved/SaveButton';
+import { RoleFeed } from '@/components/home/HomeOpportunities';
+import { ApplicationStage, stages } from './ApplicationStage';
+import { Leaderboard } from '@/components/games/Leaderboard';
 import { careersV2 } from '@/data/careers';
 import { companies } from '@/data/companies';
-import { industriesV2 } from '@/data/industries';
 import { insightsV2 } from '@/data/insights';
-import { clearPreferences, profileValues } from '@/lib/preferences';
-import { rankMatches, scoreCareer, scoreCompany, scoreIndustry, scoreInsight, scoreOpportunity } from '@/lib/recommendations';
-import { useSavedItems } from '@/hooks/use-saved-items';
-import { OpportunityRow } from '@/components/opportunities/OpportunityRow';
-import { ApplicationStage } from './ApplicationStage';
-import { MatchExplanation } from './MatchExplanation';
-import { SectionHeading } from '@/components/shared/SectionHeading';
-import { SaveButton } from '@/components/saved/SaveButton';
+import type { Preferences, Opportunity } from '@/data/types';
 import { resolveSavedOpportunities } from '@/lib/saved';
 import { isCurrentPublicOpportunity } from '@/lib/opportunities/discovery';
+import { selectOpportunityMatches } from '@/lib/recommendations';
+import { profileValues } from '@/lib/preferences';
 
-type PreviewProps = {
-  eyebrow: string;
-  title: string;
-  description: string;
-  href: string;
-  label?: string;
-  reasons?: string[];
-};
-
-function TrackPreviewCard({ eyebrow, title, description, href, label, reasons }: PreviewProps) {
-  return <article className="track-preview-card">
-    <div>
-      <p className="eyebrow">{eyebrow}</p>
-      {label ? <span className="track-match-label">{label}</span> : null}
-    </div>
-    <h3>{title}</h3>
-    <p>{description}</p>
-    {reasons?.length ? <p className="track-preview-reason">Why it fits: {reasons.slice(0, 2).join(' · ')}</p> : null}
-    <Link href={href}>Explore <ArrowRight /></Link>
-  </article>;
+import { CompareRoles } from './CompareRoles';
+function noteKey(id: string) {
+  return 'stemtrack:notes:v1:' + id;
 }
-
-function SavedPreviewCard({ type, id, title, description, href }: { type: SavedEntityType; id: string; title: string; description: string; href: string }) {
-  return <article className="saved-preview-card">
-    <div className="saved-preview-card__heading"><p className="eyebrow">{type}</p><SaveButton type={type} id={id} title={title} /></div>
-    <h3>{title}</h3>
-    <p>{description}</p>
-    <Link href={href}>Open <ArrowRight /></Link>
-  </article>;
+function Note({ id, title }: { id: string; title: string }) {
+  const [value, setValue] = useState(() => {
+      try {
+        return localStorage.getItem(noteKey(id)) ?? '';
+      } catch {
+        return '';
+      }
+    }),
+    [message, report] = useState('');
+  return (
+    <details className="role-note">
+      <summary>
+        <NotebookPen size={15} />
+        {value ? 'Edit notes' : 'Add notes'}
+      </summary>
+      <textarea
+        aria-label={'Notes for ' + title}
+        placeholder="Next step, interview date or a question to ask…"
+        value={value}
+        onChange={(e) => {
+          const text = e.target.value;
+          setValue(text);
+          try {
+            if (text) localStorage.setItem(noteKey(id), text);
+            else localStorage.removeItem(noteKey(id));
+            report(text ? 'Saved on this device' : 'Notes removed');
+          } catch {
+            report('Notes could not be saved.');
+          }
+        }}
+      />
+      <output>
+        {message || 'Private to this browser. Clear the text to delete it.'}
+      </output>
+    </details>
+  );
 }
-
-function queryPath(path: string, entries: Array<[string, string | undefined]>) {
-  const query = new URLSearchParams();
-  entries.forEach(([key, value]) => { if (value) query.set(key, value); });
-  return query.size ? `${path}?${query}` : path;
+function deadlineFile(item: Opportunity) {
+  const escape = (v: string) =>
+    v
+      .replaceAll('\\', '\\\\')
+      .replace(/\r?\n|\r/g, '\\n')
+      .replace(/[,;]/g, (c) => '\\' + c);
+  const date = item.deadline?.replaceAll('-', '');
+  const data = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//STEMTRACK//Deadline//EN',
+    'BEGIN:VEVENT',
+    'UID:' + escape(item.id) + '@stemtrack.org',
+    'DTSTAMP:' +
+      new Date()
+        .toISOString()
+        .replace(/[-:]/g, '')
+        .replace(/\.\d+Z$/, 'Z'),
+    'DTSTART;VALUE=DATE:' + date,
+    'SUMMARY:' + escape('Deadline · ' + item.companyName + ' · ' + item.title),
+    'URL:https://stemtrack.org/opportunities/' + encodeURIComponent(item.slug),
+    'END:VEVENT',
+    'END:VCALENDAR',
+    '',
+  ].join('\r\n');
+  return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(data);
 }
-
-export function PersonalisationResults({ preferences, hasProfile = true, onEdit, onReset }: { preferences: Preferences; hasProfile?: boolean; onEdit: () => void; onReset: () => void }) {
-  const opportunitiesV2 = usePublicOpportunities();
-  const now = new Date();
-  const saved = useSavedItems();
-  const [showAllSaved, setShowAllSaved] = useState(false);
-  const [showAllOpportunities, setShowAllOpportunities] = useState(false);
-  const savedOpportunities = resolveSavedOpportunities(saved, opportunitiesV2);
-  const savedCareers = careersV2.filter((item) => saved.careerIds.includes(item.id));
-  const savedCompanies = companies.filter((item) => saved.companyIds.includes(item.id));
-  const savedInsights = insightsV2.filter((item) => saved.insightIds.includes(item.id));
-  const savedItems = [
-    ...savedCareers.map((item) => ({ type: 'career' as const, id: item.id, title: item.title, description: item.summary, href: `/careers/${item.slug}` })),
-    ...savedCompanies.map((item) => ({ type: 'company' as const, id: item.id, title: item.name, description: item.shortDescription, href: `/companies/${item.slug}` })),
-    ...savedInsights.map((item) => ({ type: 'insight' as const, id: item.id, title: item.title, description: item.standfirst, href: `/insights/${item.slug}` })),
+export function PersonalisationResults({
+  preferences,
+}: {
+  preferences: Preferences | null;
+}) {
+  const saved = useSavedItems(),
+    catalogue = usePublicOpportunities();
+  const [now] = useState(() => new Date());
+  const [filter, choose] = useState('All');
+  const [stageMap, update] = useState<Record<string, string>>({});
+  const [all, expand] = useState(false);
+  const roles = resolveSavedOpportunities(saved, catalogue);
+  useEffect(() => {
+    const sync = () => {
+      const current: Record<string, string> = {};
+      for (const id of saved.opportunityIds) {
+        try {
+          const v = localStorage.getItem('stemtrack-application-stage:' + id);
+          if (v && stages.some((s) => s === v)) current[id] = v;
+        } catch {
+          break;
+        }
+      }
+      update(current);
+    };
+    sync();
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, [saved]);
+  const byStage = (s: string) =>
+    roles.filter((r) => s === 'All' || (stageMap[r.id] ?? 'Interested') === s);
+  const matched = preferences
+    ? selectOpportunityMatches(
+        catalogue.filter(
+          (x) =>
+            isCurrentPublicOpportunity(x, now) &&
+            !saved.opportunityIds.includes(x.id),
+        ),
+        preferences,
+        3,
+      )
+    : [];
+  const extras = [
+    ...careersV2
+      .filter((x) => saved.careerIds.includes(x.id))
+      .map((x) => ({
+        type: 'career' as const,
+        id: x.id,
+        title: x.title,
+        path: '/careers/' + x.slug,
+      })),
+    ...companies
+      .filter((x) => saved.companyIds.includes(x.id))
+      .map((x) => ({
+        type: 'company' as const,
+        id: x.id,
+        title: x.name,
+        path: '/companies/' + x.slug,
+      })),
+    ...insightsV2
+      .filter((x) => saved.insightIds.includes(x.id))
+      .map((x) => ({
+        type: 'insight' as const,
+        id: x.id,
+        title: x.title,
+        path: '/insights/' + x.slug,
+      })),
   ];
-  const hasSaved = savedItems.length > 0;
-
-  const opportunityMatches = rankMatches(opportunitiesV2.filter((item) => isCurrentPublicOpportunity(item)), scoreOpportunity, preferences);
-  const careerMatches = rankMatches(careersV2, scoreCareer, preferences);
-  const companyMatches = rankMatches(companies, scoreCompany, preferences);
-  const industryMatches = rankMatches(industriesV2, scoreIndustry, preferences);
-  const insightMatches = rankMatches(insightsV2, scoreInsight, preferences);
-  const opportunities = opportunityMatches.filter((match) => preferences.stage.length > 0 && match.eligible && match.reasons.length > 0).slice(0, 2);
-  const careers = careerMatches.filter((match) => match.score > 0).slice(0, 3);
-  const employers = companyMatches.filter((match) => match.score > 0).slice(0, 3);
-  const industries = industryMatches.filter((match) => match.score > 0).slice(0, 2);
-  const insights = insightMatches.filter((match) => match.score > 0).slice(0, 2);
-  const beyond = [
-    ...careerMatches.filter((match) => match.score === 0).slice(0, 1).map((match) => ({ eyebrow: 'Career', title: match.item.title, description: match.item.summary, href: `/careers/${match.item.slug}` })),
-    ...companyMatches.filter((match) => match.score === 0).slice(0, 1).map((match) => ({ eyebrow: 'Employer', title: match.item.name, description: match.item.shortDescription, href: `/companies/${match.item.slug}` })),
-    ...insightMatches.filter((match) => match.score === 0).slice(0, 1).map((match) => ({ eyebrow: 'Insight', title: match.item.title, description: match.item.standfirst, href: `/insights/${match.item.slug}` })),
-  ];
-  const recommendationCount = opportunities.length + careers.length + employers.length + industries.length + insights.length;
-  const values = profileValues(preferences);
-  const careerHref = queryPath('/industries', [['field', preferences.fields[0]], ['work', preferences.work[0]]]);
-  const companyHref = queryPath('/companies', [['field', preferences.fields[0]], ['industry', preferences.industries[0]], ['location', preferences.locations[0]]]);
-  const opportunityHref = queryPath('/opportunities', [['field', preferences.fields[0]], ['stage', preferences.stage[0]], ['location', preferences.locations[0]]]);
-  const reset = () => { clearPreferences(); onReset(); };
-
-  return <>
-    <section className="my-track-hero my-track-dashboard-hero">
-      <div className="my-track-hero__intro">
+  return (
+    <>
+      <section className="workspace-hero">
         <h1>My Track</h1>
         <p>Manage your applications and saved opportunities on this device.</p>
-        <div className="my-track-hero__actions">
-          <button className="btn" onClick={onEdit}><Pencil />{hasProfile ? 'Edit profile' : 'Create your profile'}</button>
-          {hasProfile ? <button className="text-button" onClick={reset}><RotateCcw />Reset profile</button> : null}
-        </div>
-        {hasProfile && values.length ? <div className="profile-tags my-track-profile-tags" aria-label="Your profile">{values.slice(0, 5).map((value) => <span key={value}>{value}</span>)}{values.length > 5 ? <span>+{values.length - 5}</span> : null}</div> : <p className="my-track-profile-prompt">Add your interests to unlock tailored suggestions. You can still save items before creating a profile.</p>}
+        <AppLink href="/personalise">
+          <Compass size={17} />
+          {preferences ? 'Edit profile' : 'Find my path'}{' '}
+          <ArrowRight size={15} />
+        </AppLink>
+      </section>
+      <div className="frame workspace">
+        <section className="applications saved-opportunities-module">
+          <header className="station-heading">
+            <h2>Applications</h2>
+            <AppLink className="plain-link" href="/opportunities">
+              Open Tracker <ArrowRight size={15} />
+            </AppLink>
+          </header>
+          <CompareRoles roles={roles} preferences={preferences} now={now} />
+          <fieldset
+            className="stage-switch"
+            aria-label="Filter by application stage"
+          >
+            {['All', ...stages].map((s) => (
+              <button
+                key={s}
+                aria-pressed={filter === s}
+                onClick={() => choose(s)}
+              >
+                {s}
+                <b>{byStage(s).length}</b>
+              </button>
+            ))}
+          </fieldset>
+          {!roles.length ? (
+            <div className="station-empty">
+              <Bookmark />
+              <h3>Build your shortlist</h3>
+              <p>
+                Save a role to track its stage, add a private note and keep its
+                deadline in view.
+              </p>
+              <AppLink className="btn" href="/opportunities">
+                Find a role <ArrowRight size={16} />
+              </AppLink>
+            </div>
+          ) : !byStage(filter).length ? (
+            <div className="station-empty">
+              <h3>No applications in this stage</h3>
+              <button className="plain-link" onClick={() => choose('All')}>
+                Show all applications
+              </button>
+            </div>
+          ) : (
+            byStage(filter).map((item) => (
+              <div className="application-entry" key={item.id}>
+                <OpportunityRow opportunity={item} now={now} showDeadline>
+                  <ApplicationStage
+                    id={item.id}
+                    title={item.title}
+                    onStage={(value) =>
+                      update((old) => ({ ...old, [item.id]: value }))
+                    }
+                  />
+                </OpportunityRow>
+                <div className="application-extras">
+                  <Note id={item.id} title={item.title} />
+                  {item.deadlineType === 'Fixed' &&
+                    item.deadline &&
+                    isCurrentPublicOpportunity(item, now) && (
+                      <a
+                        download={item.slug + '.ics'}
+                        href={deadlineFile(item)}
+                      >
+                        <CalendarPlus size={15} />
+                        Add deadline to calendar
+                      </a>
+                    )}
+                </div>
+              </div>
+            ))
+          )}
+        </section>
+        <SavedSearches />
+        {preferences && (
+          <section className="profile-strip">
+            <h2>My profile</h2>
+            <p>{profileValues(preferences).join(' · ')}</p>
+            <AppLink className="plain-link" href="/personalise">
+              Explore my career paths <ChevronRight size={16} />
+            </AppLink>
+          </section>
+        )}
+        {extras.length > 0 && (
+          <section>
+            <h2>Saved for later</h2>
+            <div className="saved-preview-grid">
+              {extras.slice(0, all ? extras.length : 3).map((item) => (
+                <div key={item.path}>
+                  <AppLink href={item.path}>
+                    {item.title} <ChevronRight size={16} />
+                  </AppLink>
+                  <SaveButton
+                    type={item.type}
+                    title={item.title}
+                    id={item.id}
+                  />
+                </div>
+              ))}
+            </div>
+            {extras.length > 3 && (
+              <button className="plain-link" onClick={() => expand(!all)}>
+                {all ? 'Show fewer' : 'View all saved'}
+              </button>
+            )}
+          </section>
+        )}
+        {!!matched.length && (
+          <section>
+            <header className="station-heading">
+              <h2>More matches</h2>
+              <AppLink
+                className="plain-link"
+                href="/opportunities?sort=relevance&matches=1"
+              >
+                View more <ArrowRight size={16} />
+              </AppLink>
+            </header>
+            <RoleFeed
+              items={matched.map((m) => m.item)}
+              matches={matched}
+              now={now}
+            />
+          </section>
+        )}
+        <Leaderboard/>
       </div>
-      <div className="my-track-overview" aria-label="My Track overview">
-        <div><strong>{savedItems.length + savedOpportunities.length}</strong><span>Saved on this device</span></div>
-        <div><strong>{hasProfile ? recommendationCount : 0}</strong><span>Recommendations from your profile</span></div>
-      </div>
-    </section>
-
-    <section className="track-module saved-opportunities-module">
-      <SectionHeading title="Saved opportunities" />
-      {savedOpportunities.length ? <><div className="catalogue-list">{savedOpportunities.slice(0, showAllOpportunities ? savedOpportunities.length : 3).map((item) => <OpportunityRow key={item.id} opportunity={item} now={now} showDeadline><ApplicationStage id={item.id} title={item.title} /></OpportunityRow>)}</div>{savedOpportunities.length > 3 && <button className="text-button saved-view-all" type="button" aria-expanded={showAllOpportunities} onClick={() => setShowAllOpportunities((value) => !value)}>{showAllOpportunities ? 'Show fewer saved opportunities' : `View all saved opportunities (${savedOpportunities.length})`}</button>}</> : <div className="saved-empty"><Bookmark /><div><h3>Keep a possible next step</h3><p>Save opportunities while you explore. Careers, companies and Insights stay in the shortlist below.</p></div><Link className="text-link" href="/opportunities">Open Tracker <ArrowRight /></Link></div>}
-    </section>
-
-    <section className="track-module saved-module">
-      <SectionHeading eyebrow="YOUR SHORTLIST" title="Saved for later" description="Save a career, company or Insight anywhere on STEMTRACK and it will appear here on this device." />
-      {!hasSaved && <div className="saved-empty"><Bookmark /><div><h3>Your shortlist is ready when you are</h3><p>Use Save while exploring a career, company or Insight. Your choices will collect here.</p></div><Link className="text-link" href="/careers">Explore careers <ArrowRight /></Link></div>}
-      {hasSaved && <><div className="saved-preview-grid">{savedItems.slice(0, showAllSaved ? savedItems.length : 3).map((item) => <SavedPreviewCard key={`${item.type}-${item.id}`} {...item} />)}</div>{savedItems.length > 3 ? <button className="text-button saved-view-all" type="button" aria-expanded={showAllSaved} onClick={() => setShowAllSaved((value) => !value)}>{showAllSaved ? 'Show compact shortlist' : `View all saved (${savedItems.length})`}</button> : null}</>}
-    </section>
-
-    {hasProfile && opportunities.length > 0 && <section className="track-module track-module--opportunities"><SectionHeading eyebrow="FOR YOU · OPPORTUNITIES" title="Potential matches—not promises" description="Matched to your profile. Always confirm current requirements with the provider." href={opportunityHref} linkLabel="View more" /><div className="track-list">{opportunities.map((match) => <div key={match.item.id}><MatchExplanation label={match.label} reasons={match.reasons} /><div className="catalogue-list"><OpportunityRow opportunity={match.item} now={now} /></div></div>)}</div></section>}
-    {hasProfile && careers.length > 0 && <section className="track-module"><SectionHeading eyebrow="FOR YOU · CAREERS" title="Directions connected to your choices" href={careerHref} linkLabel="View more" /><div className="track-preview-grid">{careers.map((match) => <TrackPreviewCard key={match.item.id} eyebrow={match.item.workStyles[0]} title={match.item.title} description={match.item.summary} href={`/careers/${match.item.slug}`} label={match.label} reasons={match.reasons} />)}</div></section>}
-    {hasProfile && employers.length > 0 && <section className="track-module track-module--tint"><SectionHeading eyebrow="FOR YOU · EMPLOYERS" title="Organisations worth investigating" description="Editorial recommendations based on your interests—not evidence of current hiring." href={companyHref} linkLabel="View more" /><div className="track-preview-grid">{employers.map((match) => <TrackPreviewCard key={match.item.id} eyebrow={match.item.companyType} title={match.item.name} description={match.item.shortDescription} href={`/companies/${match.item.slug}`} label={match.label} reasons={match.reasons} />)}</div></section>}
-    {hasProfile && industries.length > 0 && <section className="track-module"><SectionHeading eyebrow="FOR YOU · INDUSTRIES" title="Your sector landscape" href="/industries" linkLabel="View more" /><div className="track-preview-grid track-preview-grid--two">{industries.map((match) => <TrackPreviewCard key={match.item.id} eyebrow="Industry" title={match.item.name} description={match.item.summary} href={`/industries/${match.item.slug}`} label={match.label} reasons={match.reasons} />)}</div></section>}
-    {hasProfile && insights.length > 0 && <section className="track-module track-module--editorial"><SectionHeading eyebrow="FOR YOU · INSIGHTS" title="Read your way into the landscape" href="/insights" linkLabel="View more" /><div className="track-preview-grid track-preview-grid--two">{insights.map((match) => <TrackPreviewCard key={match.item.id} eyebrow={match.item.category} title={match.item.title} description={match.item.standfirst} href={`/insights/${match.item.slug}`} label={match.label} reasons={match.reasons} />)}</div></section>}
-    {hasProfile && beyond.length > 0 && <section className="track-module track-module--beyond"><SectionHeading eyebrow="EXPLORE BEYOND" title="A few ideas outside your current choices" description="A compact set of broader possibilities, kept separate from your strongest matches." /><div className="track-preview-grid">{beyond.map((item) => <TrackPreviewCard key={`${item.eyebrow}-${item.title}`} {...item} />)}</div></section>}
-  </>;
+    </>
+  );
 }

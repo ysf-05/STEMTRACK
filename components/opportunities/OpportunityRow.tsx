@@ -76,7 +76,7 @@ export function OpportunityRow({
           </time>
         )}
         {showDeadline && opportunity.deadline && (
-          <small>{formatOpportunityDeadline(opportunity)}</small>
+          <small>Deadline · {formatOpportunityDeadline(opportunity)}</small>
         )}
         {['Closed', 'Needs verification'].includes(status) && (
           <small>{status}</small>

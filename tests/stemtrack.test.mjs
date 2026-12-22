@@ -286,10 +286,13 @@ test('My Track explains its personal purpose, caps previews and keeps one mixed 
   assert(results.includes('now={now} showDeadline'));
   assert(results.includes('saved-preview-grid'));
   assert(results.includes('View all saved'));
-  assert(results.includes(".slice(0, 2)"), 'Recommendation areas need two-item caps');
-  assert(results.includes(".slice(0, 3)"), 'Career and employer areas need three-item caps');
-  assert(results.includes('linkLabel="View more"'));
-  assert.equal((results.match(/score === 0\)\.slice\(0, 1\)/g) ?? []).length, 3, 'Explore Beyond should stay compact');
+  assert.match(results, /extras\.slice\(0,\s*all\s*\?\s*extras\.length\s*:\s*3/);
+  assert.match(results, /selectOpportunityMatches\([\s\S]+preferences,\s*3,?\s*\)/);
+  assert(results.includes('resolveSavedOpportunities'));
+  assert(results.includes('saved.insightIds'));
+  assert(results.includes('isCurrentPublicOpportunity'));
+  assert(results.includes('Add deadline to calendar'));
+  assert(!results.includes('score === 0'), 'Do not recommend known mismatches');
 });
 
 test('Careers keeps active fields visible, uses progressive disclosure and contextual crossovers', () => {
@@ -438,4 +441,15 @@ test('editorial exclusions include gambling and alcohol-focused employment', () 
   for (const phrase of ['investment banking', 'fixed income', 'quant trading', 'quantitative finance', 'weapons manufacturing', 'casino operator', 'alcohol producer']) {
     assert(!text.includes(phrase), phrase);
   }
+});
+
+test('employer mix deals one match per employer at a time without losing roles or changing newest order', () => {
+  const rows = ['A', ' a ', 'B', 'A', 'C', 'B'].map((companyName, index) => ({
+    id: String(index), companyName, dateAdded: '2026-01-0' + (6 - index),
+  }));
+  const mixed = sortOpportunities([...rows].reverse(), 'mix');
+  assert.deepEqual(mixed.map(r => r.id), ['0', '2', '4', '1', '5', '3']);
+  assert.deepEqual(sortOpportunities(rows.slice(0, 2), 'mix'), rows.slice(0, 2));
+  assert.deepEqual(sortOpportunities(rows, 'recent'), rows);
+  assert.deepEqual(sortOpportunities([], 'mix'), []);
 });

@@ -13,7 +13,10 @@ import {
 } from '../data/taxonomies.ts';
 
 import { locationChoice, locationLabel } from './geography.ts';
-import { universityStages, type UniversityStage } from './opportunities/university.ts';
+import {
+  universityStages,
+  type UniversityStage,
+} from './opportunities/university.ts';
 
 export const PREFERENCES_KEY = 'stemtrack-preferences-v1';
 export const LEGACY_PREFERENCES_KEY = 'orbital-preferences';
@@ -116,7 +119,13 @@ export function sanitisePreferences(value: unknown): Preferences | null {
     industries: strings(candidate.industries).filter((value) =>
       industryNames.includes(value as (typeof industryNames)[number]),
     ),
-    locations: [...new Set(strings(candidate.locations).flatMap(value => locationChoice(value) ?? []))],
+    locations: [
+      ...new Set(
+        strings(candidate.locations).flatMap(
+          (value) => locationChoice(value) ?? [],
+        ),
+      ),
+    ],
     opportunityTypes: mapValid(
       strings(candidate.opportunityTypes),
       opportunityAliases,
@@ -142,11 +151,11 @@ export function migrateLegacyPreferences(raw: unknown): Preferences {
 }
 
 export function loadPreferences(storage?: StorageLike): Preferences | null {
-  const store =
-    storage ??
-    (typeof window !== 'undefined' ? window.localStorage : undefined);
-  if (!store) return null;
   try {
+    const store =
+      storage ??
+      (typeof window !== 'undefined' ? window.localStorage : undefined);
+    if (!store) return null;
     const current = store.getItem(PREFERENCES_KEY);
     if (current) {
       const sanitised = sanitisePreferences(JSON.parse(current));

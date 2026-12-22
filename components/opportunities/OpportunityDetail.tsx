@@ -1,3 +1,4 @@
+import {RequirementNotes} from './RequirementNotes';
 import { opportunityRoleCategory } from '@/lib/opportunities/role-category';
 import { RoleCategoryLabel } from './RoleCategoryLabel';
 import { AppLink as Link } from '@/components/shared/AppLink';
@@ -124,7 +125,7 @@ export function OpportunityDetail({
                 <b>{opportunity.stemFields.join(' · ')}</b>
               </div>
             </div>
-            {opportunity.eligibilityNotes?.length ? <div className="opportunity-notes"><h3>Requirements</h3><ul>{opportunity.eligibilityNotes.map((note) => <li key={note}>{note}</li>)}</ul></div> : null}
+            {opportunity.eligibilityNotes?.length ? <div className="opportunity-notes"><h3>Requirements</h3><RequirementNotes notes={opportunity.eligibilityNotes}/></div> : null}
             {opportunity.languageRequirements?.length ? <div className="opportunity-notes"><h3>Language</h3><ul>{opportunity.languageRequirements.map((requirement) => <li key={requirement}>{requirement}</li>)}</ul></div> : null}
             {opportunity.visaNotes ? <div className="opportunity-notes"><h3>Right to work &amp; sponsorship</h3><p>{opportunity.visaNotes}</p></div> : null}
           </section>

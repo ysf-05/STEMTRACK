@@ -3,9 +3,16 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import type { MonitoringHeartbeat } from '@/lib/opportunities/monitoring';
+import { selectOpportunityMatches } from '@/lib/recommendations';
+import { SaveSearch } from './SavedSearches';
 import { MonitoringStatus } from './MonitoringStatus';
 import { latestListingVerification } from '@/lib/opportunities/verification-summary';
-import { roleCategoryKey } from '@/lib/opportunities/role-category';
+import {
+  roleCategoryKey,
+  opportunityRoleCategory,
+  roleCategories,
+  type RoleCategory,
+} from '@/lib/opportunities/role-category';
 import { RoleCategoryLabel } from './RoleCategoryLabel';
 import { isCurrentPublicOpportunity } from '@/lib/opportunities/discovery';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
@@ -38,12 +45,14 @@ export function OpportunitiesDirectory({
   const [filters, setFilters] = useState<FilterState>(() =>
     filtersFromSearchParams(new URLSearchParams(searchParams.toString())),
   );
-  const [sort, setSort] = useState<OpportunitySort>(() =>
-    searchParams.get('sort') === 'relevance'
-      ? 'relevance'
-      : searchParams.get('sort') === 'deadline'
-        ? 'deadline'
-        : 'recent',
+  const [sort, setSort] = useState<OpportunitySort>(() => {
+    const value = searchParams.get('sort');
+    return value === 'mix' || value === 'relevance' || value === 'deadline'
+      ? value
+      : 'recent';
+  });
+  const [personal, setPersonal] = useState(
+    () => searchParams.get('matches') === '1',
   );
   const [page, setPage] = useState(1);
   const [now] = useState(() => new Date());
@@ -51,15 +60,19 @@ export function OpportunitiesDirectory({
   const heading = useRef<HTMLHeadingElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const previousView = useRef({ filters, sort });
-  const results = useMemo(
-    () =>
-      sortOpportunities(
-        filterOpportunities(catalogue, filters, now),
-        sort,
-        preferences ?? undefined,
-      ),
-    [catalogue, filters, now, sort, preferences],
-  );
+  const selected = useMemo(() => {
+    if (!personal) return catalogue;
+    if (!preferences) return [];
+    return selectOpportunityMatches(
+      catalogue.filter((o) => isCurrentPublicOpportunity(o, now)),
+      preferences,
+    ).map((m) => m.item);
+  }, [catalogue, now, personal, preferences]);
+  const results = useMemo(() => {
+    const subset = filterOpportunities(selected, filters, now);
+    if (personal && sort === 'relevance') return subset;
+    return sortOpportunities(subset, sort, preferences ?? undefined);
+  }, [selected, filters, now, sort, preferences, personal]);
   const latest = useMemo(
     () =>
       latestListingVerification(
@@ -68,6 +81,22 @@ export function OpportunitiesDirectory({
       ),
     [catalogue, now],
   );
+  const groups = useMemo(() => {
+    const rows = filters.category
+      ? filterOpportunities(selected, { ...filters, category: undefined }, now)
+      : results;
+    const counts = new Map<RoleCategory, number>();
+    for (const row of rows) {
+      const group = opportunityRoleCategory(row);
+      if (group) counts.set(group, (counts.get(group) ?? 0) + 1);
+    }
+    return (Object.keys(roleCategories) as RoleCategory[]).flatMap((key) => {
+      const size = counts.get(key) ?? 0;
+      return size || key === filters.category
+        ? [{ key, size, share: size / Math.max(rows.length, 1) }]
+        : [];
+    });
+  }, [selected, filters, now, results]);
   const count = results.length;
   const pages = Math.max(1, Math.ceil(count / pageSize));
   const active = Object.entries(filters).filter(
@@ -77,13 +106,14 @@ export function OpportunitiesDirectory({
     const params = filtersToSearchParams(filters, sort);
     if (sort === 'recent') params.delete('sort');
     else params.set('sort', sort);
+    if (personal) params.set('matches', '1');
     const query = params.toString();
     window.history.replaceState(
       window.history.state,
       '',
       query ? `/opportunities?${query}` : '/opportunities',
     );
-  }, [filters, sort]);
+  }, [filters, sort, personal]);
   useLayoutEffect(() => {
     const previous = previousView.current;
     previousView.current = { filters, sort };
@@ -107,13 +137,14 @@ export function OpportunitiesDirectory({
       }),
     );
     return () => animations.forEach((animation) => animation.cancel());
-  }, [filters, sort]);
+  }, [filters, sort, personal]);
 
   const update = (key: keyof FilterState, value: string) => {
     setFilters((current) => ({ ...current, [key]: value }));
     setPage(1);
   };
   const clear = () => {
+    setPersonal(false);
     setFilters(emptyOpportunityFilters);
     setPage(1);
   };
@@ -133,6 +164,34 @@ export function OpportunitiesDirectory({
         <Link href="/methodology">How listings are verified</Link>
         <MonitoringStatus heartbeat={heartbeat} verifiedAt={latest} now={now} />
       </header>
+      <div className="tracker-scope">
+        <button
+          aria-pressed={!personal}
+          onClick={() => {
+            setPage(1);
+            setPersonal(false);
+            setSort('recent');
+          }}
+        >
+          All opportunities
+        </button>
+        {preferences?.stage.length ? (
+          <button
+            aria-pressed={personal}
+            onClick={() => {
+              setPage(1);
+              setPersonal(true);
+              setSort('relevance');
+              update('status', '');
+            }}
+          >
+            My matches
+          </button>
+        ) : (
+          <Link href="/personalise">Find my matches →</Link>
+        )}
+        {personal && <Link href="/personalise">Edit preferences</Link>}
+      </div>
       <div className="catalogue-toolbar">
         <label className="catalogue-search">
           <Search size={17} />
@@ -140,7 +199,7 @@ export function OpportunitiesDirectory({
           <input
             value={filters.keyword}
             onChange={(event) => update('keyword', event.target.value)}
-            placeholder="Search roles, employers or skills"
+            placeholder="Role, skill or company"
           />
         </label>
         <label className="catalogue-quick-filter">
@@ -192,11 +251,36 @@ export function OpportunitiesDirectory({
             }}
           >
             <option value="recent">Newest first</option>
+            <option value="mix">Employer mix</option>
             <option value="relevance">Best match</option>
             <option value="deadline">Deadline soonest</option>
           </select>
         </label>
       </div>
+      {(groups.length > 1 || filters.category) && (
+        <fieldset
+          className="role-lens"
+          aria-label="Filter matches by role category"
+        >
+          {groups.map(({ key, size, share }) => (
+            <button
+              type="button"
+              key={key}
+              data-role-category={key}
+              aria-pressed={key === filters.category}
+              onClick={() =>
+                update('category', key === filters.category ? '' : key)
+              }
+            >
+              <span>{roleCategories[key]}</span>
+              <strong>{size}</strong>
+              <i aria-hidden="true">
+                <span style={{ transform: 'scaleX(' + share + ')' }} />
+              </i>
+            </button>
+          ))}
+        </fieldset>
+      )}
       <div className="catalogue-summary">
         <strong aria-live="polite" aria-atomic="true">
           <span className="catalogue-count-change" key={count}>
@@ -224,6 +308,9 @@ export function OpportunitiesDirectory({
             Clear all
           </button>
         )}
+        {!personal && (
+          <SaveSearch filters={filters} sort={sort} results={results} />
+        )}
       </div>
       <div
         className="catalogue-list"
@@ -247,11 +334,16 @@ export function OpportunitiesDirectory({
               key={opportunity.id}
               opportunity={opportunity}
               now={now}
+              showDeadline={!!opportunity.deadline}
             />
           ))}
         {!count && (
           <div className="empty">
-            <h2>No matching opportunities</h2>
+            <h2>
+              {personal && !preferences?.stage.length
+                ? 'Choose a stage and subject in Path Finder to see matches'
+                : 'No matching opportunities'}
+            </h2>
             <button className="btn" onClick={clear}>
               Clear filters
             </button>
@@ -295,7 +387,7 @@ export function OpportunitiesDirectory({
           <X />
         </button>
         <OpportunityFilters
-          items={catalogue}
+          items={selected}
           filters={filters}
           onChange={update}
           onClear={clear}

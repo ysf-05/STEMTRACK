@@ -7,11 +7,18 @@ import { SaveButton } from '@/components/saved/SaveButton';
 export function CompanyCard({
   company,
   featured,
+  openings,
+  query,
 }: {
   company: Company;
   featured?: boolean;
+  openings?: number;
+  query?: Record<string, string>;
 }) {
   const isFeatured = featured ?? company.featured;
+  const params = new URLSearchParams({ employer: company.name });
+  for (const [key, value] of Object.entries(query ?? {}))
+    if (value) params.set(key, value);
   return (
     <article
       className={
@@ -22,7 +29,13 @@ export function CompanyCard({
       <div className="company-card__heading">
         <div className="company-card__meta">
           <p className="eyebrow">{company.companyType}</p>
-          {isFeatured && <span className="featured-label">Featured</span>}
+          {openings ? (
+            <Link className="vacancy-link" href={'/opportunities?' + params}>
+              {openings} {openings === 1 ? 'role' : 'roles'} ↗
+            </Link>
+          ) : (
+            isFeatured && <span className="featured-label">Featured</span>
+          )}
         </div>
         <h3>{company.name}</h3>
       </div>
@@ -47,7 +60,10 @@ export function CompanyCard({
       </dl>
       <div className="entity-card-actions">
         <SaveButton type="company" id={company.id} title={company.name} />
-        <Link href={`/companies/${company.slug}`}>Explore employer<ArrowRight /></Link>
+        <Link href={`/companies/${company.slug}`}>
+          Explore employer
+          <ArrowRight />
+        </Link>
       </div>
     </article>
   );

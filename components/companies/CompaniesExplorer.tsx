@@ -1,9 +1,18 @@
 'use client';
+import {isFinanceEmployer} from '@/lib/opportunities/editorial-exclusions';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Search, X } from 'lucide-react';
 import { companies } from '@/data/companies';
-import { employerCountries, locationChoice, locationGroups, locationLabel, locationMatches, opportunityCountries, type CountryCode } from '@/lib/geography';
+import {
+  employerCountries,
+  locationChoice,
+  locationGroups,
+  locationLabel,
+  locationMatches,
+  opportunityCountries,
+  type CountryCode,
+} from '@/lib/geography';
 import { industryNames, stemFields } from '@/data/taxonomies';
 import { usePublicOpportunities } from '@/components/opportunities/OpportunityDataProvider';
 import { isCurrentPublicOpportunity } from '@/lib/opportunities/discovery';
@@ -11,7 +20,7 @@ import { CompanyCard } from './CompanyCard';
 import { EmptyState } from '@/components/shared/EmptyState';
 
 type FilterKey = 'industry' | 'location' | 'field';
-type Sort = 'featured' | 'az';
+type Sort = 'featured' | 'az' | 'open';
 const COMPANY_BATCH_SIZE = 21;
 
 export function CompaniesExplorer() {
@@ -34,7 +43,11 @@ export function CompaniesExplorer() {
     field: params.get('field') ?? '',
   });
   const [sort, setSort] = useState<Sort>(
-    params.get('sort') === 'az' ? 'az' : 'featured',
+    params.get('sort') === 'az'
+      ? 'az'
+      : params.get('sort') === 'featured'
+        ? 'featured'
+        : 'open',
   );
   const [visibleCount, setVisibleCount] = useState(COMPANY_BATCH_SIZE);
 
@@ -47,7 +60,7 @@ export function CompaniesExplorer() {
     if (nextQuery) url.set('q', nextQuery);
     for (const [name, selected] of Object.entries(nextFilters))
       if (selected) url.set(name, selected);
-    if (nextSort !== 'featured') url.set('sort', nextSort);
+    if (nextSort !== 'open') url.set('sort', nextSort);
     window.history.replaceState(
       {},
       '',
@@ -78,12 +91,28 @@ export function CompaniesExplorer() {
     syncUrl('', next, sort);
   };
 
+  const counts = useMemo(() => {
+    const result = new Map<string, number>();
+    for (const row of opportunities) {
+      if (!row.companyId || !isCurrentPublicOpportunity(row)) continue;
+      if (
+        filters.location &&
+        !locationMatches(filters.location, opportunityCountries(row))
+      )
+        continue;
+      if (filters.industry && !row.industries.includes(filters.industry))
+        continue;
+      if (filters.field && !row.stemFields.includes(filters.field)) continue;
+      result.set(row.companyId, (result.get(row.companyId) ?? 0) + 1);
+    }
+    return result;
+  }, [opportunities, filters]);
   const result = useMemo(
     () =>
       companies
         .filter(
           (company) =>
-            (!query ||
+            !isFinanceEmployer(company.name)&&(!query ||
               [company.name, company.shortDescription, ...company.tags]
                 .join(' ')
                 .toLowerCase()
@@ -91,16 +120,22 @@ export function CompaniesExplorer() {
             (!filters.industry ||
               company.industries.includes(filters.industry)) &&
             (!filters.location ||
-              locationMatches(filters.location, [...employerCountries(company), ...(hiringCountries.get(company.id) ?? [])])) &&
+              locationMatches(filters.location, [
+                ...employerCountries(company),
+                ...(hiringCountries.get(company.id) ?? []),
+              ])) &&
             (!filters.field || company.stemFields.includes(filters.field)),
         )
         .sort((a, b) =>
-          sort === 'az'
-            ? a.name.localeCompare(b.name)
-            : Number(b.featured) - Number(a.featured) ||
-              a.name.localeCompare(b.name),
+          sort === 'open'
+            ? (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0) ||
+              a.name.localeCompare(b.name)
+            : sort === 'az'
+              ? a.name.localeCompare(b.name)
+              : Number(b.featured) - Number(a.featured) ||
+                a.name.localeCompare(b.name),
         ),
-    [query, filters, sort, hiringCountries],
+    [query, filters, sort, hiringCountries, counts],
   );
   const active = query || Object.values(filters).some(Boolean);
   const visibleCompanies = result.slice(0, visibleCount);
@@ -108,12 +143,8 @@ export function CompaniesExplorer() {
   return (
     <>
       <section className="pagehero companies-hero">
-        <p className="eyebrow">STEMTRACK EMPLOYER DISCOVERY</p>
-        <h1>Find companies doing work you care about.</h1>
-        <p>
-          Search by sector, place or STEM background, then open a profile to see
-          the kinds of work each employer does.
-        </p>
+        <h1>Companies</h1>
+        <p>See who’s hiring and explore what each employer does.</p>
       </section>
       <section
         className="company-directory company-directory--unified"
@@ -151,7 +182,17 @@ export function CompaniesExplorer() {
                 onChange={(event) => update('location', event.target.value)}
               >
                 <option value="">All locations</option>
-                {locationGroups.map(group => <optgroup key={group.region} label={group.region}>{[group.region, ...Object.keys(group.countries)].map(value => <option key={value} value={value}>{locationLabel(value)}</option>)}</optgroup>)}
+                {locationGroups.map((group) => (
+                  <optgroup key={group.region} label={group.region}>
+                    {[group.region, ...Object.keys(group.countries)].map(
+                      (value) => (
+                        <option key={value} value={value}>
+                          {locationLabel(value)}
+                        </option>
+                      ),
+                    )}
+                  </optgroup>
+                ))}
               </select>
             </label>
             <label>
@@ -180,6 +221,7 @@ export function CompaniesExplorer() {
                 value={sort}
                 onChange={(event) => updateSort(event.target.value as Sort)}
               >
+                <option value="open">Most opportunities</option>
                 <option value="featured">Featured first</option>
                 <option value="az">A–Z</option>
               </select>
@@ -211,14 +253,21 @@ export function CompaniesExplorer() {
         </div>
         <div className="company-grid">
           {visibleCompanies.map((company) => (
-            <CompanyCard key={company.id} company={company} />
+            <CompanyCard
+              key={company.id}
+              company={company}
+              openings={counts.get(company.id) ?? 0}
+              query={filters}
+            />
           ))}
         </div>
         {visibleCount < result.length && (
           <div className="company-show-more">
             <button
               className="btn"
-              onClick={() => setVisibleCount((count) => count + COMPANY_BATCH_SIZE)}
+              onClick={() =>
+                setVisibleCount((count) => count + COMPANY_BATCH_SIZE)
+              }
             >
               Show more employers
             </button>

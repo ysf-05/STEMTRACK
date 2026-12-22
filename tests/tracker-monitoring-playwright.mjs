@@ -40,6 +40,7 @@ const child = spawn(
   {
     env: {
       ...process.env,
+      STEMTRACK_MONITOR_FIXTURE: '1',
       STEMTRACK_DEPLOYMENT_ENV: 'production',
       STEMTRACK_OPPORTUNITY_SOURCE: 'supabase',
       SUPABASE_URL: 'http://127.0.0.1:' + api.address().port,

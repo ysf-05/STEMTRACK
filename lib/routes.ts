@@ -10,6 +10,7 @@ const fixedRoutes = new Set([
   '/careers',
   '/industries',
   '/companies',
+  '/games',
   '/insights',
   '/personalise',
   '/my-track',
@@ -29,5 +30,7 @@ const entityRoutes = new Set([
 export async function isKnownPath(pathname: string): Promise<boolean> {
   if (fixedRoutes.has(pathname) || entityRoutes.has(pathname)) return true;
   const match = /^\/opportunities\/([^/]+)$/.exec(pathname);
-  return Boolean(match && (await loadOpportunityRepository()).findPublicBySlug(match[1]));
+  return Boolean(
+    match && (await loadOpportunityRepository()).findPublicBySlug(match[1]),
+  );
 }

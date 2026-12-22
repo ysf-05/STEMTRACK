@@ -1,7 +1,31 @@
 'use client';
-import { useMemo, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
-import type { Preferences } from '@/data/types';
+import { useMemo, useRef, useState } from 'react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  ArrowLeft,
+  RotateCcw,
+  Sparkles,
+} from 'lucide-react';
+import { AppLink } from '@/components/shared/AppLink';
+import { usePublicOpportunities } from '@/components/opportunities/OpportunityDataProvider';
+import { useStoredPreferences } from '@/hooks/use-preferences';
+import { RoleFeed } from '@/components/home/HomeOpportunities';
+import { PersonalisationResults } from './PersonalisationResults';
+import {
+  clearPreferences,
+  emptyPreferences,
+  savePreferences,
+} from '@/lib/preferences';
+import { locationGroups, locationLabel } from '@/lib/geography';
+import { isCurrentPublicOpportunity } from '@/lib/opportunities/discovery';
+import {
+  rankMatches,
+  scoreCareer,
+  selectOpportunityMatches,
+} from '@/lib/recommendations';
+import { universityStages } from '@/lib/opportunities/university';
 import {
   industryNames,
   opportunityPrioritiesFor,
@@ -9,187 +33,403 @@ import {
   undergraduateYears,
   workStyles,
 } from '@/data/taxonomies';
-import { emptyPreferences, savePreferences } from '@/lib/preferences';
-import { useStoredPreferences } from '@/hooks/use-preferences';
-import { PersonalisationResults } from './PersonalisationResults';
+import { careersV2 } from '@/data/careers';
+import type { Preferences } from '@/data/types';
 
-import { locationGroups, locationLabel } from '@/lib/geography';
-import { universityStages } from '@/lib/opportunities/university';
-
-type PreferenceKey = keyof Preferences;
-interface Step {
-  key: PreferenceKey;
-  question: string;
-  description: string;
-  options: readonly string[];
-  single?: boolean;
-}
-
-export function PersonalisationFlow({ trackMode = false }: { trackMode?: boolean }) {
+export function PersonalisationFlow({
+  trackMode = false,
+}: {
+  trackMode?: boolean;
+}) {
   const stored = useStoredPreferences();
-  const [sessionSaved, setSessionSaved] = useState<Preferences | null>(null);
-  const saved = sessionSaved ?? stored;
-  const [editing, setEditing] = useState(false);
-  const [preferences, setPreferences] = useState<Preferences>(emptyPreferences);
-  const [index, setIndex] = useState(0);
-  const stage = preferences.stage[0];
-  const undergraduateYear = preferences.undergraduateYears[0];
-
-  const steps = useMemo<Step[]>(() => {
-    const list: Step[] = [
-      {
-        key: 'stage',
-        question: 'What stage are you at?',
-        description: 'Choose the stage that best describes you now.',
-        options: universityStages,
-        single: true,
-      },
-    ];
-    if (stage === 'Undergraduate')
-      list.push({
-        key: 'undergraduateYears',
-        question: 'Where are you in your undergraduate degree?',
-        description: 'Choose the point that best reflects where you are now.',
-        options: undergraduateYears,
-        single: true,
-      });
-    return [
-      ...list,
-      {
-        key: 'fields',
-        question: 'What do you study?',
-        description: 'Choose one or more subjects that shape your current strengths.',
-        options: stemFields,
-      },
-      {
-        key: 'work',
-        question: 'How do you like to work?',
-        description: 'Choose the kinds of activity you would like more of in your work.',
-        options: workStyles,
-      },
-      {
-        key: 'industries',
-        question: 'Which industries interest you?',
-        description: 'Choose any landscapes you want to see more often.',
-        options: industryNames,
-      },
-      {
-        key: 'locations',
-        question: 'Where would you like to work?',
-        description: 'Choose countries or include every supported country in a region.',
-        options: locationGroups.flatMap(group => [group.region, ...Object.keys(group.countries)]),
-      },
-      {
-        key: 'opportunityTypes',
-        question: 'Which opportunities should STEMTRACK prioritise for you?',
-        description: 'Choose the programmes that would be most useful at your stage.',
-        options: opportunityPrioritiesFor(stage, undergraduateYear),
-      },
-    ];
-  }, [stage, undergraduateYear]);
-
-  const renewStage = Boolean(saved && saved.stage.length === 0 && !trackMode);
-  if ((saved || trackMode) && !editing && !renewStage)
-    return (
-      <PersonalisationResults
-        preferences={saved ?? emptyPreferences}
-        hasProfile={Boolean(saved)}
-        onEdit={() => {
-          setPreferences(saved ?? emptyPreferences);
-          setIndex(0);
-          setEditing(true);
-        }}
-        onReset={() => {
-          setSessionSaved(null);
-          setPreferences(emptyPreferences);
-          setIndex(0);
-          setEditing(true);
-        }}
-      />
-    );
-
-  const step = steps[Math.min(index, steps.length - 1)];
-  const selected = preferences[step.key] as string[];
-  const toggle = (value: string) =>
-    setPreferences((current) => {
-      const baseline = renewStage && !editing && index === 0 && saved && current.stage.length === 0 ? saved : current;
-      const values = baseline[step.key] as string[];
-      const next = step.single
-        ? values.includes(value)
-          ? []
-          : [value]
-        : values.includes(value)
-          ? values.filter((item) => item !== value)
-          : [...values, value];
-      const updated = { ...baseline, [step.key]: next } as Preferences;
-      if (step.key === 'stage') {
-        if (value !== 'Undergraduate') updated.undergraduateYears = [];
-        if (!renewStage || editing) updated.opportunityTypes = [];
-      }
-      if (step.key === 'undergraduateYears') updated.opportunityTypes = [];
-      return updated;
+  if (trackMode) return <PersonalisationResults preferences={stored} />;
+  return <Finder initial={stored} />;
+}
+const stops = [
+  'Study stage',
+  'Subject',
+  'Work style',
+  'Preferences',
+  'Matches',
+];
+function Finder({ initial }: { initial: Preferences | null }) {
+  const [step, setStep] = useState(0);
+  const panel = useRef<HTMLDivElement>(null);
+  function go(index: number) {
+    setStep(index);
+    requestAnimationFrame(() => {
+      panel.current?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: 'instant' });
     });
-  const complete = () => {
-    savePreferences(preferences);
-    setSessionSaved(preferences);
-    setEditing(false);
-  };
-
+  }
+  const [draft, update] = useState<Preferences | null>(null);
+  const [pathLimit, setPathLimit] = useState(3);
+  const [notice, notify] = useState('');
+  const [stored, setStored] = useState(false);
+  const prefs = draft ?? initial ?? emptyPreferences;
+  const [now] = useState(() => new Date());
+  const list = usePublicOpportunities();
+  const active = useMemo(
+    () => list.filter((r) => isCurrentPublicOpportunity(r, now)),
+    [list, now],
+  );
+  const stage = prefs.stage[0];
+  const ready = !!stage && prefs.fields.length > 0;
+  const matches = useMemo(
+    () => (ready ? selectOpportunityMatches(active, prefs) : []),
+    [active, prefs, ready],
+  );
+  const careers = useMemo(
+    () =>
+      rankMatches(careersV2, scoreCareer, prefs).filter(
+        (m) =>
+          m.score > 0 &&
+          m.item.stemFields.some((f) => prefs.fields.includes(f)),
+      ),
+    [prefs],
+  );
+  const types = opportunityPrioritiesFor(stage, prefs.undergraduateYears[0]);
+  function change(key: keyof Preferences, value: string, single = false) {
+    const current = prefs[key] as string[];
+    const next = {
+      ...prefs,
+      [key]: current.includes(value)
+        ? current.filter((x) => x !== value)
+        : single
+          ? [value]
+          : [...current, value],
+    } as Preferences;
+    if (key === 'stage') next.undergraduateYears = [];
+    if (key === 'stage' || key === 'undergraduateYears')
+      next.opportunityTypes = next.opportunityTypes.filter((v) =>
+        opportunityPrioritiesFor(
+          next.stage[0],
+          next.undergraduateYears[0],
+        ).includes(v),
+      );
+    if (key === 'locations')
+      for (const group of locationGroups) {
+        if (value === group.region)
+          next.locations = next.locations.filter(
+            (v) => !Object.hasOwn(group.countries, v),
+          );
+        if (Object.hasOwn(group.countries, value))
+          next.locations = next.locations.filter((v) => v !== group.region);
+      }
+    setPathLimit(3);
+    update(next);
+    notify('');
+    setStored(false);
+  }
+  function choices(
+    key: keyof Preferences,
+    values: readonly string[],
+    single = false,
+  ) {
+    return (
+      <div className="pick-list">
+        {values.map((v) => {
+          const chosen = (prefs[key] as string[]).includes(v);
+          return (
+            <button
+              type="button"
+              key={v}
+              aria-pressed={chosen}
+              onClick={() => change(key, v, single)}
+            >
+              {chosen && <Check size={14} />}
+              {locationGroups.some((g) => g.region === v)
+                ? 'All ' + v
+                : locationLabel(v)}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+  function save() {
+    try {
+      savePreferences(prefs);
+      setStored(true);
+      notify('Profile saved on this device.');
+    } catch {
+      notify('Storage is unavailable. You can still explore matches here.');
+    }
+  }
   return (
-    <section className="personalisation-flow" data-step={step.key}>
-      <div className="personalisation-progress">
-        <span style={{ width: `${((index + 1) / steps.length) * 100}%` }} />
+    <div className="ascent" data-step={step}>
+      <div className="ascent-view" aria-hidden>
+        <div
+          className="progress-ascent"
+          style={{
+            backgroundPosition: 'center ' + [100, 78, 50, 24, 0][step] + '%',
+          }}
+        />
       </div>
-      <p className="eyebrow">
-        STEMTRACK PERSONALISE · {index + 1} OF {steps.length}
-      </p>
-      <h1>{step.question}</h1>
-      <p>{step.description}</p>
-      {(step.key === 'locations' ? locationGroups.map(group => ({ title: group.region, options: [group.region, ...Object.keys(group.countries)] })) : [{ title: '', options: step.options }]).map(group => (
-      <div key={group.title}>
-        {group.title && <h2>{group.title}</h2>}
-        <div className="preference-choices">
-        {group.options.map((option) => (
-          <button
-            key={option}
-            className={selected.includes(option) ? 'selected' : ''}
-            aria-pressed={selected.includes(option)}
-            onClick={() => toggle(option)}
-          >
-            {option === group.title ? `All supported countries in ${group.title}` : locationLabel(option)}
-            <span aria-hidden="true">{selected.includes(option) ? '✓' : '+'}</span>
-          </button>
-        ))}
+      <div className="frame finder" tabIndex={-1} ref={panel}>
+        <div className="path-heading">
+          <h1>Path Finder</h1>
+          <p>Match your degree and interests to careers and open roles.</p>
         </div>
-      </div>
-      ))}
-      <div className="personalisation-nav">
-        <button
-          disabled={index === 0}
-          onClick={() => setIndex((value) => value - 1)}
-        >
-          Back
-        </button>
-        {index < steps.length - 1 ? (
-          <button
-            className="btn"
-            disabled={selected.length === 0}
-            onClick={() => setIndex((value) => value + 1)}
+        <nav aria-label="Path Finder steps" className="path-steps">
+          {stops.map((label, i) => (
+            <button
+              key={label}
+              aria-label={label}
+              aria-current={i === step ? 'step' : undefined}
+              disabled={(i > 0 && !stage) || (i > 1 && !ready)}
+              onClick={() => go(i)}
+            >
+              <i data-past={i < step} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="path-body" key={step}>
+          <section
+            className="choices"
+            aria-label="Your preferences"
+            hidden={step === 4}
           >
-            Continue
-            <ArrowRight />
-          </button>
-        ) : (
-          <button
-            className="btn"
-            disabled={selected.length === 0}
-            onClick={complete}
-          >
-            Build My Track
-            <ArrowRight />
-          </button>
+            <fieldset hidden={step !== 0}>
+              <legend>Study stage</legend>
+              {choices('stage', universityStages, true)}
+              {stage === 'Undergraduate' && (
+                <>
+                  <h3>Year of study</h3>
+                  {choices('undergraduateYears', undergraduateYears, true)}
+                </>
+              )}
+            </fieldset>
+            <fieldset hidden={step !== 1}>
+              <legend>What do you study?</legend>
+              {choices('fields', stemFields)}
+            </fieldset>
+            <fieldset hidden={step !== 2}>
+              <legend>How do you like to work?</legend>
+              {choices('work', workStyles)}
+            </fieldset>
+            <div hidden={step !== 3}>
+              <details open>
+                <summary>
+                  Locations{' '}
+                  {prefs.locations.length
+                    ? '(' + prefs.locations.length + ')'
+                    : ''}
+                </summary>
+                {locationGroups.map((g) => (
+                  <fieldset key={g.region}>
+                    <legend>{g.region}</legend>
+                    {choices('locations', [
+                      g.region,
+                      ...Object.keys(g.countries),
+                    ])}
+                  </fieldset>
+                ))}
+              </details>
+              <details>
+                <summary>Industries and programme types</summary>
+                <fieldset>
+                  <legend>Industries</legend>
+                  {choices('industries', industryNames)}
+                </fieldset>
+                {stage && (
+                  <fieldset>
+                    <legend>Prioritise these programmes</legend>
+                    {choices('opportunityTypes', types)}
+                  </fieldset>
+                )}
+              </details>
+            </div>
+            <div className="finder-actions">
+              {step > 0 && (
+                <button className="text-button" onClick={() => go(step - 1)}>
+                  <ArrowLeft size={16} /> Back
+                </button>
+              )}
+              <button
+                className="btn"
+                disabled={step === 0 ? !stage : !ready}
+                onClick={() => go(step + 1)}
+              >
+                {step === 3 ? 'Show matches' : 'Continue'} <ArrowRight />
+              </button>
+            </div>
+            <output>
+              {step < 2
+                ? 'Choose your stage and at least one subject.'
+                : 'Optional. Leave blank to keep your options open.'}
+            </output>
+          </section>
+          {step === 4 && ready && (
+            <section className="finder-output" id="matches">
+              <header className="station-heading">
+                <h2>
+                  <Sparkles size={22} />
+                  Your matches
+                </h2>
+                {stored && (
+                  <AppLink className="plain-link" href="/my-track">
+                    My Track <ArrowRight size={15} />
+                  </AppLink>
+                )}
+              </header>
+              <p className="finder-count" aria-live="polite">
+                {ready
+                  ? matches.length +
+                    ' opportunities · ' +
+                    careers.length +
+                    ' career paths'
+                  : 'Choose your stage and subject to see matches.'}
+              </p>
+              <div className="finder-actions">
+                <button className="btn" disabled={!ready} onClick={save}>
+                  {stored ? (
+                    <>
+                      <Check />
+                      Saved
+                    </>
+                  ) : (
+                    <>
+                      Save profile <ArrowRight />
+                    </>
+                  )}
+                </button>
+                <button className="plain-link" onClick={() => go(0)}>
+                  Edit choices
+                </button>
+              </div>
+              <output>
+                {notice ||
+                  'Save on this device to see these matches in Tracker.'}
+              </output>
+              <h3>Careers to explore</h3>
+              <div className="finder-paths">
+                {careers.slice(0, pathLimit).map(({ item, reasons }) => (
+                  <AppLink key={item.id} href={'/careers/' + item.slug}>
+                    <strong>
+                      {item.title}
+                      <ArrowUpRight size={17} />
+                    </strong>
+                    <p>{item.summary}</p>
+                    <small>{reasons.slice(0, 3).join(' · ')}</small>
+                  </AppLink>
+                ))}
+                {!careers.length && (
+                  <p>Try another subject or explore industries.</p>
+                )}
+              </div>
+              {careers.length > 3 && (
+                <button
+                  className="plain-link path-more"
+                  onClick={() =>
+                    setPathLimit((n) => (n >= careers.length ? 3 : n + 3))
+                  }
+                >
+                  {pathLimit >= careers.length
+                    ? 'Show fewer paths'
+                    : 'Show more career paths'}{' '}
+                  <ArrowRight size={16} />
+                </button>
+              )}
+              <h3>Matching opportunities</h3>
+              {matches.length ? (
+                <>
+                  <p>
+                    Open a role to check eligibility and see why it came up.
+                  </p>
+                  <RoleFeed
+                    items={matches.slice(0, 5).map((m) => m.item)}
+                    matches={matches}
+                    now={now}
+                  />
+                  {matches.length > 5 &&
+                    (stored || (!draft && initial) ? (
+                      <AppLink
+                        className="plain-link"
+                        href="/opportunities?sort=relevance&matches=1"
+                      >
+                        See all matches <ArrowRight size={16} />
+                      </AppLink>
+                    ) : (
+                      <button className="plain-link" onClick={save}>
+                        Save profile to see all {matches.length} matches{' '}
+                        <ArrowRight size={16} />
+                      </button>
+                    ))}
+                </>
+              ) : (
+                <p>
+                  No current openings fit these choices. Try another location or{' '}
+                  <AppLink className="plain-link" href="/opportunities">
+                    explore all roles <ArrowRight size={15} />
+                  </AppLink>
+                </p>
+              )}
+              <div className="profile-maintenance">
+                {' '}
+                <button
+                  className="text-button"
+                  onClick={() => {
+                    go(0);
+                    update(emptyPreferences);
+                    setStored(false);
+                    notify(
+                      initial
+                        ? 'Choices cleared. Your saved profile is unchanged.'
+                        : 'Choices cleared.',
+                    );
+                  }}
+                >
+                  <RotateCcw size={15} />
+                  Clear choices
+                </button>
+                {initial && (
+                  <button
+                    className="plain-link"
+                    onClick={() => {
+                      if (
+                        !window.confirm(
+                          'Remove your saved profile? Your bookmarks and applications will stay.',
+                        )
+                      )
+                        return;
+                      try {
+                        clearPreferences();
+                        go(0);
+                        update(emptyPreferences);
+                        setStored(false);
+                        notify('Saved profile removed.');
+                      } catch {
+                        notify('Storage is unavailable.');
+                      }
+                    }}
+                  >
+                    Remove saved profile
+                  </button>
+                )}
+              </div>{' '}
+            </section>
+          )}
+          {step > 0 && step < 4 && ready && (
+            <button className="plain-link quick-match" onClick={() => go(4)}>
+              See {matches.length} matching roles <ArrowRight size={16} />
+            </button>
+          )}
+        </div>
+        {step === 0 && initial && (
+          <div className="path-return">
+            <button
+              className="plain-link"
+              disabled={!ready}
+              onClick={() => go(4)}
+            >
+              View matches <ArrowRight size={16} />
+            </button>
+          </div>
         )}
+        {step !== 4 && notice && <output>{notice}</output>}
       </div>
-    </section>
+    </div>
   );
 }

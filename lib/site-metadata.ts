@@ -14,6 +14,7 @@ const routeCopy: Record<string, { title: string; description: string; noindex?: 
   '/careers': { title: 'STEM Career Paths', description: 'Explore STEM career paths by subject background, interests and the kind of work you want to do.' },
   '/industries': { title: 'STEM Industries', description: 'Discover the industries, technologies and real-world problems where STEM skills make an impact.' },
   '/companies': { title: 'STEM Employers & Companies', description: 'Explore STEM employers by industry, technical focus and location, and understand where your background could fit.' },
+  '/games': {title:'STEMTRACK Arcade',description:'Play Circuit, Sum Sprint and Signal Lock. Compare daily scores and personal bests.'},
   '/insights': { title: 'STEM Career Insights', description: 'Read practical guidance for comparing STEM careers, understanding employers and testing possible directions.' },
   '/my-track': { title: 'My Track', description: 'Review your locally saved STEM career profile, shortlist and recommendations.', noindex: true },
   '/personalise': { title: 'Find my STEM path', description: 'Build a local STEMTRACK profile around your studies, work preferences and interests.', noindex: true },
