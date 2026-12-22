@@ -55,7 +55,12 @@ if (built.vars?.STEMTRACK_OPPORTUNITY_SOURCE === 'supabase') {
     for (const path of paths) {
       const res = await local.fetch(path);
       assert.equal(res.status, 200, path);
-      const html = await res.text();
+      // React emits a low-priority preload for the bootstrap module. On these
+      // static pages this is the only script that can activate the controls.
+      const html = (await res.text()).replace(
+        /(<link rel="modulepreload" fetchpriority=")low(" href="\/_next\/static\/chunks\/index-[^"]+\.js")/i,
+        '$1high$2',
+      );
       assert(
         html.includes('</html>') && html.includes('rel="canonical"'),
         path,

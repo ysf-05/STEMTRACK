@@ -15,7 +15,8 @@ export default async function Site({
 }) {
   const [, section, slug] = pathname.split('/');
   const deferred = process.env.STEMTRACK_BROWSER_CATALOGUE === '1';
-  if (deferred) preload('/ridge.webp', { as: 'image' });
+  if (deferred && pathname !== '/personalise')
+    preload('/ridge.webp', { as: 'image', fetchPriority: 'low' });
   if (deferred && (needsCatalogue(pathname) || section === 'opportunities')) {
     preload('/api/catalogue', {
       as: 'fetch',
