@@ -30,7 +30,13 @@ function setup(shared) {
   };
   return {
     read: (fetchSnapshot, project = origin) =>
-      loadCachedOpportunitySnapshot(cache, project, fetchSnapshot, () => now, shared),
+      loadCachedOpportunitySnapshot(
+        cache,
+        project,
+        fetchSnapshot,
+        () => now,
+        shared,
+      ),
     advance: (ms) => {
       now += ms;
     },
@@ -74,25 +80,70 @@ test('failed refreshes back off and can only serve the last successful snapshot 
 test('cold regions share a validated public snapshot without restarting its age', async () => {
   const values = new Map();
   const shared = {
-    async get(key) { return values.get(key); },
-    async put(key, value) { values.set(key, value); },
+    async get(key) {
+      return values.get(key);
+    },
+    async put(key, value) {
+      values.set(key, value);
+    },
   };
   let reads = 0;
-  const originRead = async () => { reads++; return repository; };
+  const originRead = async () => {
+    reads++;
+    return repository;
+  };
   await setup(shared).read(originRead);
   const other = setup(shared);
   other.advance(2.9 * hour);
   await other.read(originRead);
   assert.equal(reads, 1);
-  other.advance(.2 * hour);
+  other.advance(0.2 * hour);
   await other.read(originRead);
   assert.equal(reads, 2);
   await setup(shared).read(originRead, 'https://different.example');
   assert.equal(reads, 3);
-  for (const k of values.keys()) values.set(k, '{"at":1800000000000,"records":[{"private":true}]}');
+  for (const k of values.keys())
+    values.set(k, '{"at":1800000000000,"records":[{"private":true}]}');
   await setup(shared).read(originRead);
   assert.equal(reads, 4);
   const offline = setup(shared);
   offline.advance(24 * hour);
-  await assert.rejects(offline.read(async () => { throw Error('offline'); }), /offline/);
+  await assert.rejects(
+    offline.read(async () => {
+      throw Error('offline');
+    }),
+    /offline/,
+  );
+});
+
+test('a project quota rejection backs off across regions and expires without a deployment', async () => {
+  const values = new Map();
+  const shared = {
+    async get(key) {
+      return values.get(key);
+    },
+    async put(key, value) {
+      values.set(key, value);
+    },
+  };
+  let calls = 0;
+  const reject = async () => {
+    calls++;
+    throw Error('Opportunity read failed (HTTP 402)');
+  };
+  await assert.rejects(setup(shared).read(reject), /HTTP 402/);
+  const region = setup(shared);
+  await assert.rejects(region.read(reject), /HTTP 402/);
+  assert.equal(calls, 1);
+  assert.equal(
+    (
+      await region.read(async () => repository, 'https://unrelated.example')
+    ).listPublic().length,
+    records.length,
+  );
+  region.advance(600_001);
+  assert.equal(
+    (await region.read(async () => repository)).listPublic().length,
+    records.length,
+  );
 });

@@ -7,7 +7,11 @@ import {
 
 export interface SharedSnapshotStore {
   get(key: string): Promise<string | null>;
-  put(key: string, data: string, options: { expirationTtl: number }): Promise<void>;
+  put(
+    key: string,
+    data: string,
+    options: { expirationTtl: number },
+  ): Promise<void>;
 }
 
 const freshFor = 6 * 60 * 60 * 1000;
@@ -22,23 +26,35 @@ export async function loadCachedOpportunitySnapshot(
   now: () => number = Date.now,
   shared?: SharedSnapshotStore,
 ) {
+  const version = 'v3';
   const key = new Request(
     absoluteSiteUrl(
-      '/_internal/opportunity-snapshot/v2?project=' +
+      '/_internal/opportunity-snapshot/' +
+        version +
+        '?project=' +
         encodeURIComponent(projectOrigin),
     ),
   );
   const retryKey = new Request(key.url + '&retry=1');
-  const sharedKey = 'public-v2:' + projectOrigin;
+  const sharedKey = 'public-' + version + ':' + projectOrigin;
+  const quotaKey = 'quota:' + projectOrigin;
   const ttl = shared ? 3 * 3600_000 : freshFor;
   let saved: OpportunityRepository | undefined;
   let savedAt = 0;
   async function storeEdge(snapshot: OpportunityRepository, at: number) {
     const remaining = Math.floor(keepFor - (now() - at) / 1000);
     if (remaining <= 0) return;
-    await cache.put(key, Response.json(snapshot.listPublic(), {
-      headers: { 'Cache-Control': 'public, max-age=' + remaining, 'X-Snapshot-At': String(at) },
-    })).catch(() => undefined);
+    await cache
+      .put(
+        key,
+        Response.json(snapshot.listPublic(), {
+          headers: {
+            'Cache-Control': 'public, max-age=' + remaining,
+            'X-Snapshot-At': String(at),
+          },
+        }),
+      )
+      .catch(() => undefined);
   }
   try {
     const hit = await cache.match(key);
@@ -64,7 +80,12 @@ export async function loadCachedOpportunitySnapshot(
       const value = await shared.get(sharedKey);
       if (value) {
         const { at, records } = JSON.parse(value);
-        if (Number.isSafeInteger(at) && at > savedAt && at <= now() && now() - at < keepFor * 1000) {
+        if (
+          Number.isSafeInteger(at) &&
+          at > savedAt &&
+          at <= now() &&
+          now() - at < keepFor * 1000
+        ) {
           assertPublicSnapshot(records);
           saved = createOpportunityRepository(records);
           await storeEdge(saved, at);
@@ -83,6 +104,15 @@ export async function loadCachedOpportunitySnapshot(
     throw new Error(`Opportunity read failed (HTTP ${status})`);
   }
 
+  // A usage restriction is project-wide. Bound retries even as traffic moves
+  // between cold regions. Never suppress another project's reads.
+  if (shared) {
+    const until = Number(await shared.get(quotaKey).catch(() => null));
+    if (until > now() && until <= now() + retryAfter * 1000) {
+      if (saved) return saved;
+      throw new Error('Opportunity read failed (HTTP 402)');
+    }
+  }
   let snapshot: OpportunityRepository;
   try {
     snapshot = await readOrigin();
@@ -91,6 +121,13 @@ export async function loadCachedOpportunitySnapshot(
       error instanceof Error && error.message.endsWith('(HTTP 402)')
         ? 402
         : 503;
+    if (status === 402 && shared) {
+      await shared
+        .put(quotaKey, String(now() + retryAfter * 1000), {
+          expirationTtl: retryAfter,
+        })
+        .catch(() => undefined);
+    }
     // Cache API does not store all error responses consistently. The marker is
     // internal and records the original status in a header instead.
     await cache
@@ -113,7 +150,10 @@ export async function loadCachedOpportunitySnapshot(
   assertPublicSnapshot(records);
   await Promise.all([
     storeEdge(snapshot, at),
-    shared?.put(sharedKey, JSON.stringify({ at, records }), { expirationTtl: keepFor })
+    shared
+      ?.put(sharedKey, JSON.stringify({ at, records }), {
+        expirationTtl: keepFor,
+      })
       .catch(() => undefined),
   ]);
   return snapshot;
