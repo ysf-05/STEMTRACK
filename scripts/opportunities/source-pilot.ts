@@ -136,6 +136,30 @@ async function fetchLeverBoard(
   throw new Error('Lever pagination exceeded the configured board budget');
 }
 
+// Lever's country describes the primary office. Do not propagate it to
+// additional cities or silently discard an unsupported or conflicting code.
+export function leverTriage(
+  title: string,
+  description: string,
+  location: string,
+  country: unknown,
+) {
+  const plain = triagePosting(title, description, location);
+  const parts = location.split(/[;•|]|\s+(?:or|\/)\s+/i);
+  const primary =
+    typeof country === 'string' ? countryCode(country) : undefined;
+  if (
+    (country != null && !primary) ||
+    (primary && plain.countries.some((value) => value !== primary)) ||
+    (parts.length > 1 &&
+      parts.some((part) => !triagePosting(title, '', part).countries.length))
+  )
+    return { ...plain, countries: [], priority: 0, reason: 'location-review' };
+  return primary
+    ? triagePosting(title, description, location, [primary])
+    : plain;
+}
+
 // Only use a state abbreviation when both the role and the vacancy's own
 // structured office identify the same state. CA alone is ambiguous.
 export function greenhouseOfficeCodes(
@@ -154,7 +178,7 @@ export function greenhouseOfficeCodes(
     ['IL', 'Illinois'],
     ['NJ', 'New Jersey'],
   ];
-  const parts = location.split(/;| or /i).map((x) => x.trim());
+  const parts = location.split(/[;•|]|\s+(?:or|\/)\s+/i).map((x) => x.trim());
   const corroborated = parts.every((part) =>
     states.some(([code, name]) => {
       if (![code, name].some((state) => part.endsWith(', ' + state)))
@@ -185,7 +209,21 @@ export function greenhouseTriage(job: Record<string, unknown>) {
         .filter((x) => x?.name === 'Country' && x.value != null)
         .flatMap((x) => x.value)
     : [];
-  if (!explicit.length) return triage;
+  const parts = location.split(/[;•|]|\s+(?:or|\/)\s+/i);
+  if (!explicit.length) {
+    if (
+      parts.length > 1 &&
+      !greenhouseOfficeCodes(location, job.offices).length &&
+      parts.some((part) => !triagePosting('', '', part).countries.length)
+    )
+      return {
+        ...triage,
+        countries: [],
+        priority: 0,
+        reason: 'location-review',
+      };
+    return triage;
+  }
   const countries = explicit.map((value) =>
     typeof value === 'string' ? countryCode(value) : undefined,
   );
@@ -246,6 +284,7 @@ export async function collectSource(
   fetcher = fetch,
   config: EmployerSource = sources[source],
   onInline?: (id: string, description: { descriptionPlain: string }) => void,
+  retryDrift = true,
 ): Promise<Snapshot> {
   if (!config) throw new Error('Unknown recruitment source');
   const board = encodeURIComponent(config.board);
@@ -406,7 +445,12 @@ export async function collectSource(
         if (!id || !/^[a-f0-9-]{36}$/i.test(id) || (lever && job.id !== id))
           throw new Error('Invalid vendor posting ID');
         const applicationUrl = postingUrl(job.applyUrl, host, config.board);
-        if (new URL(applicationUrl).pathname.split('/')[2] !== id)
+        if (
+          new URL(applicationUrl).pathname.split('/')[2] !== id ||
+          (lever &&
+            new URL(applicationUrl).pathname !==
+              new URL(sourceUrl).pathname + '/apply')
+        )
           throw new Error('Apply link points to a different posting');
         const title = textField(lever ? job.text : job.title);
         const categories = lever ? objectField(job.categories) : {};
@@ -447,12 +491,14 @@ export async function collectSource(
           applicationUrl,
           location,
           descriptionDigest: digest(description),
-          triage: triagePosting(
-            title,
-            description,
-            location,
-            typeof primaryCountry === 'string' ? [primaryCountry] : [],
-          ),
+          triage: lever
+            ? leverTriage(title, description, location, job.country)
+            : triagePosting(
+                title,
+                description,
+                location,
+                typeof primaryCountry === 'string' ? [primaryCountry] : [],
+              ),
         });
       }
       total = postings.length;
@@ -471,10 +517,16 @@ export async function collectSource(
           !Array.isArray(data.content) ||
           data.offset !== offset ||
           data.content.length !==
-            Math.min(limit, Math.max(0, data.totalFound - offset)) ||
-          (expectedTotal !== undefined && expectedTotal !== data.totalFound)
+            Math.min(limit, Math.max(0, data.totalFound - offset))
         )
           throw new Error('Incomplete SmartRecruiters pagination');
+        if (expectedTotal !== undefined && expectedTotal !== data.totalFound) {
+          // The board changed while paging. Never splice two inventories.
+          if (!retryDrift)
+            throw new Error('Incomplete SmartRecruiters pagination');
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+          return collectSource(source, fetcher, config, onInline, false);
+        }
         expectedTotal = data.totalFound;
         for (const value of data.content as unknown[]) {
           const job = objectField(value);

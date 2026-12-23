@@ -1,3 +1,4 @@
+import { opportunityRoleCategory } from '../../lib/opportunities/role-category.ts';
 import { detailDue } from './scan-efficiency.mjs';
 import { collectSource, sources, pinpointDescription } from './source-pilot.ts';
 import {
@@ -9,6 +10,18 @@ import { writeFile, mkdir } from 'node:fs/promises';
 const dir = process.env.STEMTRACK_SYNC_ARTIFACTS ?? 'artifacts/backfill';
 const placement = (title) =>
   /\b(?:intern(?:ship)?|undergraduate|placement|co-op)\b/i.test(title);
+// This changes review order, never eligibility, publication or catalogue tags.
+export function reviewPriority(posting) {
+  const category = opportunityRoleCategory({
+    title: posting.title,
+    summary: '',
+  });
+  return (
+    (category && category !== 'engineering' ? 1000 : 0) +
+    (placement(posting.title) ? 200 : 0) +
+    posting.triage.priority
+  );
+}
 export async function collectSmartDetails(
   keys,
   monitored = new Set(),
@@ -81,11 +94,7 @@ export async function collectSmartDetails(
                   '',
               )))),
     );
-    eligible.sort(
-      (a, b) =>
-        Number(placement(b.title)) - Number(placement(a.title)) ||
-        b.triage.priority - a.triage.priority,
-    );
+    eligible.sort((a, b) => reviewPriority(b) - reviewPriority(a));
     const known = new Map(previous.map((row) => [row.posting.id, row]));
     const due = eligible.filter((p) =>
       detailDue(p, known.get(p.id), monitored, snapshot.collectedAt),
@@ -103,60 +112,95 @@ export async function collectSmartDetails(
           JSON.stringify(detail),
         );
     }
-    let detailRetrieved = 0;
-    for (let i = 0; i < due.length; i += 3) {
-      await Promise.all(
-        due.slice(i, i + 3).map(async (p) => {
-          try {
-            if (provider !== 'smartrecruiters') {
-              if (inline.has(p.id)) {
-                await capture(p.id, { inline: inline.get(p.id) });
-                detailRetrieved++;
-              }
-              return;
-            }
-            const r = await fetch(
-              'https://api.smartrecruiters.com/v1/companies/' +
-                sources[key].board +
-                '/postings/' +
-                p.id,
-              { signal: AbortSignal.timeout(10000), redirect: 'error' },
-            );
-            if (r.ok) {
-              await capture(p.id, await r.json());
-              detailRetrieved++;
-            }
-          } catch (error) {
-            console.error(key, p.id, 'detail unavailable', error.name);
-          }
-        }),
+    const metrics = {
+      event: 'feed',
+      source: key,
+      complete: snapshot.complete,
+      error: snapshot.error,
+      method: sources[key].focus ?? 'general-ats',
+      raw: snapshot.postings.length,
+      detailRetrieved: 0,
+      detected: snapshot.postings.length,
+      earlyCareerCandidates: eligible.length,
+      undergraduateSignals: eligible.filter(
+        (posting) =>
+          placement(posting.title) ||
+          /\bundergraduate\b/i.test(
+            inline.get(posting.id)?.descriptionPlain ?? '',
+          ),
+      ).length,
+      detailCandidates: due.length,
+      deferred: eligible.length - due.length,
+    };
+    if (provider === 'smartrecruiters' && batch) {
+      // The complete membership is already captured. Request bodies only as
+      // review reaches them, so a protected form stops this board's detail I/O.
+      batch.feed = metrics;
+      batch.readDetail = smartDetailReader(
+        sources[key].board,
+        capture,
+        metrics,
       );
-      if (provider === 'smartrecruiters')
-        await new Promise((r) => setTimeout(r, 200));
+      continue;
     }
-    console.log(
-      JSON.stringify({
-        event: 'feed',
-        source: key,
-        complete: snapshot.complete,
-        error: snapshot.error,
-        method: sources[key].focus ?? 'general-ats',
-        raw: snapshot.postings.length,
-        detailRetrieved,
-        detected: snapshot.postings.length,
-        earlyCareerCandidates: eligible.length,
-        undergraduateSignals: eligible.filter(
-          (posting) =>
-            placement(posting.title) ||
-            /\bundergraduate\b/i.test(
-              inline.get(posting.id)?.descriptionPlain ?? '',
-            ),
-        ).length,
-        detailCandidates: due.length,
-        deferred: eligible.length - due.length,
-      }),
-    );
+    const reader = smartDetailReader(sources[key].board, capture, metrics);
+    const health = {};
+    for (const p of due) {
+      if (provider === 'smartrecruiters') {
+        try {
+          await reader(p.id, health);
+        } catch (error) {
+          console.error(key, p.id, 'detail unavailable', error.name);
+        }
+      } else if (inline.has(p.id)) {
+        await capture(p.id, { inline: inline.get(p.id) });
+        metrics.detailRetrieved++;
+      }
+    }
+    console.log(JSON.stringify(metrics));
   }
+}
+
+export function smartDetailReader(board, capture, metrics, fetcher = fetch) {
+  let next = 0;
+  return async (id, health) => {
+    if (health.paused) {
+      metrics.blockedDetailsDeferred =
+        (metrics.blockedDetailsDeferred ?? 0) + 1;
+      throw Error('application checks paused');
+    }
+    if (!/^[0-9]+$/.test(id)) throw Error('detail unavailable');
+    const endpoint =
+      'https://api.smartrecruiters.com/v1/companies/' +
+      board +
+      '/postings/' +
+      id;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (next > Date.now())
+        await new Promise((resolve) => setTimeout(resolve, next - Date.now()));
+      next = Date.now() + 200;
+      try {
+        const response = await fetcher(endpoint, {
+          signal: AbortSignal.timeout(10000),
+          redirect: 'error',
+        });
+        if (response.ok) {
+          const body = await response.json();
+          if (String(body.id) !== id) break;
+          await capture(id, body);
+          metrics.detailRetrieved++;
+          return body;
+        }
+        await response.body?.cancel();
+        if ([401, 403, 429].includes(response.status)) health.paused = true;
+        if (response.status < 500 || response.headers.has('retry-after')) break;
+      } catch {
+        // One bounded retry on a transient transport failure.
+      }
+      next = Date.now() + 800;
+    }
+    throw Error('detail unavailable');
+  };
 }
 if (import.meta.url === pathToFileURL(process.argv[1]).href)
   await collectSmartDetails(process.argv.slice(2));

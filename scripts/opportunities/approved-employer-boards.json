@@ -204,5 +204,44 @@
     "employer": "Property Finder",
     "homepage": "https://www.propertyfinder.com/careers/job-search/",
     "market": "AE"
+  },
+  "bioagilytix": {
+    "provider": "lever",
+    "board": "bioagilytix",
+    "employer": "BioAgilytix",
+    "homepage": "https://www.bioagilytix.com/about/careers",
+    "market": "US",
+    "focus": "research"
+  },
+  "basecamp-research": {
+    "provider": "ashby",
+    "board": "basecamp-research",
+    "employer": "Basecamp Research",
+    "homepage": "https://www.basecamp-research.com/fellowship",
+    "market": "GB",
+    "focus": "research"
+  },
+  "genesis-molecular-ai": {
+    "provider": "ashby",
+    "board": "genesis-molecular-ai",
+    "employer": "Genesis Molecular AI",
+    "homepage": "https://www.genesis.ml/careers",
+    "market": "US",
+    "focus": "research"
+  },
+  "owkin": {
+    "provider": "ashby",
+    "board": "owkin",
+    "employer": "Owkin",
+    "homepage": "https://www.owkin.com/careers",
+    "market": "FR",
+    "focus": "research"
+  },
+  "masdar": {
+    "provider": "smartrecruiters",
+    "board": "masdar",
+    "employer": "Masdar",
+    "homepage": "https://masdar.ae/en/careers/",
+    "market": "AE"
   }
 }

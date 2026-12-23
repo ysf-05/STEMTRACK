@@ -10,6 +10,10 @@ type Row = [
   CompanyType,
 ];
 const rows: Row[] = [
+  ["BioAgilytix","Tests how medicines interact with biological samples during drug development.",["Biotechnology"],["Biology","Chemistry"],["Research & Development"],["USA"],"United States","Healthcare company"],
+  ["Basecamp Research","Studies genetic diversity to design proteins and other biological tools.",["Biotechnology"],["Biology","Computer Science"],["Research & Development"],["UK"],"United Kingdom","Technology company"],
+  ["Genesis Molecular AI","Combines computational chemistry and machine learning to design potential medicines.",["Biotechnology"],["Chemistry","Computer Science"],["Research & Development"],["USA"],"United States","Healthcare company"],
+  ["Owkin","Uses clinical and molecular data to study disease and develop treatments.",["Biotechnology"],["Biology","Computer Science"],["Research & Development"],["Europe"],"France","Healthcare company"],
   ["Astera Labs","Designs connectivity chips and systems for AI and cloud infrastructure.",["Semiconductors"],["Engineering","Computer Science","Physics"],["Engineering","Research & Development"],["USA"],"San Jose, USA","Technology company"],
   ["Tenstorrent","Builds AI processors, RISC-V CPUs and their software tools.",["Semiconductors","Technology"],["Computer Science","Engineering"],["Engineering","Research & Development"],["USA"],"United States","Technology company"],
   ["Formlabs","Develops 3D printers, materials and software for additive manufacturing.",["Advanced Materials","Technology"],["Engineering","Chemistry","Materials Science"],["Engineering","Research & Development"],["USA"],"Somerville, USA","Technology company"],

@@ -1,0 +1,40 @@
+name: Employer discovery
+
+on:
+  schedule:
+    - cron: '43 2 * * 2,5'
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ['scripts/opportunities/**', 'tests/rehearse-employer-feeds.mjs', '.github/workflows/opportunity-discovery.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: employer-discovery-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  discovery:
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       github.event.pull_request.user.login == github.repository_owner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - name: Rehearse intake against public feeds and disposable local Postgres
+        if: github.event_name == 'pull_request'
+        run: node tests/rehearse-employer-feeds.mjs
+      - name: Rank employer leads and verify official board links
+        if: always() && !cancelled()
+        run: node scripts/opportunities/discovery-scan.mjs

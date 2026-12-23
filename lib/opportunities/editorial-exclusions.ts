@@ -101,6 +101,15 @@ export function hasFinanceDuties(text: string): boolean {
 export function editorialExclusion(
   item: EditorialSubject,
 ): EditorialExclusion | null {
+  if (
+    /\b(?:palantir|anduril|lockheed martin|northrop grumman|raytheon|bae systems|general dynamics|rheinmetall|defen[cs]e)\b/i.test(
+      item.companyName ?? '',
+    ) ||
+    /\b(?:palantir|defen[cs]e|military)\b/i.test(
+      [item.title, item.businessUnit, item.roleFamily].join(' '),
+    )
+  )
+    return 'excluded-activity';
   if (item.companyName && isFinanceEmployer(item.companyName))
     return 'finance-employer';
   const labels = [item.title, item.businessUnit, item.roleFamily].filter(

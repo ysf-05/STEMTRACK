@@ -44,6 +44,7 @@ for (const file of files) {
     'lastSuccessfulRefresh',
     'error',
     'existing verified',
+    'reviewed evidence matched',
     'applicationLinksVerified',
     'deadlineUpdates',
   ]);
@@ -102,6 +103,14 @@ for (const file of files) {
     databaseSizeBytes: completed?.databaseSizeBytes,
     stateSizeBytes: completed?.stateSizeBytes,
     failedBoards: completed?.failedBoards ?? [],
+    blockedDetailsDeferred: feeds.reduce(
+      (sum, row) => sum + (row.blockedDetailsDeferred ?? 0),
+      0,
+    ),
+    reviewedEvidenceMatched: outcomes.reduce(
+      (sum, row) => sum + (row['reviewed evidence matched'] ?? 0),
+      0,
+    ),
     deferred: feeds.reduce((sum, row) => sum + (row.deferred ?? 0), 0),
     planned: started?.planned ?? completed?.planned ?? null,
     reached:

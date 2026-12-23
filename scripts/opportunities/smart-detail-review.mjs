@@ -54,7 +54,7 @@ export function classifyDetail(
     provider === 'greenhouse' &&
     posting.triage.countries.length > 1 &&
     posting.location
-      .split(';')
+      .split(/[;•|]|\s+(?:or|\/)\s+/i)
       .every((part) => Boolean(countryCode(part.split(',').at(-1))));
   if (!country && !permittedLocations)
     throw Error('identity, scope or activity');
@@ -86,15 +86,62 @@ export function classifyDetail(
   const sections = detail.jobAd?.sections;
   const european =
     provider === 'workday' && europeanInternship.test(posting.title);
-  const duties = plain(
+  // Lever keeps eligibility, duties and disclosures in separate sections.
+  // A preferred degree cannot establish a route. Later mandatory sections
+  // still count even when the employer lists "nice to have" first.
+  const introduction = plain(
     inline
       ? (inline.descriptionPlain ?? inline.content ?? inline.description)
       : sections?.jobDescription?.text,
   );
-  // Embedded feeds include requirements in the same body as responsibilities.
-  const allRequirements = inline
-    ? duties
-    : plain(sections?.qualifications?.text) || duties;
+  const lists =
+    provider === 'lever' && Array.isArray(inline?.lists)
+      ? inline.lists.map((list) => ({
+          label: plain(list.text),
+          text: plain(list.content),
+        }))
+      : [];
+  const supplementary =
+    provider === 'lever'
+      ? plain(inline?.additionalPlain ?? inline?.additional)
+      : '';
+  const duties = [
+    introduction,
+    ...lists.flatMap((list) => [list.label, list.text]),
+    supplementary,
+  ]
+    .filter(Boolean)
+    .join(' • ');
+  const requiredLists = lists.filter(
+    (list) =>
+      !/\b(?:preferred|nice to have|desirable|bonus|a plus|ideally)\b/i.test(
+        list.label,
+      ),
+  );
+  const programmeSection = (list) =>
+    /^(?:internship )?program(?:me)? (?:details|overview|information)/i.test(
+      list.label,
+    );
+  const specific = requiredLists
+    .filter((list) => !programmeSection(list))
+    .map((list) => list.text)
+    .join(' • ');
+  // Programme boilerplate can advertise every degree level even when this
+  // particular vacancy restricts applicants to a single degree.
+  const specificLevels = currentStudyStages(specific);
+  const allRequirements = lists.length
+    ? [
+        introduction,
+        ...requiredLists
+          .filter((list) => !specificLevels.length || !programmeSection(list))
+          .map((list) => list.text),
+        supplementary,
+      ]
+        .filter(Boolean)
+        .join(' • ')
+    : inline
+      ? duties
+      : plain(sections?.qualifications?.text) || duties;
   // A preferred degree is not an additional entry route. Keep the full text
   // for policy and deadline checks, even when the requirement section is short.
   const qualifications = allRequirements.split(
@@ -107,6 +154,10 @@ export function classifyDetail(
     plain(sections?.additionalInformation?.text),
   ]
     .join(' ')
+    .replace(
+      /\bservice in the military,? or any other group protected by\b/gi,
+      'protected status under',
+    )
     .replace(
       /(?:closing date:\s*)?applications (?:will be|are) open until\s+/gi,
       'Closing date: ',
@@ -216,6 +267,7 @@ export function classifyDetail(
     companyName: config.employer,
     businessUnit:
       detail.department?.label ??
+      inline?.categories?.department ??
       inline?.department ??
       inline?.departments?.[0]?.name,
   });
@@ -291,7 +343,9 @@ export function classifyDetail(
   const study =
     // New additions list every stated stage; linked records keep their stages.
     internship && (allStages || (!enrolled && !postgrad && !masters))
-      ? currentStudyStages(qualifications)
+      ? specificLevels.length
+        ? specificLevels
+        : currentStudyStages(qualifications)
       : [];
   if (
     internship &&

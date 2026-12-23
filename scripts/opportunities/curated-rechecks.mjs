@@ -9,6 +9,10 @@ const officialHosts = new Map([
   ['SuccessFactors', 'basf.jobs'],
   ['iCIMS', 'careers.arm.com'],
   ['Workday', 'ag.wd3.myworkdayjobs.com'],
+  ['workday-abbott-abbottcareers', 'abbott.wd5.myworkdayjobs.com'],
+  ['workday-matthey-ext_career_site', 'matthey.wd3.myworkdayjobs.com'],
+  ['workday-biibhr-external', 'biibhr.wd3.myworkdayjobs.com'],
+  ['AstraZeneca Careers', 'careers.astrazeneca.com'],
   ['cambridge-life-sciences', 'www.exppg.lifesci.cam.ac.uk'],
 ]);
 const source = 'curated-rechecks';
