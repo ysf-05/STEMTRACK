@@ -1,3 +1,4 @@
+import { opportunityRoleCategory } from '../../lib/opportunities/role-category.ts';
 import { detailDue } from './scan-efficiency.mjs';
 import { collectSource, sources, pinpointDescription } from './source-pilot.ts';
 import {
@@ -9,6 +10,18 @@ import { writeFile, mkdir } from 'node:fs/promises';
 const dir = process.env.STEMTRACK_SYNC_ARTIFACTS ?? 'artifacts/backfill';
 const placement = (title) =>
   /\b(?:intern(?:ship)?|undergraduate|placement|co-op)\b/i.test(title);
+// This changes review order, never eligibility, publication or catalogue tags.
+export function reviewPriority(posting) {
+  const category = opportunityRoleCategory({
+    title: posting.title,
+    summary: '',
+  });
+  return (
+    (category && category !== 'engineering' ? 1000 : 0) +
+    (placement(posting.title) ? 200 : 0) +
+    posting.triage.priority
+  );
+}
 export async function collectSmartDetails(
   keys,
   monitored = new Set(),
@@ -81,11 +94,7 @@ export async function collectSmartDetails(
                   '',
               )))),
     );
-    eligible.sort(
-      (a, b) =>
-        Number(placement(b.title)) - Number(placement(a.title)) ||
-        b.triage.priority - a.triage.priority,
-    );
+    eligible.sort((a, b) => reviewPriority(b) - reviewPriority(a));
     const known = new Map(previous.map((row) => [row.posting.id, row]));
     const due = eligible.filter((p) =>
       detailDue(p, known.get(p.id), monitored, snapshot.collectedAt),
@@ -135,10 +144,11 @@ export async function collectSmartDetails(
       continue;
     }
     const reader = smartDetailReader(sources[key].board, capture, metrics);
+    const health = {};
     for (const p of due) {
       if (provider === 'smartrecruiters') {
         try {
-          await reader(p.id, {});
+          await reader(p.id, health);
         } catch (error) {
           console.error(key, p.id, 'detail unavailable', error.name);
         }

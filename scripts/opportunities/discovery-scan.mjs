@@ -3,7 +3,7 @@ import { appendFile, mkdir, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { opportunityRoleCategory } from '../../lib/opportunities/role-category.ts';
 import { earlyCareerTitle, ethicalReview } from './eligibility-evidence.mjs';
-import { discoverBoards } from './discover-boards.mjs';
+import { discoverBoards, recruitmentLinks } from './discover-boards.mjs';
 import { sources } from './employer-sources.ts';
 import employers from './discovery-employers.json' with { type: 'json' };
 
@@ -62,6 +62,7 @@ async function limitedText(response, limit) {
 export async function scanLeads(
   fetcher = fetch,
   wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  { githubRunner = false } = {},
 ) {
   const seen = new Set(),
     groups = new Map(),
@@ -79,6 +80,11 @@ export async function scanLeads(
       leads: 0,
     };
     reports.push(report);
+    // The UK endpoint denied the hosted runner. Do not retry it from CI.
+    if (githubRunner && host === 'www.arbeitnow.co.uk') {
+      report.skipped = 'Paused after HTTP 403 on GitHub';
+      continue;
+    }
     const base = 'https://' + host + '/api/job-board-api';
     try {
       for (let page = 1; page <= 3; page++) {
@@ -140,7 +146,21 @@ export async function scanLeads(
             roles: 0,
             categories: [],
             channels: [],
+            boardHints: [],
           };
+          // A provider link is a hint for review, not employer ownership.
+          // Never request an origin or a tenant from an aggregator payload.
+          for (const { provider, board } of recruitmentLinks(
+            String(row.description ?? '')
+              .slice(0, 40000)
+              .replaceAll('&quot;', '"'),
+          )) {
+            if (!/^[a-z0-9_-]{1,80}$/i.test(board) || provider === 'workday')
+              continue;
+            const hint = provider + '/' + board;
+            if (group.boardHints.length < 3 && !group.boardHints.includes(hint))
+              group.boardHints.push(hint);
+          }
           group.roles++;
           if (!group.categories.includes(category))
             group.categories.push(category);
@@ -250,7 +270,9 @@ export function allowedPageFetcher(seeds, fetcher = fetch) {
 }
 
 export async function discoveryScan(fetcher = fetch, now = new Date()) {
-  const { reports, queue } = await scanLeads(fetcher);
+  const { reports, queue } = await scanLeads(fetcher, undefined, {
+    githubRunner: process.env.GITHUB_ACTIONS === 'true',
+  });
   const seeds = discoverySeeds(queue, now);
   const result = await discoverBoards(
     seeds,
@@ -288,7 +310,7 @@ export function discoverySummary(result) {
           r.matched,
           r.connected,
           r.leads,
-          r.failure ?? 'OK',
+          r.failure ?? r.skipped ?? 'OK',
         ].join(' | ') +
         ' |',
     );
@@ -301,7 +323,10 @@ export function discoverySummary(result) {
         row.categories.join(', ') +
         ' · ' +
         row.roles +
-        ' signals',
+        ' signals' +
+        (row.boardHints.length
+          ? ' · unverified board ' + row.boardHints.join(', ')
+          : ''),
     );
   lines.push(
     '',
@@ -340,6 +365,9 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
       reports: result.reports,
       employers: result.queue.length,
       checked: result.employersChecked,
+      candidates: result.queue
+        .slice(0, 40)
+        .map((x) => [x.employer, x.categories, x.roles]),
       confirmedBoards: result.boards
         .filter((x) => x.status === 'verify ownership and approve')
         .map((x) => [x.employer, x.provider, x.board, x.raw, x.shortlist]),

@@ -270,6 +270,7 @@ export async function collectSource(
   fetcher = fetch,
   config: EmployerSource = sources[source],
   onInline?: (id: string, description: { descriptionPlain: string }) => void,
+  retryDrift = true,
 ): Promise<Snapshot> {
   if (!config) throw new Error('Unknown recruitment source');
   const board = encodeURIComponent(config.board);
@@ -502,10 +503,16 @@ export async function collectSource(
           !Array.isArray(data.content) ||
           data.offset !== offset ||
           data.content.length !==
-            Math.min(limit, Math.max(0, data.totalFound - offset)) ||
-          (expectedTotal !== undefined && expectedTotal !== data.totalFound)
+            Math.min(limit, Math.max(0, data.totalFound - offset))
         )
           throw new Error('Incomplete SmartRecruiters pagination');
+        if (expectedTotal !== undefined && expectedTotal !== data.totalFound) {
+          // The board changed while paging. Never splice two inventories.
+          if (!retryDrift)
+            throw new Error('Incomplete SmartRecruiters pagination');
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+          return collectSource(source, fetcher, config, onInline, false);
+        }
         expectedTotal = data.totalFound;
         for (const value of data.content as unknown[]) {
           const job = objectField(value);

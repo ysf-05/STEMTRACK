@@ -38,28 +38,18 @@ jobs:
           STEMTRACK_SYNC_ARTIFACTS: artifacts/rehearsal
         run: |
           mkdir -p artifacts/rehearsal
-          node scripts/opportunities/local-backfill.mjs sync local commonwealth-fusion-systems octopus-energy mytos figma abbvie > artifacts/rehearsal/run.ndjson
-          node scripts/opportunities/sync-report.mjs artifacts/rehearsal/run.ndjson > artifacts/rehearsal/report.json
-          node -e '
-            const report = require("./artifacts/rehearsal/report.json");
+          for pass in first repeat; do
+            node scripts/opportunities/local-backfill.mjs sync local commonwealth-fusion-systems octopus-energy mytos figma abbvie bioagilytix basecamp-research genesis-molecular-ai owkin masdar > "artifacts/rehearsal/$pass.ndjson"
+            node scripts/opportunities/sync-report.mjs "artifacts/rehearsal/$pass.ndjson" > "artifacts/rehearsal/$pass.json"
+          done
+          node - <<'JS'
+          for(const pass of ['first','repeat']){
+            const report = require('./artifacts/rehearsal/'+pass+'.json');
             for (const r of report.sources)
-              console.log(JSON.stringify([r.source,r.raw,r.earlyCareerCandidates,r.detailRetrieved,r.blockedDetailsDeferred||0,r.applicationLinksVerified||0,r.added||0]));
+              console.log(JSON.stringify([r.source,r.raw,r.earlyCareerCandidates,r.detailRetrieved,r.blockedDetailsDeferred||0,r.applicationLinksVerified||0,r.added||0,r.updated||0]));
             console.log(JSON.stringify(report.history[0].methods));
-          '
-      - name: Test employer-linked student and research boards without publication
-        if: github.event_name == 'pull_request'
-        run: |
-          node --input-type=module - <<'JS'
-          import { collectSource } from './scripts/opportunities/source-pilot.ts';
-          import seeds from './scripts/opportunities/discovery-employers.json' with { type:'json' };
-          for(const [employer,provider,board] of [
-            ['Costello Medical','workable','costello-medical'],
-            ['BioAgilytix','lever','bioagilytix'],
-            ['Basecamp Research','ashby','basecamp-research'],
-          ]) {
-            const seed = seeds.find(item => item.employer === employer);
-            const feed = await collectSource('discovery',fetch,{...seed,provider,board});
-            console.log(JSON.stringify({employer,complete:feed.complete,raw:feed.postings.length,shortlist:feed.postings.filter(p=>p.triage.priority).length}));
+            if(pass==='repeat' && report.history[0].published>0)
+              throw Error('Recheck new source identities before promotion');
           }
           JS
       - name: Rank employer leads and verify official board links
