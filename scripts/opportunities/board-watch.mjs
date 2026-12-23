@@ -24,6 +24,8 @@ const candidates = {
     'olsson',
     'langanengineeringandenvironmentalservicesllc',
     'clenera',
+    'prophet',
+    'deliveroo',
   ],
   lever: [
     'genbio',
@@ -33,10 +35,26 @@ const candidates = {
     'waabi',
     'advancedagrilytics',
     'bosonai',
-    'mistral',
-    'hcompany',
+    'ekimetrics',
+    'shyftlabs',
+    'ifm-us',
+    'veeva',
   ],
-  ashby: ['zenithon', 'panther-life-sciences', 'basis-research', 'tandempv'],
+  ashby: [
+    'frontier-health',
+    'raidium',
+    'quantumdiamonds',
+    'differential.bio',
+    'sarjai',
+    'lakeora',
+    'uncountable',
+    'rivianvw.tech',
+    'blp-digital',
+    'zenithon',
+    'panther-life-sciences',
+    'basis-research',
+    'tandempv',
+  ],
 };
 export function boardLeads(now = new Date(), all = false) {
   const connected = new Set(

@@ -1,0 +1,304 @@
+[
+  {
+    "id": "rhs",
+    "country": "GB",
+    "host": "Royal Horticultural Society",
+    "title": "Science & Collections studentships",
+    "subject": "Plant science",
+    "note": "Research projects in horticulture and collections. Check requirements for each project.",
+    "url": "https://www.rhs.org.uk/education-learning/qualifications-and-training/work-based-training/science-and-collections-summer-studentships",
+    "anchor": "studentship",
+    "publishedDeadline": "2027-01-31"
+  },
+  {
+    "id": "stfc",
+    "country": "GB",
+    "host": "UKRI · STFC",
+    "title": "Summer placement scheme",
+    "subject": "Physical sciences",
+    "note": "University placements at UK national research facilities. Projects run for four to twelve weeks.",
+    "url": "https://www.ukri.org/what-we-do/developing-people-and-skills/research-skills-initiatives/apprenticeships-internships-and-placements/summer-placement-scheme/",
+    "anchor": "summer placement"
+  },
+  {
+    "id": "sainsbury",
+    "country": "GB",
+    "host": "University of Cambridge",
+    "title": "Sainsbury Laboratory summer projects",
+    "subject": "Plant science",
+    "note": "Undergraduate research in plant development and computational biology.",
+    "url": "https://www.slcu.cam.ac.uk/careers/undergraduates/summer-research-projects",
+    "anchor": "summer research"
+  },
+  {
+    "id": "warwick",
+    "country": "GB",
+    "host": "University of Warwick",
+    "title": "Statistics summer research",
+    "subject": "Data & AI",
+    "note": "Check the Statistics summer scheme separately from internal university funding.",
+    "url": "https://warwick.ac.uk/fac/sci/statistics/research/summer_research_experience/",
+    "anchor": "summer research"
+  },
+  {
+    "id": "az-pharma",
+    "country": "GB",
+    "host": "AstraZeneca",
+    "title": "Pharmaceutical development summer placements",
+    "subject": "Chemistry",
+    "note": "Summer projects in analytical chemistry, pharmaceutical science and chemical engineering.",
+    "url": "https://careers.astrazeneca.com/pharmaceutical-development-summer-placements",
+    "anchor": "summer internship"
+  },
+  {
+    "id": "az-placement",
+    "country": "GB",
+    "host": "AstraZeneca",
+    "title": "R&D industrial placements",
+    "subject": "Life sciences",
+    "note": "A placement year during an undergraduate or integrated master’s degree.",
+    "url": "https://careers.astrazeneca.com/r-d-uips",
+    "anchor": "industrial placement"
+  },
+  {
+    "id": "edinburgh",
+    "country": "GB",
+    "host": "University of Edinburgh",
+    "title": "Machine learning systems research experience",
+    "subject": "Data & AI",
+    "note": "Undergraduate research in machine learning systems. Check the host’s funding conditions.",
+    "url": "https://informatics.ed.ac.uk/cdt-in-machine-learning-systems/ug-research-experience",
+    "anchor": "research experience"
+  },
+  {
+    "id": "embl",
+    "country": "GB",
+    "host": "EMBL-EBI",
+    "title": "Trainees and internships",
+    "subject": "Life sciences",
+    "note": "Bioinformatics and computational research placements depend on group availability.",
+    "url": "https://www.ebi.ac.uk/about/jobs/internships/",
+    "anchor": "intern"
+  },
+  {
+    "id": "pasteur",
+    "country": "FR",
+    "host": "Institut Pasteur",
+    "title": "Amgen Scholars in Paris",
+    "subject": "Life sciences",
+    "note": "For undergraduates studying in eligible European higher education systems. Degree year matters.",
+    "url": "https://www.pasteur.fr/en/about-us/our-missions/education/training-programs/internships-and-research-immersion/amgen-scholars-program",
+    "anchor": "amgen scholars",
+    "publishedDeadline": "2027-02-01"
+  },
+  {
+    "id": "mitacs",
+    "country": "CA",
+    "host": "Mitacs",
+    "title": "Globalink Research Internship",
+    "subject": "Research",
+    "note": "For students from participating institutions outside Canada. Check the country-specific requirements.",
+    "url": "https://www.mitacs.ca/our-programs/globalink-research-internship-students/",
+    "anchor": "globalink research internship"
+  },
+  {
+    "id": "surp",
+    "country": "CA",
+    "host": "University of Toronto",
+    "title": "Summer Undergraduate Research Program",
+    "subject": "Life sciences",
+    "note": "Medical science research with a faculty supervisor. Check the host selection process.",
+    "url": "https://ims.utoronto.ca/surp",
+    "anchor": "summer undergraduate"
+  },
+  {
+    "id": "rise",
+    "country": "DE",
+    "host": "DAAD",
+    "title": "RISE Germany",
+    "subject": "Research",
+    "note": "Summer research projects for undergraduates at eligible universities abroad.",
+    "url": "https://www.daad.de/rise/en/rise-germany/find-an-internship/application-portal/",
+    "anchor": "rise germany"
+  },
+  {
+    "id": "hzb",
+    "country": "DE",
+    "host": "Helmholtz Berlin",
+    "title": "International Summer Student Programme",
+    "subject": "Physical sciences",
+    "note": "Eight weeks of undergraduate research at a materials and energy research centre.",
+    "url": "https://helmholtz-berlin.de/jobskarriere/schule-und-studium/summer-schools/sommerstudierende/index_en.html",
+    "anchor": "summer student"
+  },
+  {
+    "id": "mpiib",
+    "country": "DE",
+    "host": "Max Planck Institute for Infection Biology",
+    "title": "International summer internship",
+    "subject": "Life sciences",
+    "note": "Three months of research for international bachelor’s and master’s students.",
+    "url": "https://www.mpiib-berlin.mpg.de/mpiib-isi/",
+    "anchor": "internship"
+  },
+  {
+    "id": "mbzuai",
+    "country": "AE",
+    "host": "MBZUAI",
+    "title": "Global Research Internship Program",
+    "subject": "Data & AI",
+    "note": "AI projects for penultimate-year STEM undergraduates and master’s students.",
+    "url": "https://mbzuai.ac.ae/academics/pathway-programs/mbzuai-global-research-internship-program",
+    "anchor": "research internship"
+  },
+  {
+    "id": "nyuad",
+    "country": "AE",
+    "host": "NYU Abu Dhabi",
+    "title": "Visiting student summer research",
+    "subject": "Research",
+    "note": "NYU and UAE-based undergraduates have different application deadlines.",
+    "url": "https://nyuad.nyu.edu/en/academics/undergraduate/visiting-students/visiting-undergraduate-research.html",
+    "anchor": "summer research"
+  },
+  {
+    "id": "vsrp",
+    "country": "SA",
+    "host": "KAUST",
+    "title": "Visiting Student Research Program",
+    "subject": "Research",
+    "note": "Research visits for eligible upper-year and master’s students. Availability depends on the individual project.",
+    "url": "https://admissions.kaust.edu.sa/study/internships",
+    "anchor": "visiting student"
+  },
+  {
+    "id": "ssrp",
+    "country": "SA",
+    "host": "KAUST",
+    "title": "Saudi Summer Research Program",
+    "subject": "Physical sciences",
+    "note": "Nine weeks in physical science and engineering for eligible Saudi undergraduates.",
+    "url": "https://leap.kaust.edu.sa/development-programs-saudi-summer-research-program.html",
+    "anchor": "saudi summer research"
+  },
+  {
+    "id": "nih",
+    "country": "US",
+    "host": "National Institutes of Health",
+    "title": "Summer Internship Program",
+    "subject": "Life sciences",
+    "note": "Biomedical research for eligible college and graduate students. Check citizenship, residency and age requirements.",
+    "url": "https://www.training.nih.gov/research-training/pb/sip/",
+    "anchor": "summer internship",
+    "publishedDeadline": "2027-01-26"
+  },
+  {
+    "id": "amgen-us",
+    "country": "US",
+    "host": "Amgen Scholars",
+    "title": "US summer research hosts",
+    "subject": "Life sciences",
+    "note": "Undergraduate research for US citizens and permanent residents. Each host has its own application.",
+    "url": "https://amgenscholars.com/us-program/",
+    "anchor": "amgen scholars",
+    "publishedDeadline": "2027-02-01",
+    "sites": [
+      {
+        "name": "California Institute of Technology",
+        "href": "https://amgenscholars.com/university/caltech/"
+      },
+      {
+        "name": "Columbia University",
+        "href": "https://amgenscholars.com/university/columbia-university/"
+      },
+      {
+        "name": "Duke University",
+        "href": "https://amgenscholars.com/university/duke-university/"
+      },
+      {
+        "name": "Harvard University",
+        "href": "https://amgenscholars.com/university/harvard-university/"
+      },
+      {
+        "name": "Howard University",
+        "href": "https://amgenscholars.com/university/howard-university/"
+      },
+      {
+        "name": "Johns Hopkins University",
+        "href": "https://amgenscholars.com/university/johns-hopkins-university/"
+      },
+      {
+        "name": "Stanford University",
+        "href": "https://amgenscholars.com/university/stanford-university/"
+      },
+      {
+        "name": "University of California, Berkeley",
+        "href": "https://amgenscholars.com/university/university-of-california-berkeley/"
+      },
+      {
+        "name": "University of California, Los Angeles",
+        "href": "https://amgenscholars.com/university/university-of-california-los-angeles/"
+      },
+      {
+        "name": "University of California, San Francisco",
+        "href": "https://amgenscholars.com/university/university-of-california-san-francisco/"
+      },
+      {
+        "name": "University of North Carolina at Chapel Hill",
+        "href": "https://amgenscholars.com/university/university-of-north-carolina-at-chapel-hill/"
+      },
+      {
+        "name": "UT Southwestern Medical Center",
+        "href": "https://amgenscholars.com/university/ut-southwestern-medical-center/"
+      },
+      {
+        "name": "Washington University in St. Louis",
+        "href": "https://amgenscholars.com/university/washington-university-in-st-louis/"
+      },
+      {
+        "name": "Yale University",
+        "href": "https://amgenscholars.com/university/yale-university/"
+      }
+    ]
+  },
+  {
+    "id": "acadia",
+    "country": "US",
+    "host": "Acadia Pharmaceuticals",
+    "title": "Summer Internship Program",
+    "subject": "Life sciences",
+    "note": "Explore pharmaceutical development placements. An interest registration is separate from an application.",
+    "url": "https://acadia.com/en-us/careers/summer-internship-program",
+    "anchor": "summer internship"
+  },
+  {
+    "id": "ai2",
+    "country": "US",
+    "host": "Allen Institute for AI",
+    "title": "Research internships",
+    "subject": "Data & AI",
+    "note": "Student research in artificial intelligence. Review the degree and location on each opening.",
+    "url": "https://allenai.org/internships",
+    "anchor": "internship"
+  },
+  {
+    "id": "tri",
+    "country": "US",
+    "host": "Toyota Research Institute",
+    "title": "Research internship programme",
+    "subject": "Data & AI",
+    "note": "Research in robotics, human interaction and materials. Each project sets its own degree requirements.",
+    "url": "https://www.tri.global/careers",
+    "anchor": "internship program"
+  },
+  {
+    "id": "energy",
+    "country": "US",
+    "host": "Energy Solutions",
+    "title": "Energy efficiency internships",
+    "subject": "Climate & energy",
+    "note": "Energy policy and efficiency projects. Check the team, location and enrolment rules.",
+    "url": "https://energy-solution.com/internships/",
+    "anchor": "internship"
+  }
+]

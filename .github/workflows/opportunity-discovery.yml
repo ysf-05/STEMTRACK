@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   pull_request:
     branches: [main]
-    paths: ['scripts/opportunities/**', 'tests/rehearse-employer-feeds.mjs', '.github/workflows/opportunity-discovery.yml']
+    paths: ['data/programme-watch.json', 'lib/opportunities/programme-monitor.ts', 'lib/opportunities/monitored-pages.ts', 'scripts/opportunities/**', 'tests/rehearse-employer-feeds.mjs', '.github/workflows/opportunity-discovery.yml']
 
 permissions:
   contents: read
@@ -34,6 +34,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Measure additional science and student boards without database access
         run: node scripts/opportunities/board-watch.mjs ${{ github.event_name == 'pull_request' && '--all' || '' }}
+      - name: Rehearse official programme checks without catalogue access
+        if: github.event_name != 'schedule'
+        run: node scripts/opportunities/research-programmes.mjs
       - name: Rehearse intake against public feeds and disposable local Postgres
         if: github.event_name == 'pull_request'
         run: node tests/rehearse-employer-feeds.mjs
