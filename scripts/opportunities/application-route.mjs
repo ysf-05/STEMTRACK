@@ -82,6 +82,39 @@ export async function verifyApplicationRoute(
     boardHealth.paused = true;
   if (response.ok) return 'application page';
   const redirect = response.headers.get('location');
+  // Legacy Greenhouse boards now point to job-boards. Only follow the
+  // canonical migration for this exact board, region and requisition.
+  if (
+    provider === 'greenhouse' &&
+    [301, 302, 307, 308].includes(response.status) &&
+    redirect &&
+    /^boards(?:\.eu)?\.greenhouse\.io$/.test(url.hostname)
+  ) {
+    const target = new URL(redirect, url);
+    if (
+      target.origin !== 'https://job-' + url.hostname ||
+      target.username ||
+      target.password ||
+      target.pathname !== url.pathname ||
+      target.pathname !== '/' + sources[key].board + '/jobs/' + posting.id ||
+      [...target.searchParams].some(
+        ([k, v]) => k !== 'gh_jid' || v !== posting.id,
+      )
+    )
+      throw Error('application route');
+    const form = await fetch(target, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(8000),
+    });
+    if (boardHealth && [401, 403, 429].includes(form.status))
+      boardHealth.paused = true;
+    if (form.ok) {
+      const html = await form.text();
+      if (html.includes(posting.id) && html.includes('application-form'))
+        return 'application form';
+    }
+    throw Error('application check');
+  }
   if (provider === 'smartrecruiters' && response.status === 302 && redirect) {
     const target = new URL(redirect, url);
     const expected =

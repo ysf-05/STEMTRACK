@@ -37,9 +37,15 @@ export function recruitmentLinks(html) {
             ? 'pinpoint'
             : undefined;
     if (!provider || url.username || url.password || url.port) continue;
-    const board = ['pinpoint', 'teamtailor'].includes(provider)
-      ? url.hostname.split('.')[0]
-      : url.pathname.split('/')[1];
+    const segments = url.pathname.split('/').filter(Boolean);
+    if (provider === 'workday' && /^[a-z]{2}-[A-Z]{2}$/i.test(segments[0]))
+      segments.shift();
+    const board =
+      provider === 'workday'
+        ? segments[0]
+        : ['pinpoint', 'teamtailor'].includes(provider)
+          ? url.hostname.split('.')[0]
+          : url.pathname.split('/')[1];
     if (
       ['pinpoint', 'teamtailor'].includes(provider) &&
       ['app', 'www'].includes(board)
@@ -51,9 +57,14 @@ export function recruitmentLinks(html) {
       !/^[a-z][a-z0-9_-]{0,79}$/i.test(board ?? '')
     )
       continue;
-    const identity = Object.hasOwn(vendors, url.hostname)
-      ? board.toLowerCase()
-      : url.hostname;
+    if (provider === 'workday' && !/^[a-z0-9_-]{1,80}$/i.test(board ?? ''))
+      continue;
+    const identity =
+      provider === 'workday'
+        ? url.hostname + '/' + board
+        : Object.hasOwn(vendors, url.hostname)
+          ? board.toLowerCase()
+          : url.hostname;
     const key = provider + ':' + identity;
     if (!found.has(key))
       found.set(key, {
@@ -65,7 +76,11 @@ export function recruitmentLinks(html) {
   return [...found.values()];
 }
 
-export async function discoverBoards(seeds, fetcher = fetch) {
+export async function discoverBoards(
+  seeds,
+  fetcher = fetch,
+  pageFetcher = fetcher,
+) {
   const queue = [];
   const checkedAt = new Date().toISOString();
   const known = new Map(
@@ -77,7 +92,7 @@ export async function discoverBoards(seeds, fetcher = fetch) {
   const checked = new Map();
   for (const seed of seeds) {
     try {
-      const response = await fetcher(seed.homepage, {
+      const response = await pageFetcher(seed.homepage, {
         redirect: 'manual',
         signal: AbortSignal.timeout(10_000),
       });
@@ -105,6 +120,9 @@ export async function discoverBoards(seeds, fetcher = fetch) {
         if (html.length > 3_000_000)
           throw Error('Careers page exceeded size budget');
         boards = recruitmentLinks(html);
+        // Some verified careers pages are themselves hosted by the ATS.
+        if (boards.length === 0)
+          boards = recruitmentLinks('<a href="' + seed.homepage + '">');
       }
       if (!boards.length)
         queue.push({ ...seed, status: 'no supported public link found' });

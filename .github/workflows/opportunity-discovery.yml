@@ -1,0 +1,67 @@
+name: Employer discovery
+
+on:
+  schedule:
+    - cron: '43 2 * * 2,5'
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ['scripts/opportunities/**', '.github/workflows/opportunity-discovery.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: employer-discovery-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  discovery:
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       github.event.pull_request.user.login == github.repository_owner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - name: Rehearse intake against public feeds and disposable local Postgres
+        if: github.event_name == 'pull_request'
+        env:
+          STEMTRACK_SYNC_ARTIFACTS: artifacts/rehearsal
+        run: |
+          mkdir -p artifacts/rehearsal
+          node scripts/opportunities/local-backfill.mjs sync local commonwealth-fusion-systems octopus-energy mytos figma abbvie > artifacts/rehearsal/run.ndjson
+          node scripts/opportunities/sync-report.mjs artifacts/rehearsal/run.ndjson > artifacts/rehearsal/report.json
+          node -e '
+            const report = require("./artifacts/rehearsal/report.json");
+            for (const r of report.sources)
+              console.log(JSON.stringify([r.source,r.raw,r.earlyCareerCandidates,r.detailRetrieved,r.blockedDetailsDeferred||0,r.applicationLinksVerified||0,r.added||0]));
+            console.log(JSON.stringify(report.history[0].methods));
+          '
+      - name: Test employer-linked student and research boards without publication
+        if: github.event_name == 'pull_request'
+        run: |
+          node --input-type=module - <<'JS'
+          import { collectSource } from './scripts/opportunities/source-pilot.ts';
+          import seeds from './scripts/opportunities/discovery-employers.json' with { type:'json' };
+          for(const [employer,provider,board] of [
+            ['Costello Medical','workable','costello-medical'],
+            ['BioAgilytix','lever','bioagilytix'],
+            ['Basecamp Research','ashby','basecamp-research'],
+          ]) {
+            const seed = seeds.find(item => item.employer === employer);
+            const feed = await collectSource('discovery',fetch,{...seed,provider,board});
+            console.log(JSON.stringify({employer,complete:feed.complete,raw:feed.postings.length,shortlist:feed.postings.filter(p=>p.triage.priority).length}));
+          }
+          JS
+      - name: Rank employer leads and verify official board links
+        if: always() && !cancelled()
+        run: node scripts/opportunities/discovery-scan.mjs

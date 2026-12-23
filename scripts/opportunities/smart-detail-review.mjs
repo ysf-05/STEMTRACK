@@ -54,7 +54,7 @@ export function classifyDetail(
     provider === 'greenhouse' &&
     posting.triage.countries.length > 1 &&
     posting.location
-      .split(';')
+      .split(/[;•|]|\s+(?:or|\/)\s+/i)
       .every((part) => Boolean(countryCode(part.split(',').at(-1))));
   if (!country && !permittedLocations)
     throw Error('identity, scope or activity');
@@ -86,15 +86,50 @@ export function classifyDetail(
   const sections = detail.jobAd?.sections;
   const european =
     provider === 'workday' && europeanInternship.test(posting.title);
-  const duties = plain(
+  // Lever keeps eligibility, duties and disclosures in separate sections.
+  // A preferred degree cannot establish a route. Later mandatory sections
+  // still count even when the employer lists "nice to have" first.
+  const introduction = plain(
     inline
       ? (inline.descriptionPlain ?? inline.content ?? inline.description)
       : sections?.jobDescription?.text,
   );
-  // Embedded feeds include requirements in the same body as responsibilities.
-  const allRequirements = inline
-    ? duties
-    : plain(sections?.qualifications?.text) || duties;
+  const lists =
+    provider === 'lever' && Array.isArray(inline?.lists)
+      ? inline.lists.map((list) => ({
+          label: plain(list.text),
+          text: plain(list.content),
+        }))
+      : [];
+  const supplementary =
+    provider === 'lever'
+      ? plain(inline?.additionalPlain ?? inline?.additional)
+      : '';
+  const duties = [
+    introduction,
+    ...lists.flatMap((list) => [list.label, list.text]),
+    supplementary,
+  ]
+    .filter(Boolean)
+    .join(' • ');
+  const allRequirements = lists.length
+    ? [
+        introduction,
+        ...lists
+          .filter(
+            (list) =>
+              !/\b(?:preferred|nice to have|desirable|bonus|a plus|ideally)\b/i.test(
+                list.label,
+              ),
+          )
+          .map((list) => list.text),
+        supplementary,
+      ]
+        .filter(Boolean)
+        .join(' • ')
+    : inline
+      ? duties
+      : plain(sections?.qualifications?.text) || duties;
   // A preferred degree is not an additional entry route. Keep the full text
   // for policy and deadline checks, even when the requirement section is short.
   const qualifications = allRequirements.split(
@@ -216,6 +251,7 @@ export function classifyDetail(
     companyName: config.employer,
     businessUnit:
       detail.department?.label ??
+      inline?.categories?.department ??
       inline?.department ??
       inline?.departments?.[0]?.name,
   });

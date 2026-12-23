@@ -16,7 +16,12 @@ export function ethicalReview(title, duties, facts, context = {}) {
     return editorial === 'excluded-activity' ? 'excluded activity' : editorial;
   const explicit =
     /\b(?:weapons?(?: systems?| development| manufacturing)?|munitions|missiles?|investment banking|interest.based lending|fixed income|mortgage lending|quantitative trad(?:ing|er)|sports betting|gambling|alcohol(?:ic beverage)? production|pornograph\w*|recreational cannabis)\b/i;
-  if (explicit.test(title) || explicit.test(duties)) return 'excluded activity';
+  if (
+    explicit.test(title) ||
+    explicit.test(duties) ||
+    explicit.test(context.companyName ?? '')
+  )
+    return 'excluded activity';
   const ambiguous =
     /\b(?:defen[cs]e|military|d[eé]fense (?:et|and)|armement|militaires?|r[uü]stung\w*|verteidigung\w*|milit[aä]r\w*|distiller(?:y|ies)|brewer(?:y|ies)|alcohol|intoxicants?|trading|investment bank|credit risk|hedge fund|asset management|portfolio management|private equity|interest.rate|cannabis|adult entertainment)\b/i;
   if (
@@ -52,6 +57,12 @@ export function currentStudyStages(text) {
       )
     )
       stages.add('Undergraduate');
+    if (
+      /\ball levels (?:of schooling )?from bachelor[’']?s?(?: degree)? to Ph\.?D\b/i.test(
+        scope,
+      )
+    )
+      stages.add('Master’s / Postgraduate');
     if (/\b(?:master(?:[’']?s)?\b|M\.?Sc?\b|MEng\b)/i.test(scope))
       stages.add('Master’s / Postgraduate');
     if (/\b(?:ph\.?\s?d|doctora(?:l|te))\b/i.test(scope))

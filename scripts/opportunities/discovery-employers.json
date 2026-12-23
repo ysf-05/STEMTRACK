@@ -108,5 +108,60 @@
     "employer": "Rejlers Abu Dhabi",
     "market": "AE",
     "homepage": "https://www.rejlers.com/ae/careers/"
+  },
+  {
+    "employer": "Costello Medical",
+    "market": "GB",
+    "homepage": "https://www.costellomedical.com/careers/vacancies/"
+  },
+  {
+    "employer": "Carbon Clean",
+    "market": "GB",
+    "homepage": "https://www.carbonclean.com/about-us/opportunities"
+  },
+  {
+    "employer": "Masdar",
+    "market": "AE",
+    "homepage": "https://masdar.ae/en/careers/"
+  },
+  {
+    "employer": "Oxford Nanopore Technologies",
+    "market": "GB",
+    "homepage": "https://nanoporetech.com/about/careers/early-careers"
+  },
+  {
+    "employer": "SSE",
+    "market": "GB",
+    "homepage": "https://careers.sse.com/summer-placements"
+  },
+  {
+    "employer": "Climeworks",
+    "market": "DE",
+    "homepage": "https://climeworks.com/careers-search"
+  },
+  {
+    "employer": "KAUST",
+    "market": "SA",
+    "homepage": "https://cemse.kaust.edu.sa/internship-opportunities"
+  },
+  {
+    "employer": "BioAgilytix",
+    "market": "US",
+    "homepage": "https://www.bioagilytix.com/about/careers"
+  },
+  {
+    "employer": "Basecamp Research",
+    "market": "GB",
+    "homepage": "https://www.basecamp-research.com/fellowship"
+  },
+  {
+    "employer": "Genesis Molecular AI",
+    "market": "US",
+    "homepage": "https://www.genesis.ml/careers"
+  },
+  {
+    "employer": "Owkin",
+    "market": "FR",
+    "homepage": "https://www.owkin.com/careers"
   }
 ]

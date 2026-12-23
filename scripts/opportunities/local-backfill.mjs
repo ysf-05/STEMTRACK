@@ -1,3 +1,4 @@
+import { reviewedRecheck } from './reviewed-recheck.mjs';
 import { deferRejection, scanQuality } from './scan-efficiency.mjs';
 import { checkCurated } from './curated-rechecks.mjs';
 import { workdaySites } from './workday-feed.ts';
@@ -237,9 +238,9 @@ async function syncBoards(keys) {
   let successful = 0;
   const errors = [];
   for (const key of keys) {
+    const batch = { details: new Map(), memoryOnly: hosted };
     try {
       const { saved, monitored } = await readBoard(key);
-      const batch = { details: new Map(), memoryOnly: hosted };
       if (searchOnly)
         await collectSearch(key, monitored, directory, fetch, batch);
       else
@@ -262,6 +263,8 @@ async function syncBoards(keys) {
     } catch (error) {
       errors.push({ source: key, reason: error.message });
       console.log(JSON.stringify({ source: key, error: error.message }));
+    } finally {
+      if (batch.feed) console.log(JSON.stringify(batch.feed));
     }
   }
   if (full) {
@@ -392,9 +395,12 @@ async function importBoards(
     const reqNumbers = new Set();
     const observed = new Set(snap.postings.map((p) => p.id));
     // Verify saved listings before new candidates, including on throttled boards.
+    const priority = new Map(snap.detailIds?.map((id, index) => [id, index]));
     const priorityRows = [...state.observations].sort(
       (a, b) =>
-        Number(known.has(b.posting.id)) - Number(known.has(a.posting.id)),
+        Number(known.has(b.posting.id)) - Number(known.has(a.posting.id)) ||
+        (priority.get(a.posting.id) ?? Infinity) -
+          (priority.get(b.posting.id) ?? Infinity),
     );
     for (const row of priorityRows) {
       const original = known.get(row.posting.id);
@@ -428,7 +434,9 @@ async function importBoards(
         // back to an older file when an employer detail request fails.
         let detail;
         if (context) {
-          detail = context.batch.details.get(row.posting.id);
+          detail = context.batch.readDetail
+            ? await context.batch.readDetail(row.posting.id, boardHealth)
+            : context.batch.details.get(row.posting.id);
           if (!detail) throw Error('detail unavailable');
         } else {
           if ((await stat(path)).mtimeMs < Date.parse(snap.collectedAt))
@@ -444,13 +452,15 @@ async function importBoards(
           status: 'pending verification',
           posting: { ...row.posting, descriptionDigest: hash },
         };
-        const { row: approved, copy } = classifyDetail(
-          key,
-          updated,
-          detail,
-          new Date().toISOString(),
-          { allStages: true },
-        );
+        const checkedAt = new Date().toISOString();
+        const reviewed =
+          original?.availability !== 'review' &&
+          reviewedRecheck(key, published, updated, detail.inline, checkedAt);
+        const { row: approved, copy } = reviewed
+          ? { row: reviewed }
+          : classifyDetail(key, updated, detail, checkedAt, {
+              allStages: true,
+            });
         checkingApplication = true;
         await verifyApplicationRoute(key, approved.posting, detail, {
           boardHealth,
@@ -465,7 +475,16 @@ async function importBoards(
         if (!requisition || reqNumbers.has(requisition))
           throw Error('duplicate requisition');
         reqNumbers.add(requisition);
-        const candidate = sourceCandidate(key, approved, copy);
+        const candidate = reviewed
+          ? {
+              record: {
+                ...published,
+                lastVerified: checkedAt.slice(0, 10),
+                lastSeenAt: checkedAt,
+                reviewedAt: checkedAt,
+              },
+            }
+          : sourceCandidate(key, approved, copy);
         if (published) {
           const unchanged =
             original.posting_id &&
@@ -491,6 +510,7 @@ async function importBoards(
             detailDigest: hash,
             status: 'active',
           });
+          if (reviewed) count('reviewed evidence matched');
           if (original.posting_id) count('existing verified');
           continue;
         }
@@ -507,7 +527,9 @@ async function importBoards(
           published &&
           !checkingApplication &&
           e.code !== 'ENOENT' &&
-          e.message !== 'detail unavailable'
+          !['detail unavailable', 'application checks paused'].includes(
+            e.message,
+          )
         ) {
           row.status = 'pending verification';
           outcomes.set(

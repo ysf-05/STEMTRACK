@@ -117,11 +117,13 @@ jobs:
               console.log("Unchanged rejected details deferred  **" + run.deferred + "**");
               if (run.databaseResultBytes) console.log("Postgres result payload  **" + (run.databaseResultBytes / 1e6).toFixed(2) + " MB** (before protocol overhead)");
               if (run.databaseSizeBytes) console.log("PostgreSQL database / source state  **" + (run.databaseSizeBytes / 1e6).toFixed(1) + " / " + (run.stateSizeBytes / 1e6).toFixed(1) + " MB**");
+              console.log("Exact reviewed matches / blocked detail requests saved  **" + run.reviewedEvidenceMatched + " / " + run.blockedDetailsDeferred + "**");
               if (!run.finished) console.log("The sync was interrupted or failed before completion.");
             ' "$summary" >> "$GITHUB_STEP_SUMMARY"
             node -e '
               const run = require("./artifacts/source-sync/" + process.argv[1] + ".json").history.at(-1);
               if (run.failedBoards.length) console.log("::warning::Check employer feeds " + run.failedBoards.join(", "));
+              if (run.blockedDetailsDeferred) console.log("::warning::Application checks blocked. Deferred " + run.blockedDetailsDeferred + " additional detail requests. See the source report.");
               if (run.databaseSizeBytes > 350000000) console.log("::warning::Database exceeds 350 MB. Review audit growth and retention.");
               if (run.databaseResultBytes > 25000000) console.log("::warning::Database result volume exceeded the 25 MB run budget. Check the Supabase usage dashboard.");
             ' "$summary"
