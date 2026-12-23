@@ -112,16 +112,28 @@ export function classifyDetail(
   ]
     .filter(Boolean)
     .join(' • ');
+  const requiredLists = lists.filter(
+    (list) =>
+      !/\b(?:preferred|nice to have|desirable|bonus|a plus|ideally)\b/i.test(
+        list.label,
+      ),
+  );
+  const programmeSection = (list) =>
+    /^(?:internship )?program(?:me)? (?:details|overview|information)/i.test(
+      list.label,
+    );
+  const specific = requiredLists
+    .filter((list) => !programmeSection(list))
+    .map((list) => list.text)
+    .join(' • ');
+  // Programme boilerplate can advertise every degree level even when this
+  // particular vacancy restricts applicants to a single degree.
+  const specificLevels = currentStudyStages(specific);
   const allRequirements = lists.length
     ? [
         introduction,
-        ...lists
-          .filter(
-            (list) =>
-              !/\b(?:preferred|nice to have|desirable|bonus|a plus|ideally)\b/i.test(
-                list.label,
-              ),
-          )
+        ...requiredLists
+          .filter((list) => !specificLevels.length || !programmeSection(list))
           .map((list) => list.text),
         supplementary,
       ]
@@ -142,6 +154,10 @@ export function classifyDetail(
     plain(sections?.additionalInformation?.text),
   ]
     .join(' ')
+    .replace(
+      /\bservice in the military,? or any other group protected by\b/gi,
+      'protected status under',
+    )
     .replace(
       /(?:closing date:\s*)?applications (?:will be|are) open until\s+/gi,
       'Closing date: ',
@@ -327,7 +343,9 @@ export function classifyDetail(
   const study =
     // New additions list every stated stage; linked records keep their stages.
     internship && (allStages || (!enrolled && !postgrad && !masters))
-      ? currentStudyStages(qualifications)
+      ? specificLevels.length
+        ? specificLevels
+        : currentStudyStages(qualifications)
       : [];
   if (
     internship &&

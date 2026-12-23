@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   pull_request:
     branches: [main]
-    paths: ['scripts/opportunities/**', '.github/workflows/opportunity-discovery.yml']
+    paths: ['scripts/opportunities/**', 'tests/rehearse-employer-feeds.mjs', '.github/workflows/opportunity-discovery.yml']
 
 permissions:
   contents: read
@@ -34,24 +34,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Rehearse intake against public feeds and disposable local Postgres
         if: github.event_name == 'pull_request'
-        env:
-          STEMTRACK_SYNC_ARTIFACTS: artifacts/rehearsal
-        run: |
-          mkdir -p artifacts/rehearsal
-          for pass in first repeat; do
-            node scripts/opportunities/local-backfill.mjs sync local commonwealth-fusion-systems octopus-energy mytos figma abbvie bioagilytix basecamp-research genesis-molecular-ai owkin masdar > "artifacts/rehearsal/$pass.ndjson"
-            node scripts/opportunities/sync-report.mjs "artifacts/rehearsal/$pass.ndjson" > "artifacts/rehearsal/$pass.json"
-          done
-          node - <<'JS'
-          for(const pass of ['first','repeat']){
-            const report = require('./artifacts/rehearsal/'+pass+'.json');
-            for (const r of report.sources)
-              console.log(JSON.stringify([r.source,r.raw,r.earlyCareerCandidates,r.detailRetrieved,r.blockedDetailsDeferred||0,r.applicationLinksVerified||0,r.added||0,r.updated||0]));
-            console.log(JSON.stringify(report.history[0].methods));
-            if(pass==='repeat' && report.history[0].published>0)
-              throw Error('Recheck new source identities before promotion');
-          }
-          JS
+        run: node tests/rehearse-employer-feeds.mjs
       - name: Rank employer leads and verify official board links
         if: always() && !cancelled()
         run: node scripts/opportunities/discovery-scan.mjs

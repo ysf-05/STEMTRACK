@@ -386,3 +386,57 @@ test('hosted discovery leaves denied UK endpoint paused and never follows a tena
   assert.match(report.reports[0].skipped, /403/);
   assert.deepEqual(report.queue[0].boardHints, ['lever/example-lab']);
 });
+
+test('role requirements narrow the broad internship programme even when the general description comes first', () => {
+  const sourceUrl =
+    'https://jobs.lever.co/cfsenergy/11111111-1234-1234-1234-123456789012';
+  const posting = {
+    id: sourceUrl.split('/').at(-1),
+    title: 'Systems Engineer Intern',
+    location: 'Devens, MA',
+    sourceUrl,
+    applicationUrl: sourceUrl + '/apply',
+    triage: { countries: ['US'] },
+  };
+  const check = (content) =>
+    classifyDetail(
+      'commonwealth-fusion-systems',
+      {
+        posting,
+        status: 'pending verification',
+        firstSeen: at,
+        lastSeen: at,
+        history: [],
+      },
+      {
+        inline: {
+          descriptionPlain: 'Design and test an engineering system.',
+          lists: [
+            {
+              text: 'Program Details:',
+              content:
+                'Opportunities available for currently enrolled college students in all levels of schooling from bachelor’s degree to PhD',
+            },
+            { text: 'What we’re looking for:', content },
+          ],
+        },
+      },
+      at,
+      { allStages: true },
+    ).row.eligibilityReview;
+  const masters = check(
+    '<li>Master student enrolled in a System Engineering program</li>',
+  );
+  assert.deepEqual(masters.educationStages, ['Master’s / Postgraduate']);
+  assert.doesNotMatch(masters.requiredQualifications, /bachelor/);
+  assert.deepEqual(
+    check('Pursuing a Bachelor’s or Master’s Degree in Engineering')
+      .educationStages,
+    ['Undergraduate', 'Master’s / Postgraduate'],
+  );
+  assert.deepEqual(check('Pursuing a degree in engineering').educationStages, [
+    'Undergraduate',
+    'Master’s / Postgraduate',
+    'PhD / Doctoral',
+  ]);
+});
