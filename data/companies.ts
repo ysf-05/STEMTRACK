@@ -8,9 +8,14 @@ type Row = [
   string[],
   string,
   CompanyType,
+  Company["locationDetails"]?,
 ];
 const rows: Row[] = [
-  ["Rivian and Volkswagen Group Technologies","Develops vehicle software and electrical systems for electric vehicles.",["Technology"],["Computer Science","Engineering"],["Engineering"],["Europe","USA","CA"],"Germany","Technology company"],
+  ["Rivian and Volkswagen Group Technologies","Develops vehicle software and electrical systems for electric vehicles.",["Technology"],["Computer Science","Engineering"],["Engineering"],["Europe","USA"],"Palo Alto, USA","Technology company",[
+    {city:"Palo Alto",country:"USA",region:"North America"},
+    {city:"Vancouver",country:"Canada",region:"North America"},
+    {city:"Berlin",country:"Germany",region:"Europe"},
+  ]],
   ["Ekimetrics","Uses statistics and data science to evaluate business decisions.",["Consulting","Technology"],["Mathematics","Computer Science"],["Consulting"],["Europe","UK","USA"],"France","Consultancy"],
   ["QuantumDiamonds","Uses diamond sensors to find defects in semiconductor devices.",["Semiconductors"],["Physics","Engineering"],["Research & Development"],["Europe"],"Germany","Technology company"],
   ["Allen Institute for AI","Conducts research in artificial intelligence, language models and computer vision.",["Technology"],["Computer Science","Mathematics"],["Research & Development"],["USA"],"United States","Research organization"],
@@ -1524,9 +1529,9 @@ export const companies: Company[] = rows.map((r) => {
     stemFields,
     careerFunctions: r[4],
     locations,
-    locationDetails: country
+    locationDetails: r[8] ?? (country
       ? [{ city, country, region: detailRegion(country) }]
-      : undefined,
+      : undefined),
     headquarters: r[6],
     companyType: r[7],
     website: undefined,
