@@ -44,7 +44,12 @@ export function currentStudyStages(text) {
   for (const statement of text.split(
     /[;•·▪]|(?<!\b(?:Ph|B|M|e\.g|i\.e|incl|etc))\.\s+(?=[A-Z])/,
   )) {
-    const match = statement.match(studying);
+    // Explicit applicant wording can omit "pursuing". "Work with PhD
+    // students" alone is a description of colleagues, not eligibility.
+    const applicant = statement.match(
+      /\b(?:you are|we seek|we are (?:seeking|looking for)|must be)\s*[:\-–—]?\s*(?:an?\s+)?(?:current\s+)?(?:Ph\.?D|doctoral|master[’']?s?|undergraduate)\s+students?\b|\b(?:M\.?S\.?|master[’']?s?|Ph\.?D|doctoral|undergraduate)\b[^.;•]{0,65}\bstudents?\b[^.;•]{0,85}\b(?:encouraged|eligible|welcome) to apply\b/i,
+    );
+    const match = statement.match(studying) ?? applicant;
     if (!match) continue;
     const scope = statement.slice(
       Math.max(0, match.index - 60),

@@ -44,12 +44,23 @@ try {
         const recorded = cache.get(id);
         if (!cache.has(id)) misses.push(url.hostname);
         if (!recorded) throw Error('Unavailable during real check');
-        return recorded.clone();
+        return new Response(recorded.bytes, recorded);
       }
       try {
         const response = await realFetch(input, options);
-        cache.set(id, response.clone());
-        return response;
+        // A cloned stream leaves cancellation waiting for the other consumer.
+        // Materialise the rehearsal's public body once and retain no cookies.
+        const bytes =
+          response.ok && response.body ? await response.arrayBuffer() : null;
+        if (!response.ok) await response.body?.cancel();
+        const headers = new Headers();
+        for (const name of ['content-type', 'location', 'retry-after']) {
+          if (response.headers.has(name))
+            headers.set(name, response.headers.get(name));
+        }
+        const recorded = { bytes, headers, status: response.status };
+        cache.set(id, recorded);
+        return new Response(bytes, recorded);
       } catch (error) {
         cache.set(id, null);
         throw error;

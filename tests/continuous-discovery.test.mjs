@@ -440,3 +440,18 @@ test('role requirements narrow the broad internship programme even when the gene
     'PhD / Doctoral',
   ]);
 });
+import { currentStudyStages } from '../scripts/opportunities/eligibility-evidence.mjs';
+test('an explicit invitation to apply includes the stated student levels but working alongside students does not', () => {
+  assert.deepEqual(
+    currentStudyStages(
+      'You are – a PhD student in physical chemistry. Exceptional MS or advanced undergraduate students with research experience are also encouraged to apply.',
+    ),
+    ['Undergraduate', 'Master’s / Postgraduate', 'PhD / Doctoral'],
+  );
+  assert.deepEqual(
+    currentStudyStages(
+      'Work with PhD students on the team. A completed PhD is required.',
+    ),
+    [],
+  );
+});
