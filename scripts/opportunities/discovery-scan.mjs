@@ -7,6 +7,15 @@ import { discoverBoards, recruitmentLinks } from './discover-boards.mjs';
 import { sources } from './employer-sources.ts';
 import employers from './discovery-employers.json' with { type: 'json' };
 
+// Employer-confirmed tenant. These are discovery signals only. The XML
+// language selector is not country, translation or application evidence.
+const personio = [
+  {
+    employer: '1KOMMA5°',
+    board: '1komma5grad',
+    homepage: 'https://1komma5.com/de/ueber-uns/jobs/',
+  },
+];
 const channels = ['www.arbeitnow.co.uk', 'www.arbeitnow.com'];
 const clean = (text) => text.normalize('NFKC').replace(/\s+/g, ' ').trim();
 const key = (value) =>
@@ -269,6 +278,91 @@ export function allowedPageFetcher(seeds, fetcher = fetch) {
   };
 }
 
+// Read only the scalar fields needed for triage. Never expand entities, read
+// HTML instructions or dereference an application URL from a response.
+export function personioSignals(xml, board) {
+  if (
+    !/^[a-z0-9-]+$/.test(board) ||
+    !/^\s*(?:<\?xml[^>]*>\s*)?<workzag-jobs>[\s\S]*<\/workzag-jobs>\s*$/.test(
+      xml,
+    ) ||
+    /<!DOCTYPE|<!ENTITY/i.test(xml)
+  )
+    throw Error('Unexpected Personio XML');
+  const records = xml.split('<position>').slice(1);
+  if (
+    !records.length ||
+    records.length > 3000 ||
+    records.length !== xml.split('</position>').length - 1
+  )
+    throw Error('Unexpected Personio count');
+  const ids = new Set();
+  let students = 0,
+    shortlist = 0;
+  const categories = {};
+  for (const record of records) {
+    const position = record
+      .split('</position>')[0]
+      .replace(/<jobDescriptions>[\s\S]*?<\/jobDescriptions>/g, '');
+    const value = (tag) => {
+      const parts = position.split('<' + tag + '>');
+      if (parts.length !== 2 || !parts[1].includes('</' + tag + '>'))
+        throw Error('Missing Personio field');
+      return parts[1]
+        .split('</' + tag + '>')[0]
+        .replaceAll('&amp;', '&')
+        .trim();
+    };
+    const id = value('id');
+    if (
+      !/^\d+$/.test(id) ||
+      ids.has(id) ||
+      value('applyUrl') !== 'https://' + board + '.jobs.personio.de/job/' + id
+    )
+      throw Error('Unverified Personio identity');
+    ids.add(id);
+    if (!['intern', 'working_student'].includes(value('employmentType')))
+      continue;
+    students++;
+    const title = value('name');
+    if (
+      reject.test(title) ||
+      /\b(?:CFO|FP&A|accounting)\b/i.test(title) ||
+      ethicalReview(title, '', '')
+    )
+      continue;
+    const category = leadCategory(title);
+    if (!category) continue;
+    shortlist++;
+    categories[category] = (categories[category] ?? 0) + 1;
+  }
+  return { raw: ids.size, students, shortlist, categories };
+}
+
+export async function checkPersonio(fetcher = fetch) {
+  const results = [];
+  for (const seed of personio) {
+    try {
+      const response = await fetcher(
+        'https://' + seed.board + '.jobs.personio.de/xml?language=en',
+        { redirect: 'error', signal: AbortSignal.timeout(15000) },
+      );
+      if (
+        !response.ok ||
+        !response.headers.get('content-type')?.includes('xml')
+      )
+        throw Error('Personio feed unavailable');
+      results.push({
+        ...seed,
+        ...personioSignals(await limitedText(response, 6000000), seed.board),
+      });
+    } catch {
+      results.push({ ...seed, failure: 'Personio feed needs review' });
+    }
+  }
+  return results;
+}
+
 export async function discoveryScan(fetcher = fetch, now = new Date()) {
   const { reports, queue } = await scanLeads(fetcher, undefined, {
     githubRunner: process.env.GITHUB_ACTIONS === 'true',
@@ -284,6 +378,7 @@ export async function discoveryScan(fetcher = fetch, now = new Date()) {
     reports,
     queue,
     employersChecked: seeds.length,
+    specialist: await checkPersonio(fetcher),
     boards: result.queue,
   };
 }
@@ -350,6 +445,22 @@ export function discoverySummary(result) {
           : ''),
     );
   }
+  for (const feed of result.specialist ?? []) {
+    lines.push(
+      '- [' +
+        feed.employer +
+        '](' +
+        feed.homepage +
+        ') · Personio · ' +
+        (feed.failure ??
+          feed.shortlist +
+            ' STEM title signals from ' +
+            feed.students +
+            ' internships and working-student positions across ' +
+            feed.raw +
+            ' listings. Language, country, eligibility and application checks pending.'),
+    );
+  }
   return lines.join('\n') + '\n';
 }
 
@@ -363,6 +474,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   console.log(
     JSON.stringify({
       reports: result.reports,
+      specialist: result.specialist,
       employers: result.queue.length,
       checked: result.employersChecked,
       candidates: result.queue
@@ -375,6 +487,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   );
   if (
     result.reports.some((row) => row.failure) ||
+    result.specialist.some((row) => row.failure) ||
     result.boards.every((row) => row.status === 'careers-page check failed')
   )
     process.exitCode = 1;

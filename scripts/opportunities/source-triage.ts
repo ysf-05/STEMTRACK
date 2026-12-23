@@ -30,7 +30,7 @@ export function triagePosting(
       // can also mean California and Delaware). Never infer from a city alone.
       [
         ...explicitCountries.flatMap((value) => countryCode(value) ?? []),
-        ...location.split(/[,;|]|\s+[-–—]\s+/).flatMap((value) => {
+        ...location.split(/[,;|•]|\s+(?:or|\/|[-–—])\s+/i).flatMap((value) => {
           const token = value.trim();
           if (/^(CA|DE)$/i.test(token)) return [];
           if (/^(England|Scotland|Wales|Northern Ireland)$/i.test(token))

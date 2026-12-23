@@ -455,3 +455,45 @@ test('an explicit invitation to apply includes the stated student levels but wor
     [],
   );
 });
+
+import { personioSignals } from '../scripts/opportunities/discovery-scan.mjs';
+import { greenhouseTriage } from '../scripts/opportunities/source-pilot.ts';
+test('Personio accepts only matching tenant links and internship or working-student contracts as signals', () => {
+  const vacancy = (id, kind, title) =>
+    '<position><id>' +
+    id +
+    '</id><name>' +
+    title +
+    '</name><jobDescriptions><name>Research intern</name></jobDescriptions><employmentType>' +
+    kind +
+    '</employmentType><applyUrl>https://solar.jobs.personio.de/job/' +
+    id +
+    '</applyUrl></position>';
+  const xml =
+    '<workzag-jobs>' +
+    vacancy(1, 'working_student', 'Werkstudent Energie') +
+    vacancy(2, 'permanent', 'AI Intern Manager') +
+    vacancy(3, 'intern', 'Banking AI Intern') +
+    '</workzag-jobs>';
+  assert.deepEqual(personioSignals(xml, 'solar'), {
+    raw: 3,
+    students: 2,
+    shortlist: 1,
+    categories: { sustainability: 1 },
+  });
+  for (const bad of [
+    xml.replace('solar.jobs', 'other.jobs'),
+    xml.replace('/job/2', '/job/3'),
+    xml.replace('</position>', ''),
+    xml.replace('<id>2', '<id>1'),
+    '<!DOCTYPE jobs>' + xml,
+  ])
+    assert.throws(() => personioSignals(bad, 'solar'));
+});
+test('Greenhouse keeps both explicit countries across bullet separators and holds partial coverage', () => {
+  const locate = (name) =>
+    greenhouseTriage({ title: 'Research Intern', location: { name } })
+      .countries;
+  assert.deepEqual(locate('London, UK • Toronto, Canada'), ['GB', 'CA']);
+  assert.deepEqual(locate('London, UK • Somewhere'), []);
+});

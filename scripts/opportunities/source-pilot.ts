@@ -209,7 +209,21 @@ export function greenhouseTriage(job: Record<string, unknown>) {
         .filter((x) => x?.name === 'Country' && x.value != null)
         .flatMap((x) => x.value)
     : [];
-  if (!explicit.length) return triage;
+  const parts = location.split(/[;•|]|\s+(?:or|\/)\s+/i);
+  if (!explicit.length) {
+    if (
+      parts.length > 1 &&
+      !greenhouseOfficeCodes(location, job.offices).length &&
+      parts.some((part) => !triagePosting('', '', part).countries.length)
+    )
+      return {
+        ...triage,
+        countries: [],
+        priority: 0,
+        reason: 'location-review',
+      };
+    return triage;
+  }
   const countries = explicit.map((value) =>
     typeof value === 'string' ? countryCode(value) : undefined,
   );

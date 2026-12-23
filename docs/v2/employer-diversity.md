@@ -1,5 +1,7 @@
 # Employer mix and sourcing options
 
+See [continuous employer discovery](continuous-employer-discovery.md) for the current schedules, new boards and integration checks.
+
 ## Public catalogue on 22 December 2026
 
 The [production checks](daily-opportunity-quality.md) grew the catalogue but concentrated it. Of 257 visible opportunities at 31 employers, AECOM supplied 74 and Astera Labs 36. The two account for 42.8%, the top five for 60.7%. The 70 additions came from six employers. Counts describe visible inventory, including roles awaiting a second verification check.
