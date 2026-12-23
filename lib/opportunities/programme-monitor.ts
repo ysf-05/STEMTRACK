@@ -150,11 +150,7 @@ export function programmeSignal(
     return { state: 'watch', at };
   if (opens && opens > today) return { state: 'upcoming', at, opens };
   if (closed || (closes && closes < today)) return { state: 'closed', at };
-  if (
-    closes &&
-    (!programme.publishedDeadline || closes === programme.publishedDeadline)
-  )
-    return { state: 'dates', deadline: closes, at };
+  if (closes) return { state: 'dates', deadline: closes, at };
   return { state: announcement ? 'announced' : 'watch', at };
 }
 
@@ -201,7 +197,8 @@ export function publicChecks(input: unknown, now: number): ProgrammeChecks {
         new Date(day).toISOString().slice(0, 10) !== day
       )
         continue;
-      if (day < new Date(now).toISOString().slice(0, 10)) {
+      const today = new Date(now).toISOString().slice(0, 10);
+      if (day < today || (state === 'upcoming' && day === today)) {
         result[id] = { at, state: state === 'dates' ? 'closed' : 'watch' };
         continue;
       }

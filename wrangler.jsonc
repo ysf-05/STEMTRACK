@@ -2,6 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "stemtrack",
   "preview_urls": true,
+  "triggers": { "crons": ["8,38 * * * *"] },
   "compatibility_date": "2026-05-22",
   "compatibility_flags": ["nodejs_compat"],
   "main": "worker.ts",
@@ -15,7 +16,8 @@
   },
   "env": {
     "preview": {
-      "name": "stemtrack-preview"
+      "name": "stemtrack-preview",
+      "triggers": { "crons": [] }
     }
   }
 }
