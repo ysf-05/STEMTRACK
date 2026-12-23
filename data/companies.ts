@@ -10,6 +10,9 @@ type Row = [
   CompanyType,
 ];
 const rows: Row[] = [
+  ["Rivian and Volkswagen Group Technologies","Develops vehicle software and electrical systems for electric vehicles.",["Technology"],["Computer Science","Engineering"],["Engineering"],["Europe","USA","CA"],"Germany","Technology company"],
+  ["Ekimetrics","Uses statistics and data science to evaluate business decisions.",["Consulting","Technology"],["Mathematics","Computer Science"],["Consulting"],["Europe","UK","USA"],"France","Consultancy"],
+  ["QuantumDiamonds","Uses diamond sensors to find defects in semiconductor devices.",["Semiconductors"],["Physics","Engineering"],["Research & Development"],["Europe"],"Germany","Technology company"],
   ["Allen Institute for AI","Conducts research in artificial intelligence, language models and computer vision.",["Technology"],["Computer Science","Mathematics"],["Research & Development"],["USA"],"United States","Research organization"],
   ["Biohub","Combines experimental biology and machine learning to study cells and disease.",["Biotechnology"],["Biology","Computer Science"],["Research & Development"],["USA"],"United States","Research organization"],
   ["Ammobia","Develops lower-temperature processes for making ammonia.",["Chemicals","Climate & Sustainability"],["Chemistry","Engineering"],["Research & Development"],["USA"],"United States","Industrial company"],

@@ -12,6 +12,9 @@ if (
 )
   throw Error('Run this test without database configuration');
 const boards = [
+  'ekimetrics',
+  'rivian-vw',
+  'quantumdiamonds',
   'allen-ai',
   'biohub',
   'ammobia',

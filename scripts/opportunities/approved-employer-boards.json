@@ -291,5 +291,26 @@
     "homepage": "https://allenai.org/careers",
     "market": "US",
     "focus": "research"
+  },
+  "rivian-vw": {
+    "provider": "ashby",
+    "board": "rivianvw.tech",
+    "employer": "Rivian and Volkswagen Group Technologies",
+    "homepage": "https://rivianvw.tech/careers",
+    "market": "DE"
+  },
+  "ekimetrics": {
+    "provider": "lever",
+    "board": "ekimetrics",
+    "employer": "Ekimetrics",
+    "homepage": "https://www.ekimetrics.com/careers",
+    "market": "FR"
+  },
+  "quantumdiamonds": {
+    "provider": "ashby",
+    "board": "quantumdiamonds",
+    "employer": "QuantumDiamonds",
+    "homepage": "https://www.qd-st.com/careers",
+    "market": "DE"
   }
 }

@@ -89,10 +89,14 @@ export function classifyDetail(
   // Lever keeps eligibility, duties and disclosures in separate sections.
   // A preferred degree cannot establish a route. Later mandatory sections
   // still count even when the employer lists "nice to have" first.
+  // Ashby supplies bullet points as plain lines. Flattening them mixes
+  // duties and qualifications and can discard the entire degree statement.
   const introduction = plain(
-    inline
-      ? (inline.descriptionPlain ?? inline.content ?? inline.description)
-      : sections?.jobDescription?.text,
+    provider === 'ashby' && typeof inline?.descriptionPlain === 'string'
+      ? inline.descriptionPlain.replace(/\n+\s*(?:- )?/g, ' • ')
+      : inline
+        ? (inline.descriptionPlain ?? inline.content ?? inline.description)
+        : sections?.jobDescription?.text,
   );
   const lists =
     provider === 'lever' && Array.isArray(inline?.lists)

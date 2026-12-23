@@ -26,7 +26,7 @@ export function ethicalReview(title, duties, facts, context = {}) {
     /\b(?:defen[cs]e|military|d[eé]fense (?:et|and)|armement|militaires?|r[uü]stung\w*|verteidigung\w*|milit[aä]r\w*|distiller(?:y|ies)|brewer(?:y|ies)|alcohol|intoxicants?|trading|investment bank|credit risk|hedge fund|asset management|portfolio management|private equity|interest.rate|cannabis|adult entertainment)\b/i;
   if (
     explicit.test(facts) ||
-    ambiguous.test(facts.replace(/\bmilitary (?:and veteran )?status\b/gi, ''))
+    ambiguous.test(facts.replace(/\bmilitary(?: (?:and )?veteran|\/veteran)? status\b/gi, ''))
   )
     return 'policy or intake review';
   return null;
