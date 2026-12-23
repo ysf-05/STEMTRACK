@@ -10,6 +10,12 @@ type Row = [
   CompanyType,
 ];
 const rows: Row[] = [
+  ["Allen Institute for AI","Conducts research in artificial intelligence, language models and computer vision.",["Technology"],["Computer Science","Mathematics"],["Research & Development"],["USA"],"United States","Research organization"],
+  ["Biohub","Combines experimental biology and machine learning to study cells and disease.",["Biotechnology"],["Biology","Computer Science"],["Research & Development"],["USA"],"United States","Research organization"],
+  ["Ammobia","Develops lower-temperature processes for making ammonia.",["Chemicals","Climate & Sustainability"],["Chemistry","Engineering"],["Research & Development"],["USA"],"United States","Industrial company"],
+  ["Panther Life Sciences","Develops drug delivery technology and pharmaceutical formulations.",["Pharmaceuticals"],["Chemistry","Biology"],["Research & Development"],["USA"],"United States","Healthcare company"],
+  ["Legend Biotech","Develops cell therapies and studies their use in treating cancer.",["Biotechnology"],["Biology","Chemistry"],["Research & Development"],["USA"],"United States","Healthcare company"],
+  ["Toyota Research Institute","Studies robotics, materials, human interaction and machine learning for mobility.",["Technology","Advanced Materials"],["Computer Science","Physics","Materials Science"],["Research & Development"],["USA"],"United States","Research organization"],
   ["BioAgilytix","Tests how medicines interact with biological samples during drug development.",["Biotechnology"],["Biology","Chemistry"],["Research & Development"],["USA"],"United States","Healthcare company"],
   ["Basecamp Research","Studies genetic diversity to design proteins and other biological tools.",["Biotechnology"],["Biology","Computer Science"],["Research & Development"],["UK"],"United Kingdom","Technology company"],
   ["Genesis Molecular AI","Combines computational chemistry and machine learning to design potential medicines.",["Biotechnology"],["Chemistry","Computer Science"],["Research & Development"],["USA"],"United States","Healthcare company"],

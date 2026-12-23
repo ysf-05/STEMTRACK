@@ -243,5 +243,53 @@
     "employer": "Masdar",
     "homepage": "https://masdar.ae/en/careers/",
     "market": "AE"
+  },
+  "toyota-research": {
+    "provider": "lever",
+    "board": "tri",
+    "employer": "Toyota Research Institute",
+    "homepage": "https://www.tri.global/careers",
+    "market": "US",
+    "focus": "research"
+  },
+  "legend-biotech": {
+    "provider": "greenhouse",
+    "board": "legendcareers",
+    "employer": "Legend Biotech",
+    "homepage": "https://legendbiotech.com/careers/",
+    "market": "US",
+    "focus": "research"
+  },
+  "panther-life-sciences": {
+    "provider": "ashby",
+    "board": "panther-life-sciences",
+    "employer": "Panther Life Sciences",
+    "homepage": "https://www.pantherls.com/careers.html",
+    "market": "US",
+    "focus": "research"
+  },
+  "ammobia": {
+    "provider": "lever",
+    "board": "ammobia",
+    "employer": "Ammobia",
+    "homepage": "https://www.ammobia.co/careers",
+    "market": "US",
+    "focus": "research"
+  },
+  "biohub": {
+    "provider": "greenhouse",
+    "board": "biohub",
+    "employer": "Biohub",
+    "homepage": "https://biohub.org/careers/",
+    "market": "US",
+    "focus": "research"
+  },
+  "allen-ai": {
+    "provider": "greenhouse",
+    "board": "thealleninstitute",
+    "employer": "Allen Institute for AI",
+    "homepage": "https://allenai.org/careers",
+    "market": "US",
+    "focus": "research"
   }
 }

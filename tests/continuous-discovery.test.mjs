@@ -497,3 +497,68 @@ test('Greenhouse keeps both explicit countries across bullet separators and hold
   assert.deepEqual(locate('London, UK • Toronto, Canada'), ['GB', 'CA']);
   assert.deepEqual(locate('London, UK • Somewhere'), []);
 });
+
+test('student board watch ranks actual roles and excludes connected and incomplete boards', async () => {
+  const { boardLeads, classifyLead } =
+    await import('../scripts/opportunities/board-watch.mjs');
+  const { sources } =
+    await import('../scripts/opportunities/employer-sources.ts');
+  const all = boardLeads(new Date(at), true);
+  assert.ok(all.length > 0 && boardLeads(new Date(at)).length <= 10);
+  for (const { board, provider } of all) {
+    assert.ok(
+      !Object.values(sources).some(
+        (s) => s.board === board && s.provider === provider,
+      ),
+    );
+  }
+  assert.deepEqual(classifyLead({ complete: false }), { state: 'incomplete' });
+  const postings = [
+    'Computational Chemistry Intern',
+    'Graduate Mechanical Engineer',
+    'Trading Intern',
+    'Staff Chemist',
+  ].map((title) => ({ title, triage: { countries: ['GB'] } }));
+  const r = classifyLead({ complete: true, postings });
+  assert.equal(r.focus, 1);
+  assert.equal(r.located, 2);
+});
+
+test('academic stages need a real applicant requirement, never a colleague or completed degree', async () => {
+  const { currentStudyStages } =
+    await import('../scripts/opportunities/eligibility-evidence.mjs');
+  const req = (text) => currentStudyStages(text, { requirementList: true });
+  assert.deepEqual(req('Ph.D. or M.S. student in relevant fields'), [
+    'Master’s / Postgraduate',
+    'PhD / Doctoral',
+  ]);
+  assert.deepEqual(req('Current Ph.D. student in computational chemistry'), [
+    'PhD / Doctoral',
+  ]);
+  assert.deepEqual(req('Ph.D. candidate working in computer vision'), [
+    'PhD / Doctoral',
+  ]);
+  for (const text of [
+    'PhD student mentoring experience',
+    'Collaborate with PhD students',
+    'Completed doctorate required',
+    'Ph.D. awarded by start date',
+  ])
+    assert.deepEqual(req(text), []);
+  assert.deepEqual(currentStudyStages('PhD student in the team'), []);
+});
+
+test('science roles have a filterable function without rebranding infrastructure engineering', async () => {
+  const { opportunityRoleCategory } =
+    await import('../lib/opportunities/role-category.ts');
+  for (const [title, category] of Object.entries({
+    'Computational Chemistry Intern': 'research',
+    'Aquatic Ecologist Graduate': 'sustainability',
+    'Data Science Intern': 'technology',
+    'Pro-Insulin Biochemist': 'research',
+    'Structural Engineer': 'engineering',
+    'Software Engineer at a biotech': 'technology',
+  })) {
+    assert.equal(opportunityRoleCategory({ title, summary: '' }), category);
+  }
+});

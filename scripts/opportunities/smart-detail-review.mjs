@@ -129,6 +129,18 @@ export function classifyDetail(
   // Programme boilerplate can advertise every degree level even when this
   // particular vacancy restricts applicants to a single degree.
   const specificLevels = currentStudyStages(specific);
+  // Read terse applicant labels only in a mandatory qualifications section.
+  const applicantStages = requiredLists
+    .filter((list) =>
+      /^(?:(?:minimum|required|basic)\s+)?(?:requirements|qualifications)\b/i.test(
+        list.label,
+      ),
+    )
+    .flatMap((list) =>
+      currentStudyStages(list.text, { requirementList: true }),
+    );
+  for (const stage of applicantStages)
+    if (!specificLevels.includes(stage)) specificLevels.push(stage);
   const allRequirements = lists.length
     ? [
         introduction,
@@ -389,7 +401,11 @@ export function classifyDetail(
     )
   )
     throw Error('qualification review');
-  if (/\b(?:sales|account executive|recruiter)\b/i.test(posting.title))
+  if (
+    /\b(?:sales|account executive|recruiter|program(?:me)? management|project management office)\b/i.test(
+      posting.title,
+    )
+  )
     throw Error('commercial role review');
   const pathway = transferableFunction(posting.title, duties);
   const titledField =
@@ -425,7 +441,7 @@ export function classifyDetail(
       'Computer Science',
       european
         ? /\b(?:computer science|computing|informatique|informatik)\b/i
-        : /\b(?:computer science|computing)\b/i,
+        : /\b(?:computer science|computing|machine learning|computer vision|artificial intelligence|data science)\b/i,
     ],
     [
       'Mathematics',
@@ -434,14 +450,17 @@ export function classifyDetail(
         : /\b(?:mathematics|maths|statistics)\b/i,
     ],
     ['Physics', european ? /\b(?:physics|physique|physik)\b/i : /\bphysics\b/i],
-    ['Biology', /\b(?:biology|life sciences)\b/i],
+    [
+      'Biology',
+      /\b(?:biology|life sciences?|neuroscience|biochemistry|biomedical science|immunology|bioinformatics)\b/i,
+    ],
   ]
     .filter(([, pattern]) => pattern.test(qualifications))
     .map(([label]) => label);
   // Research titles rarely name a discipline. Use the degrees the advert lists.
   const researchField =
     !titledField &&
-    /\b(?:scien(?:ce|tist)s?|research(?:er)?|R&D|(?:process|product|drug|assay|formulation) development|pilot plant|bio\w+|mRNA|genom\w+|immunolog\w+|toxicolog\w+|robot\w*|machine learning|deep learning|AI|algorithms?|developer|data|quality|technical operations|technology)\b/i.test(
+    /\b(?:scien(?:ce|tist)s?|analytical development|research(?:er)?|R&D|(?:process|product|drug|assay|formulation) development|pilot plant|bio\w+|mRNA|genom\w+|immunolog\w+|toxicolog\w+|robot\w*|machine learning|deep learning|AI|algorithms?|developer|data|quality|technical operations|technology)\b/i.test(
       posting.title,
     ) &&
     !/\b(?:HR|human resources|marketing|communications?|social media|brand|legal|procurement|talent|commercial|medical affairs|customer)\b/i.test(
@@ -468,6 +487,7 @@ export function classifyDetail(
       /\b(?:bioinformatics|cell biology|molecular biology|microbiology)\b/i,
     ],
     ['Physics', /\b(?:photonics|optics|physics)\b/i],
+    ['Chemistry', /\b(?:chemistry|electrochem\w+|chemists?)\b/i],
     [
       'Computer Science',
       /\b(?:machine learning|computer vision|artificial intelligence|data engineering)\b/i,
@@ -582,76 +602,79 @@ export function classifyDetail(
   );
   const company = config.employer;
   const industry =
-    {
-      oxa: 'Technology',
-      elevenlabs: 'Technology',
-      synthesia: 'Technology',
-      dexory: 'Technology',
-      'octopus-energy': 'Energy',
-      recursion: 'Biotechnology',
-      hiverge: 'Technology',
-      causaly: 'Biotechnology',
-      riverlane: 'Semiconductors',
-      deepmind: 'Technology',
-      wayve: 'Technology',
-      'cambridge-consultants': 'Consulting',
-      isomorphic: 'Pharmaceuticals',
-      hiya: 'Technology',
-      light: 'Technology',
-      redgate: 'Technology',
-      olix: 'Semiconductors',
-      sharkninja: 'Technology',
-      graphcore: 'Semiconductors',
-      'graphcore-early': 'Semiconductors',
-      egis: 'Consulting',
-      'edf-uk': 'Energy',
-      'pa-consulting': 'Consulting',
-      asml: 'Semiconductors',
-      sopra: 'Technology',
-      lonza: 'Biotechnology',
-      syngenta: 'Biotechnology',
-      agilent: 'Healthcare / MedTech',
-      statkraft: 'Energy',
-      intuitive: 'Healthcare / MedTech',
-      servicenow: 'Technology',
-      segula: 'Consulting',
-      alten: 'Consulting',
-      idiada: 'Technology',
-      utac: 'Technology',
-      ornl: 'Energy',
-      ukaea: 'Energy',
-      arista: 'Technology',
-      abbvie: 'Pharmaceuticals',
-      cricut: 'Technology',
-      biogen: 'Biotechnology',
-      qad: 'Technology',
-      microchip: 'Semiconductors',
-      solidigm: 'Semiconductors',
-      enviri: 'Climate & Sustainability',
-      canam: 'Advanced Materials',
-      lgc: 'Biotechnology',
-      itw: 'Technology',
-      avery: 'Advanced Materials',
-      coffman: 'Consulting',
-      afry: 'Consulting',
-      denso: 'Technology',
-      tsp: 'Consulting',
-      vvb: 'Consulting',
-      vantage: 'Chemicals',
-      bluescope: 'Advanced Materials',
-      turner: 'Consulting',
-      sgs: 'Consulting',
-      veolia: 'Climate & Sustainability',
-      continental: 'Technology',
-      renesas: 'Semiconductors',
-      bosch: 'Technology',
-      aecom: 'Consulting',
-      ramboll: 'Consulting',
-      assystem: 'Energy',
-      wd: 'Technology',
-      eurofins: 'Chemicals',
-    }[source] ??
-    companies.find((entry) => entry.name === company)?.industries[0];
+    source === 'toyota-research' &&
+    /\b(?:electrochemical|molecules and materials)\b/i.test(posting.title)
+      ? 'Advanced Materials'
+      : ({
+          oxa: 'Technology',
+          elevenlabs: 'Technology',
+          synthesia: 'Technology',
+          dexory: 'Technology',
+          'octopus-energy': 'Energy',
+          recursion: 'Biotechnology',
+          hiverge: 'Technology',
+          causaly: 'Biotechnology',
+          riverlane: 'Semiconductors',
+          deepmind: 'Technology',
+          wayve: 'Technology',
+          'cambridge-consultants': 'Consulting',
+          isomorphic: 'Pharmaceuticals',
+          hiya: 'Technology',
+          light: 'Technology',
+          redgate: 'Technology',
+          olix: 'Semiconductors',
+          sharkninja: 'Technology',
+          graphcore: 'Semiconductors',
+          'graphcore-early': 'Semiconductors',
+          egis: 'Consulting',
+          'edf-uk': 'Energy',
+          'pa-consulting': 'Consulting',
+          asml: 'Semiconductors',
+          sopra: 'Technology',
+          lonza: 'Biotechnology',
+          syngenta: 'Biotechnology',
+          agilent: 'Healthcare / MedTech',
+          statkraft: 'Energy',
+          intuitive: 'Healthcare / MedTech',
+          servicenow: 'Technology',
+          segula: 'Consulting',
+          alten: 'Consulting',
+          idiada: 'Technology',
+          utac: 'Technology',
+          ornl: 'Energy',
+          ukaea: 'Energy',
+          arista: 'Technology',
+          abbvie: 'Pharmaceuticals',
+          cricut: 'Technology',
+          biogen: 'Biotechnology',
+          qad: 'Technology',
+          microchip: 'Semiconductors',
+          solidigm: 'Semiconductors',
+          enviri: 'Climate & Sustainability',
+          canam: 'Advanced Materials',
+          lgc: 'Biotechnology',
+          itw: 'Technology',
+          avery: 'Advanced Materials',
+          coffman: 'Consulting',
+          afry: 'Consulting',
+          denso: 'Technology',
+          tsp: 'Consulting',
+          vvb: 'Consulting',
+          vantage: 'Chemicals',
+          bluescope: 'Advanced Materials',
+          turner: 'Consulting',
+          sgs: 'Consulting',
+          veolia: 'Climate & Sustainability',
+          continental: 'Technology',
+          renesas: 'Semiconductors',
+          bosch: 'Technology',
+          aecom: 'Consulting',
+          ramboll: 'Consulting',
+          assystem: 'Energy',
+          wd: 'Technology',
+          eurofins: 'Chemicals',
+        }[source] ??
+        companies.find((entry) => entry.name === company)?.industries[0]);
   if (!industry) throw Error('employer industry review');
   const copy = {
     summary:
