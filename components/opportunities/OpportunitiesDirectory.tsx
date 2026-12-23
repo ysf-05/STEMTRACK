@@ -1,6 +1,8 @@
 'use client';
 
 import {
+  lazy,
+  Suspense,
   memo,
   useEffect,
   useLayoutEffect,
@@ -43,6 +45,7 @@ import { opportunityTypes } from '@/data/taxonomies';
 import { OpportunityRow } from './OpportunityRow';
 import { OpportunityFilters } from './OpportunityFilters';
 
+const ProgrammeWatch = lazy(()=>import('./ProgrammeWatch'));
 const pageSize = 30;
 const TrackerRow = memo(OpportunityRow);
 export function OpportunitiesDirectory({
@@ -90,6 +93,8 @@ export function OpportunitiesDirectory({
   const [personal, setPersonal] = useState(
     () => searchParams.get('matches') === '1',
   );
+  const [watch,setWatch]=useState(()=>searchParams.get('view')==='programmes');
+  const [freshOnly,setFreshOnly]=useState(()=>searchParams.get('verified')==='7d');
   const [requestedPage, setPage] = useState(() => {
     const number = Number(searchParams.get('page'));
     return Number.isSafeInteger(number) && number > 0 ? number : 1;
@@ -101,13 +106,17 @@ export function OpportunitiesDirectory({
   const list = useRef<HTMLDivElement>(null);
   const previousView = useRef({ filters, sort });
   const selected = useMemo(() => {
-    if (!personal) return catalogue;
+    const pool=freshOnly?catalogue.filter(item=>{
+      const verified=Date.parse(item.lastVerified??'')
+      return item.sourceAvailability!=='warning' && isCurrentPublicOpportunity(item,now) && verified<=now.getTime() && now.getTime()-verified<7*86400000
+    }):catalogue
+    if (!personal) return pool;
     if (!preferences) return [];
     return selectOpportunityMatches(
-      catalogue.filter((o) => isCurrentPublicOpportunity(o, now)),
+      pool.filter((o) => isCurrentPublicOpportunity(o, now)),
       preferences,
     ).map((m) => m.item);
-  }, [catalogue, now, personal, preferences]);
+  }, [catalogue, now, personal, preferences, freshOnly]);
   const results = useMemo(() => {
     const subset = filterOpportunities(selected, filters, now);
     if (personal && sort === 'relevance') return subset;
@@ -149,13 +158,15 @@ export function OpportunitiesDirectory({
     else params.set('sort', sort);
     if (personal) params.set('matches', '1');
     if (page > 1) params.set('page', String(page));
+    if(watch)params.set('view','programmes')
+    if(freshOnly)params.set('verified','7d')
     const query = params.toString();
     window.history.replaceState(
       window.history.state,
       '',
       query ? `/opportunities?${query}` : '/opportunities',
     );
-  }, [filters, sort, personal, page]);
+  }, [filters, sort, personal, page, watch, freshOnly]);
   useLayoutEffect(() => {
     const previous = previousView.current;
     previousView.current = { filters, sort };
@@ -187,6 +198,7 @@ export function OpportunitiesDirectory({
   };
   const clear = () => {
     setPersonal(false);
+    setFreshOnly(false);
     setFilters(emptyOpportunityFilters);
     setPage(1);
   };
@@ -204,24 +216,27 @@ export function OpportunitiesDirectory({
           <p>Internships, placements, research and graduate roles.</p>
         </div>
         <Link href="/methodology">How listings are verified</Link>
-        <MonitoringStatus heartbeat={heartbeat} verifiedAt={latest} now={now} />
+        {!watch && <MonitoringStatus heartbeat={heartbeat} verifiedAt={latest} now={now} />}
       </header>
       <div className="tracker-scope">
         <button
-          aria-pressed={!personal}
+          aria-pressed={!personal && !watch}
           onClick={() => {
             setPage(1);
+            setWatch(false);
             setPersonal(false);
             setSort('recent');
           }}
         >
           All opportunities
         </button>
+        <button aria-pressed={watch} onClick={()=>setWatch(true)}>Programme watch</button>
         {preferences?.stage.length ? (
           <button
-            aria-pressed={personal}
+            aria-pressed={personal && !watch}
             onClick={() => {
               setPage(1);
+              setWatch(false);
               setPersonal(true);
               setSort('relevance');
               update('status', '');
@@ -232,8 +247,9 @@ export function OpportunitiesDirectory({
         ) : (
           <Link href="/personalise">Find my matches →</Link>
         )}
-        {personal && <Link href="/personalise">Edit preferences</Link>}
+        {personal && !watch && <Link href="/personalise">Edit preferences</Link>}
       </div>
+      {watch?<Suspense fallback={<output>Loading programmes…</output>}><ProgrammeWatch/></Suspense>:<>
       <div className="catalogue-toolbar">
         <label className="catalogue-search">
           <Search size={17} />
@@ -335,6 +351,7 @@ export function OpportunitiesDirectory({
             {count} {count === 1 ? 'opportunity' : 'opportunities'}
           </span>
         </strong>
+        <button className="recent-checks" aria-pressed={freshOnly} onClick={()=>{setFreshOnly(!freshOnly);setPage(1)}}>Verified in last 7 days</button>
         {active.map(([key, value]) => (
           <button
             type="button"
@@ -446,7 +463,7 @@ export function OpportunitiesDirectory({
         <button className="btn" onClick={() => drawer.current?.close()}>
           Show {count} results
         </button>
-      </dialog>
+      </dialog></>}
     </section>
   );
 }

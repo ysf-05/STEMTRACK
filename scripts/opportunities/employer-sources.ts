@@ -538,7 +538,10 @@ for (const [id, row] of Object.entries(approvedBoards) as [
   if (
     !/^[a-z][a-z0-9-]{1,63}$/.test(id) ||
     Object.hasOwn(sources, id) ||
-    !/^[a-z0-9-]+$/i.test(row.board) ||
+    // Some verified Ashby tenant names use the employer's domain as one path segment.
+    (!/^[a-z0-9-]+$/i.test(row.board) &&
+      !(row.provider === 'ashby' && row.board.length <= 80 &&
+        /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(row.board))) ||
     ![
       'greenhouse',
       'lever',

@@ -1,4 +1,6 @@
 // Employer leads only. No database import, live heartbeat or closure evidence.
+import { allowedPageFetcher } from '../../lib/opportunities/monitored-pages.ts';
+export { allowedPageFetcher };
 import { appendFile, mkdir, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { opportunityRoleCategory } from '../../lib/opportunities/role-category.ts';
@@ -219,63 +221,6 @@ export function discoverySeeds(queue, now = new Date()) {
       ...rotation,
     ]),
   ];
-}
-
-export function allowedPageFetcher(seeds, fetcher = fetch) {
-  const approved = new Set(seeds.map((seed) => seed.homepage));
-  const rules = new Map();
-  const request = (url, options = {}) =>
-    fetcher(url, {
-      ...options,
-      redirect: 'manual',
-      signal: AbortSignal.timeout(10000),
-      headers: {
-        'User-Agent': 'STEMTRACK discovery (+https://stemtrack.org/contact)',
-      },
-    });
-  return async (homepage, options) => {
-    const url = new URL(homepage);
-    if (
-      !approved.has(homepage) ||
-      url.protocol !== 'https:' ||
-      url.username ||
-      url.password ||
-      url.port
-    )
-      throw Error('unapproved origin');
-    if (!rules.has(url.origin)) {
-      rules.set(url.origin, null);
-      const robots = await request(url.origin + '/robots.txt');
-      if (
-        robots.ok &&
-        robots.headers.get('content-type')?.includes('text/plain')
-      ) {
-        const lines = (await limitedText(robots, 500000))
-          .split(/\r?\n/)
-          .map((line) => line.split('#')[0].trim());
-        const disallow = lines
-          .filter((line) => /^disallow\s*:/i.test(line))
-          .map((line) => line.slice(line.indexOf(':') + 1).trim())
-          .filter(Boolean);
-        if (
-          !disallow.some((path) => /[*$]/.test(path)) &&
-          !lines.some((line) => /^crawl-delay/i.test(line))
-        )
-          rules.set(url.origin, disallow);
-      }
-    }
-    const blocked = rules.get(url.origin);
-    if (
-      !blocked ||
-      blocked.some((path) => (url.pathname + url.search).startsWith(path))
-    )
-      throw Error('policy review');
-    const response = await request(homepage, options);
-    if (!response.ok) return response;
-    return new Response(await limitedText(response, 3000000), {
-      headers: { 'content-type': response.headers.get('content-type') ?? '' },
-    });
-  };
 }
 
 // Read only the scalar fields needed for triage. Never expand entities, read

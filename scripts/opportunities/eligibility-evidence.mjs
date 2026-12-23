@@ -26,7 +26,7 @@ export function ethicalReview(title, duties, facts, context = {}) {
     /\b(?:defen[cs]e|military|d[eé]fense (?:et|and)|armement|militaires?|r[uü]stung\w*|verteidigung\w*|milit[aä]r\w*|distiller(?:y|ies)|brewer(?:y|ies)|alcohol|intoxicants?|trading|investment bank|credit risk|hedge fund|asset management|portfolio management|private equity|interest.rate|cannabis|adult entertainment)\b/i;
   if (
     explicit.test(facts) ||
-    ambiguous.test(facts.replace(/\bmilitary (?:and veteran )?status\b/gi, ''))
+    ambiguous.test(facts.replace(/\bmilitary(?: (?:and )?veteran|\/veteran)? status\b/gi, ''))
   )
     return 'policy or intake review';
   return null;
@@ -39,7 +39,7 @@ const studying =
  * Stages named in the same statement as current study. A degree mentioned
  * elsewhere, or one already completed, is not evidence that students can apply.
  */
-export function currentStudyStages(text) {
+export function currentStudyStages(text, { requirementList = false } = {}) {
   const stages = new Set();
   for (const statement of text.split(
     /[;•·▪]|(?<!\b(?:Ph|B|M|e\.g|i\.e|incl|etc))\.\s+(?=[A-Z])/,
@@ -49,7 +49,16 @@ export function currentStudyStages(text) {
     const applicant = statement.match(
       /\b(?:you are|we seek|we are (?:seeking|looking for)|must be)\s*[:\-–—]?\s*(?:an?\s+)?(?:current\s+)?(?:Ph\.?D|doctoral|master[’']?s?|undergraduate)\s+students?\b|\b(?:M\.?S\.?|master[’']?s?|Ph\.?D|doctoral|undergraduate)\b[^.;•]{0,65}\bstudents?\b[^.;•]{0,85}\b(?:encouraged|eligible|welcome) to apply\b/i,
     );
-    const match = statement.match(studying) ?? applicant;
+    // In a requirements list, a standalone "Ph.D. student" describes
+    // applicants. A mention in narrative, duties or a bonus list does not.
+    const requirement =
+      requirementList &&
+      statement
+        .trim()
+        .match(
+          /^(?:current(?:ly)?\s+)?(?:Ph\.?D\.?|doctoral|master[’']?s|M\.?S\.?)(?:\s+or\s+(?:M\.?S\.?|Ph\.?D\.?))?\s+(?:student|candidate)\b(?!\s+(?:mentoring|supervision|experience))/i,
+        );
+    const match = statement.match(studying) ?? applicant ?? requirement;
     if (!match) continue;
     const scope = statement.slice(
       Math.max(0, match.index - 60),

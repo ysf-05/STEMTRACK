@@ -25,7 +25,7 @@ export function opportunityRoleCategory(
   const title = item.title + ' ' + (item.roleFamily ?? '');
   const work = opportunityFunction(item);
   if (
-    /\b(?:software|machine learning|AI engineer|computer vision|cybersecurity|data engineer|firmware|cloud engineer)\b/i.test(
+    /\b(?:software|machine learning|ML research|robot (?:policy )?learning|continual learning|world (?:action|foundation) models|spatial intelligence|data (?:management|analyst)|human-AI|AI engineer|computer vision|cybersecurity|data engineer|firmware|cloud engineer|data scien(?:ce|tist)|applied AI|AI research|AI intern|cyber security)\b/i.test(
       title,
     )
   )
@@ -36,25 +36,27 @@ export function opportunityRoleCategory(
   )
     return 'consulting';
   if (
-    /\b(?:clinical|biotech\w*|biomedical|medical device|pharmac\w*|drug discovery)\b/i.test(
+    /\b(?:clinical|biotech\w*|biomedical|medical device|pharmac\w*|drug discovery|cell therapy|immuno\w+|translational medicine)\b/i.test(
       title,
     )
   )
     return 'health';
   if (
-    /\b(?:renewable\w*|energy systems|sustainab\w*|decarboni[sz]\w*|energy analyst|carbon accounting)\b/i.test(
+    /\b(?:renewable\w*|energy systems|sustainab\w*|decarboni[sz]\w*|energy analyst|carbon accounting|energy efficiency|climate (?:model\w*|science|change)|ecolog\w+|hydrogeolog\w*|groundwater specialist|environmental (?:scien\w*|consult\w*|impact|sustainability))\b/i.test(
       title,
     )
   )
     return 'sustainability';
   if (
     work === 'Research & science' ||
-    /\b(?:lab technician|scientific|geologist)\b/i.test(title)
+    /\b(?:lab technician|analytical development|scientific|geologist|(?:bio|electro|photo)?chemis(?:t|ts|try)|microbiolog\w*|(?:molecular|cell|computational) biology|bioinformatics|genomics|plant science|materials science|accelerated science|seed production|life sciences|physics|R&D (?:intern|internship))\b/i.test(
+      title,
+    )
   )
     return 'research';
   if (
     work === 'Engineering & technology' ||
-    /\b(?:manufactur\w*|process engineering)\b/i.test(title)
+    /\b(?:robotics|manufactur\w*|process engineering)\b/i.test(title)
   )
     return 'engineering';
   if (
