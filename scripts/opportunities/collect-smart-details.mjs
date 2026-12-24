@@ -33,9 +33,7 @@ export function inIntakeScope(key, title) {
     return (
       /\bconsultant\b/i.test(title) &&
       /\bentry.level\b/i.test(title) &&
-      /\b(?:technology|technical|life sciences|clinical data|agentic CRM)\b/i.test(
-        title,
-      )
+      /\b(?:technology|technical|clinical data|agentic CRM)\b/i.test(title)
     );
   return true;
 }

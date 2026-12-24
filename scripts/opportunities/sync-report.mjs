@@ -102,6 +102,9 @@ for (const file of files) {
     databaseResultBytes: completed?.databaseResultBytes,
     databaseSizeBytes: completed?.databaseSizeBytes,
     stateSizeBytes: completed?.stateSizeBytes,
+    databaseTempBytes: completed?.databaseTempBytes,
+    intakeGuard: completed?.intakeGuard,
+    deferredForBudget: completed?.deferredForBudget ?? 0,
     failedBoards: completed?.failedBoards ?? [],
     blockedDetailsDeferred: feeds.reduce(
       (sum, row) => sum + (row.blockedDetailsDeferred ?? 0),

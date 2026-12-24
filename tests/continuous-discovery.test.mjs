@@ -562,3 +562,132 @@ test('science roles have a filterable function without rebranding infrastructure
     assert.equal(opportunityRoleCategory({ title, summary: '' }), category);
   }
 });
+
+test('verified office locations resolve abbreviations without inheriting a headquarters country', () => {
+  const vacancy = {
+    title: 'Research Associate Intern',
+    location: { name: 'Menlo Park, CA' },
+    offices: [{ location: 'Menlo Park, California, United States' }],
+  };
+  assert.deepEqual(greenhouseTriage(vacancy).countries, ['US']);
+  assert.deepEqual(
+    greenhouseTriage({
+      ...vacancy,
+      offices: [{ location: 'San Francisco, California, United States' }],
+    }).countries,
+    [],
+  );
+  const houston = {
+    title: 'Environmental Intern',
+    location: { name: 'Houston, TX' },
+    offices: [{ location: 'Houston, TX' }],
+  };
+  assert.deepEqual(greenhouseTriage(houston, 'other').countries, []);
+  assert.deepEqual(
+    greenhouseTriage(houston, 'langanengineeringandenvironmentalservicesllc')
+      .countries,
+    ['US'],
+  );
+  assert.deepEqual(
+    greenhouseTriage(
+      { ...houston, location: { name: 'Houston, TX; Toronto' } },
+      'langanengineeringandenvironmentalservicesllc',
+    ).countries,
+    [],
+  );
+});
+
+test('keep general engineering separate from environmental intake and avoid place-name research labels', async () => {
+  const { inIntakeScope } =
+    await import('../scripts/opportunities/collect-smart-details.mjs');
+  const { opportunityRoleCategory } =
+    await import('../lib/opportunities/role-category.ts');
+  assert.equal(
+    inIntakeScope('langan-environmental', 'Civil Engineering Intern'),
+    false,
+  );
+  assert.equal(
+    inIntakeScope(
+      'langan-environmental',
+      'Intern/Co-op - Environmental (Summer 2027)',
+    ),
+    true,
+  );
+  assert.equal(
+    inIntakeScope(
+      'veeva-consulting',
+      'Associate Business Consultant - Entry-Level Life Sciences Consulting',
+    ),
+    false,
+  );
+  assert.equal(
+    inIntakeScope('veeva-consulting', 'Senior Life Sciences Consultant'),
+    false,
+  );
+  assert.equal(
+    inIntakeScope(
+      'veeva-consulting',
+      'Associate Consultant - Entry-Level Clinical Data Technology Consulting',
+    ),
+    true,
+  );
+  for (const [title, category] of Object.entries({
+    'Hardware Thermal Simulation Engineering Intern at UIUC Research Park':
+      'engineering',
+    'Data Intern': 'technology',
+    'Formulation Development Co-Op': 'health',
+    'Intern/Co-op - Environmental (Summer 2027)': 'sustainability',
+    'Environmental Intern / Trainee - Summer 2027': 'sustainability',
+    'Associate Consultant - Entry-Level Clinical Data Technology Consulting':
+      'consulting',
+    'Environmental Engineering Intern': 'engineering',
+  }))
+    assert.equal(
+      opportunityRoleCategory({ title, summary: '' }),
+      category,
+      title,
+    );
+});
+
+test('database intake limits apply to new growth and disregard restarted counters', async () => {
+  const { intakePressure, spillDelta } =
+    await import('../scripts/opportunities/scan-efficiency.mjs');
+  const start = { size: 82000000, reset: 'a', temp: 10000000000 };
+  assert.equal(intakePressure(start, start, 5000000), null);
+  assert.equal(intakePressure(start, start, 20000000), 'result volume');
+  assert.equal(
+    intakePressure({ ...start, size: 350000000 }, start, 5000),
+    'database size',
+  );
+  assert.equal(
+    intakePressure(start, { ...start, temp: start.temp + 64000000 }, 5000),
+    'temporary writes',
+  );
+  assert.equal(spillDelta(start, { ...start, temp: 0 }), null);
+  assert.equal(spillDelta(start, { ...start, reset: 'b' }), null);
+  assert.equal(spillDelta(null, null), null);
+  assert.equal(spillDelta(start, start), 0);
+});
+
+test('a generic landing page or unrelated Veeva requisition cannot verify a consulting application', async () => {
+  const keep = globalThis.fetch;
+  const id = 'abcdabcd-1234-1234-1234-123456789012';
+  const posting = {
+    id,
+    applicationUrl: 'https://jobs.lever.co/veeva/' + id + '/apply',
+  };
+  const check = (p) => verifyApplicationRoute('veeva-consulting', p, {});
+  try {
+    globalThis.fetch = async () => new Response('No current openings');
+    await assert.rejects(check(posting), /form missing/);
+    globalThis.fetch = async () =>
+      new Response('<form id="application-form"><input name="email"></form>');
+    assert.equal(await check(posting), 'application form');
+    await assert.rejects(
+      check({ ...posting, id: 'unrelated' }),
+      /application route/,
+    );
+  } finally {
+    globalThis.fetch = keep;
+  }
+});

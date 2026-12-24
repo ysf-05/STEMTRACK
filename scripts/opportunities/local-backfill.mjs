@@ -1,5 +1,10 @@
 import { reviewedRecheck } from './reviewed-recheck.mjs';
-import { deferRejection, scanQuality } from './scan-efficiency.mjs';
+import {
+  deferRejection,
+  scanQuality,
+  spillDelta,
+  intakePressure,
+} from './scan-efficiency.mjs';
 import { checkCurated } from './curated-rechecks.mjs';
 import { workdaySites } from './workday-feed.ts';
 import {
@@ -221,7 +226,21 @@ async function syncWithLease(keys) {
   }
 }
 
+async function databaseUsage() {
+  if (!hosted) return null;
+  return (
+    await db.query(`
+    select pg_database_size(current_database()) as size,
+      pg_total_relation_size('private.opportunity_source_pilot') as state_bytes,
+      temp_bytes as temp, stats_reset as reset
+    from pg_stat_database where datname=current_database()`)
+  ).rows[0];
+}
+
 async function syncBoards(keys) {
+  const startingUsage = await databaseUsage();
+  const budget = { reason: null, deferred: 0 };
+
   const readReviews = reviewSnapshotReader(db);
   const started = new Date().toISOString();
   const allSources = Object.keys(sources);
@@ -240,7 +259,9 @@ async function syncBoards(keys) {
   for (const key of keys) {
     const batch = { details: new Map(), memoryOnly: hosted };
     try {
-      const { saved, monitored } = await readBoard(key);
+      const { saved, monitored, usage } = await readBoard(key);
+      if (hosted)
+        budget.reason ??= intakePressure(startingUsage, usage, db.readBytes);
       if (searchOnly)
         await collectSearch(key, monitored, directory, fetch, batch);
       else
@@ -259,6 +280,7 @@ async function syncBoards(keys) {
         saved,
         monitored,
         errors,
+        budget,
       });
     } catch (error) {
       errors.push({ source: key, reason: error.message });
@@ -278,14 +300,7 @@ async function syncBoards(keys) {
     errors,
   });
   await reportCatalogue();
-  const usage = hosted
-    ? (
-        await db.query(`
-    select pg_database_size(current_database()) as database_bytes,
-      pg_total_relation_size('private.opportunity_source_pilot') as state_bytes
-  `)
-      ).rows[0]
-    : null;
+  const usage = await databaseUsage();
   const heartbeat = syncHeartbeatSql({
     environment: hosted ? target : 'staging',
     started,
@@ -293,7 +308,7 @@ async function syncBoards(keys) {
     registered: allSources.length,
     successful,
     full,
-    completedNormally: quality !== 'failed',
+    completedNormally: quality !== 'failed' && budget.deferred === 0,
   });
   if (heartbeat) await db.exec(heartbeat);
   console.log(
@@ -301,7 +316,10 @@ async function syncBoards(keys) {
       event: 'run',
       quality,
       databaseResultBytes: db.readBytes,
-      databaseSizeBytes: usage?.database_bytes,
+      databaseSizeBytes: usage?.size,
+      databaseTempBytes: spillDelta(startingUsage, usage),
+      intakeGuard: budget.reason,
+      deferredForBudget: budget.deferred,
       stateSizeBytes: usage?.state_bytes,
       failedBoards: errors.map((x) => x.source),
       planned: keys.length,
@@ -426,6 +444,12 @@ async function importBoards(
       // Files from a previous snapshot, including old Workday detail, cannot prove activity.
       if (!observed.has(row.posting.id)) continue;
       if (inspectedIds && !inspectedIds.has(row.posting.id)) continue;
+      // Always verify existing listings, including closures. New prospects
+      // can wait until the next run and must never acquire a rejection flag.
+      if (!published && context?.budget?.reason) {
+        context.budget.deferred++;
+        continue;
+      }
       delete row.rejectedAt;
       let checkingApplication = false;
       const path = directory + '/' + key + '-' + row.posting.id + '.json';
@@ -614,6 +638,13 @@ async function importBoards(
     await db.exec(['begin;', ...updates, 'commit;'].join('\n'));
     for (let i = 0; i < candidates.length; i += 20) {
       const chunk = candidates.slice(i, i + 20);
+      // Do not spend another full review snapshot on a subsequent chunk
+      // when the first one has already consumed the run's result allowance.
+      if (context?.budget && db.readBytes >= 20_000_000) {
+        context.budget.reason = 'result volume';
+        context.budget.deferred += candidates.length - i;
+        break;
+      }
       const rows = await readReviews();
       const batch = prepareOpportunityBatch(
         {

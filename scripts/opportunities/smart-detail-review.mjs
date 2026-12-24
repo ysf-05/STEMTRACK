@@ -724,6 +724,23 @@ export function classifyDetail(
         }[source] ??
         companies.find((entry) => entry.name === company)?.industries[0]);
   if (!industry) throw Error('employer industry review');
+  // A permitting placement may be in sustainability but only accept
+  // engineering degrees. Keep the degree filter distinct from the function.
+  const langanFields =
+    source === 'langan-environmental'
+      ? [
+          ...(/(?:environmental|chemical|civil) engineering/i.test(
+            qualifications,
+          )
+            ? ['Engineering']
+            : []),
+          ...(/environmental science|geology/i.test(qualifications)
+            ? ['Environmental / Earth Science']
+            : []),
+        ]
+      : [];
+  if (source === 'langan-environmental' && !langanFields.length)
+    throw Error('environmental degree review');
   const copy = {
     summary:
       posting.title +
@@ -746,11 +763,13 @@ export function classifyDetail(
           }[inline.workplaceType.toLowerCase()],
         }
       : {}),
-    stemFields: pathway
-      ? compatibleFields
-      : !specialism && (researchField ?? europeanField)
-        ? transferableFields.slice(0, 3)
-        : [field],
+    stemFields: langanFields.length
+      ? langanFields
+      : pathway
+        ? compatibleFields
+        : !specialism && (researchField ?? europeanField)
+          ? transferableFields.slice(0, 3)
+          : [field],
     roleFamily: pathway?.name,
     policyReason:
       'Role-specific responsibilities and qualifications passed technical and excluded-industry checks.',
