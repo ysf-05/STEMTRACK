@@ -148,11 +148,36 @@ export function opportunityBatchSql(prepared: PreparedBatch, commit = false) {
   if (!prepared.accepted.length) throw new Error('No accepted additions; no SQL generated');
   const finalRows = ordered([...prepared.baseline, ...prepared.accepted]);
   const publicRows = finalRows.filter(row => row.public_record).map(row => ({payload: row.public_record, position: row.position}));
-  // A listing may literally contain dollar-quote delimiters. Never let source text end a DO block.
-  let block = '$batch$';
-  const allValues = JSON.stringify(finalRows);
-  while (allValues.includes(block)) block = block.slice(0, -1) + '_$';
-  return `-- TARGET_PROJECT_ID: ${prepared.report.projectId}\n-- BATCH: ${prepared.report.batchId}; ${commit ? 'PUBLISH' : 'REHEARSAL ONLY'}\n-- Confirm the connector project_id matches TARGET_PROJECT_ID before executing.\nbegin;\nset local standard_conforming_strings = on;\nset local lock_timeout = '3s';\nset local statement_timeout = '15s';\nlock table private.opportunity_reviews, public.opportunities in share row exclusive mode;\ndo ${block} begin\nif clock_timestamp() > '${prepared.report.expiresAt}'::timestamptz then raise exception 'Batch evidence expired; recheck sources'; end if;\nif ${reviewSnapshotSql} is distinct from ${literal(ordered(prepared.baseline))} then raise exception 'Database changed; export and prepare again'; end if;\nend ${block};\n` + prepared.accepted.map(row =>
+  // Utility statements such as DO are stored verbatim by pg_stat_statements.
+  // Keep all catalogue values in normalisable SELECT/INSERT statements. Only
+  // a tiny boolean crosses into the static guard, scoped to this transaction.
+  // Do not put review data, URLs, timestamps or batch IDs inside the block.
+  const requireMatch = (expression: string, message: string) =>
+    `select pg_catalog.set_config('stemtrack.batch_ok', (${expression})::text, true);
+do $guard$
+begin
+  if pg_catalog.current_setting('stemtrack.batch_ok', true) is distinct from 'true' then
+    raise exception '${message}';
+  end if;
+end
+$guard$;`;
+  const inserts = prepared.accepted.map(row =>
     `insert into private.opportunity_reviews(record,public_record,position) values (${literal(row.record)},${literal(row.public_record)},${row.position});`
-  ).join('\n') + `\ndo ${block} begin\nif ${reviewSnapshotSql} is distinct from ${literal(finalRows)} then raise exception 'Review parity failed'; end if;\nif ${publicSnapshotSql} is distinct from ${literal(publicRows)} then raise exception 'Public parity failed'; end if;\nend ${block};\n${commit ? 'commit' : 'rollback'};\n`;
+  ).join('\n');
+  const expiry = new Date(prepared.report.expiresAt).toISOString();
+  return `-- TARGET_PROJECT_ID: ${prepared.report.projectId}
+-- BATCH: ${prepared.report.batchId}; ${commit ? 'PUBLISH' : 'REHEARSAL ONLY'}
+-- Confirm the connector project_id matches TARGET_PROJECT_ID before executing.
+begin;
+set local standard_conforming_strings = on;
+set local lock_timeout = '3s';
+set local statement_timeout = '15s';
+lock table private.opportunity_reviews, public.opportunities in share row exclusive mode;
+${requireMatch(`clock_timestamp() <= '${expiry}'::timestamptz`, 'Batch evidence expired; recheck sources')}
+${requireMatch(`${reviewSnapshotSql} is not distinct from ${literal(ordered(prepared.baseline))}`, 'Database changed; export and prepare again')}
+${inserts}
+${requireMatch(`${reviewSnapshotSql} is not distinct from ${literal(finalRows)}`, 'Review parity failed')}
+${requireMatch(`${publicSnapshotSql} is not distinct from ${literal(publicRows)}`, 'Public parity failed')}
+${commit ? 'commit' : 'rollback'};
+`;
 }
