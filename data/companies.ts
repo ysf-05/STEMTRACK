@@ -11,6 +11,10 @@ type Row = [
   Company["locationDetails"]?,
 ];
 const rows: Row[] = [
+  ["Langan Engineering & Environmental Services","Investigates contamination, water and soil conditions and advises on environmental remediation.",["Climate & Sustainability","Consulting"],["Environmental / Earth Science","Engineering"],["Consulting"],["USA"],"United States","Consultancy"],
+  ["BillionToOne","Develops molecular diagnostics for prenatal and cancer screening.",["Biotechnology","Healthcare / MedTech"],["Biology","Chemistry"],["Research & Development"],["USA"],"United States","Healthcare company"],
+  ["General Proximity","Studies small molecules for use in drug discovery.",["Biotechnology"],["Biology","Chemistry"],["Research & Development"],["USA"],"United States","Healthcare company"],
+  ["Veeva Systems","Develops cloud software and advises life science teams on clinical and research data systems.",["Consulting","Technology"],["Computer Science","Biology","Chemistry"],["Consulting"],["UK","Europe","USA"],"United States","Technology company"],
   ["Rivian and Volkswagen Group Technologies","Develops vehicle software and electrical systems for electric vehicles.",["Technology"],["Computer Science","Engineering"],["Engineering"],["Europe","USA"],"Palo Alto, USA","Technology company",[
     {city:"Palo Alto",country:"USA",region:"North America"},
     {city:"Vancouver",country:"Canada",region:"North America"},

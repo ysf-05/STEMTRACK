@@ -188,7 +188,9 @@ export function greenhouseOfficeCodes(
         return (
           value === name ||
           value === part + ', United States' ||
-          value === part + ', USA'
+          value === part + ', USA' ||
+          (part.endsWith(', ' + code) &&
+            value === part.slice(0, -code.length) + name + ', United States')
         );
       });
     }),
@@ -196,13 +198,43 @@ export function greenhouseOfficeCodes(
   return corroborated ? ['US'] : [];
 }
 
-export function greenhouseTriage(job: Record<string, unknown>) {
+// Exact employer locations corroborated by https://www.langan.com/locations/category/us-offices
+// An unrecognised city, a partial match or a different tenant stays in review.
+const langanOffices = new Set([
+  'Arlington, VA',
+  'Chicago, IL',
+  'Doylestown, PA',
+  'Houston, TX',
+  'Melville, NY',
+  'Milwaukee, WI',
+  'Nashville, TN',
+  'New York, NY',
+  'Parsippany, NJ',
+  'Philadelphia, PA',
+  'Princeton, NJ',
+  'Syracuse, NY',
+]);
+
+export function greenhouseTriage(job: Record<string, unknown>, board?: string) {
   const location = textField(objectField(job.location).name);
+  const offices = job.offices;
+  const locations = location
+    .split(/[;•|]|\s+(?:or|\/)\s+/i)
+    .map((part) => part.trim());
+  const officeCountries =
+    board === 'langanengineeringandenvironmentalservicesllc' &&
+    Array.isArray(offices) &&
+    locations.every(
+      (part) =>
+        langanOffices.has(part) && offices.some((o) => o?.location === part),
+    )
+      ? ['US']
+      : greenhouseOfficeCodes(location, offices);
   const triage = triagePosting(
     textField(job.title),
     typeof job.content === 'string' ? job.content : '',
     location,
-    greenhouseOfficeCodes(location, job.offices),
+    officeCountries,
   );
   const explicit = Array.isArray(job.metadata)
     ? job.metadata
@@ -213,7 +245,7 @@ export function greenhouseTriage(job: Record<string, unknown>) {
   if (!explicit.length) {
     if (
       parts.length > 1 &&
-      !greenhouseOfficeCodes(location, job.offices).length &&
+      !officeCountries.length &&
       parts.some((part) => !triagePosting('', '', part).countries.length)
     )
       return {
@@ -315,7 +347,7 @@ export async function collectSource(
           descriptionDigest:
             typeof job.content === 'string' ? digest(job.content) : undefined,
           language: typeof job.language === 'string' ? job.language : undefined,
-          triage: greenhouseTriage(job),
+          triage: greenhouseTriage(job, config.board),
         });
       }
     } else if (config.provider === 'teamtailor') {

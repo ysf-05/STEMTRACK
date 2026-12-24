@@ -40,3 +40,24 @@ export function scanQuality({ full, planned, reached, errors }) {
     return 'guarded';
   return 'failed';
 }
+
+// Operator safety margins, not estimates of the provider's IO credits.
+// temp_bytes is database-wide, cumulative since the last statistics reset.
+export function spillDelta(start, sample) {
+  if (
+    !start ||
+    !sample ||
+    start.reset !== sample.reset ||
+    !Number.isSafeInteger(start.temp) ||
+    !Number.isSafeInteger(sample.temp) ||
+    sample.temp < start.temp
+  )
+    return null;
+  return sample.temp - start.temp;
+}
+export function intakePressure(start, sample, bytes) {
+  if (bytes >= 20_000_000) return 'result volume';
+  if (start?.size >= 350_000_000) return 'database size';
+  if ((spillDelta(start, sample) ?? 0) >= 64_000_000) return 'temporary writes';
+  return null;
+}

@@ -39,7 +39,13 @@ export function reviewSnapshotReader(db) {
 export async function boardSnapshot(db, key, platform) {
   const { rows } = await db.query(
     `
-    select (select jsonb_build_object('state',state,'version',version)
+    select ${
+      db.projectId
+        ? `(select jsonb_build_object('temp',temp_bytes,'reset',stats_reset)
+      from pg_stat_database where datname=current_database()) as usage,`
+        : ''
+    }
+    (select jsonb_build_object('state',state,'version',version)
       from private.opportunity_source_pilot where source_id=$2) as saved,
       coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'record', r.record,
         'posting_id', l.posting_id,'availability',a.availability) order by r.id), '[]'::jsonb) as monitored

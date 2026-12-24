@@ -22,10 +22,12 @@ export function roleCategoryKey(value: string): RoleCategory | undefined {
 export function opportunityRoleCategory(
   item: Pick<Opportunity, 'title' | 'roleFamily' | 'summary'>,
 ): RoleCategory | undefined {
-  const title = item.title + ' ' + (item.roleFamily ?? '');
-  const work = opportunityFunction(item);
+  // A work site such as UIUC Research Park is not a job function.
+  const role = item.title.replace(/\bresearch park\b/gi, '');
+  const title = role + ' ' + (item.roleFamily ?? '');
+  const work = opportunityFunction({ ...item, title: role });
   if (
-    /\b(?:software|machine learning|ML research|robot (?:policy )?learning|continual learning|world (?:action|foundation) models|spatial intelligence|data (?:management|analyst)|human-AI|AI engineer|computer vision|cybersecurity|data engineer|firmware|cloud engineer|data scien(?:ce|tist)|applied AI|AI research|AI intern|cyber security)\b/i.test(
+    /\b(?:software|machine learning|ML research|robot (?:policy )?learning|continual learning|world (?:action|foundation) models|spatial intelligence|data (?:management|analyst|intern|internship)|human-AI|AI engineer|computer vision|cybersecurity|data engineer|firmware|cloud engineer|data scien(?:ce|tist)|applied AI|AI research|AI intern|cyber security)\b/i.test(
       title,
     )
   )
@@ -36,13 +38,13 @@ export function opportunityRoleCategory(
   )
     return 'consulting';
   if (
-    /\b(?:clinical|biotech\w*|biomedical|medical device|pharmac\w*|drug discovery|cell therapy|immuno\w+|translational medicine)\b/i.test(
+    /\b(?:clinical|biotech\w*|biomedical|medical device|pharmac\w*|drug discovery|formulation development|cell therapy|immuno\w+|translational medicine)\b/i.test(
       title,
     )
   )
     return 'health';
   if (
-    /\b(?:renewable\w*|energy systems|sustainab\w*|decarboni[sz]\w*|energy analyst|carbon accounting|energy efficiency|climate (?:model\w*|science|change)|ecolog\w+|hydrogeolog\w*|groundwater specialist|environmental (?:scien\w*|consult\w*|impact|sustainability))\b/i.test(
+    /\b(?:renewable\w*|energy systems|sustainab\w*|decarboni[sz]\w*|energy analyst|carbon accounting|energy efficiency|climate (?:model\w*|science|change)|ecolog\w+|hydrogeolog\w*|groundwater specialist|intern(?:ship)?(?:\/co-op)? [-–] environmental\b|environmental (?:intern|permitting|scien\w*|consult\w*|impact|sustainability))\b/i.test(
       title,
     )
   )

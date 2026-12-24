@@ -113,3 +113,20 @@ test('concurrent edit or expired batch aborts without writing',async()=>{
     assert.equal((await db.query('select count(*)::int as n from private.opportunity_reviews')).rows[0].n,31);
   } finally {await db.close();}
 });
+
+test('batch data stays outside utility statements even for large private snapshots',()=>{
+  const build = payload=>{
+    const x=candidate()
+    x.record.summary=payload
+    const p=prepareOpportunityBatch(snapshot(),batch([x]),now)
+    assert.equal(p.accepted.length,1)
+    const sql=opportunityBatchSql(p,true)
+    const guards=sql.match(/do \$guard\$[\s\S]*?\$guard\$;/g)
+    assert.equal(guards.length,4)
+    assert.ok(guards.every(block=>block.length<300 && !block.includes('SENSITIVE_SENTINEL')))
+    assert.ok(!sql.includes('do $batch$'))
+    assert.match(sql,/select pg_catalog.set_config\('stemtrack.batch_ok', .*?, true\);/)
+    return guards
+  }
+  assert.deepEqual(build("SENSITIVE_SENTINEL with 'quotes', \\ and $batch$"),build('Different source text.'))
+})
