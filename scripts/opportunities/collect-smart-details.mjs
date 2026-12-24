@@ -22,6 +22,23 @@ export function reviewPriority(posting) {
     posting.triage.priority
   );
 }
+// Keep full feed membership for closure detection. Narrow the initial
+// review on broad boards to the programmes for which we verified a route.
+export function inIntakeScope(key, title) {
+  if (key === 'langan-environmental')
+    return /\b(?:environmental|ecology|hydrogeology|remediation)\b/i.test(
+      title,
+    );
+  if (key === 'veeva-consulting')
+    return (
+      /\bconsultant\b/i.test(title) &&
+      /\bentry.level\b/i.test(title) &&
+      /\b(?:technology|technical|life sciences|clinical data|agentic CRM)\b/i.test(
+        title,
+      )
+    );
+  return true;
+}
 export async function collectSmartDetails(
   keys,
   monitored = new Set(),
@@ -71,7 +88,8 @@ export async function collectSmartDetails(
     const eligible = (snapshot.complete ? snapshot.postings : []).filter(
       (p) =>
         monitored.has(p.id) ||
-        (p.triage.countries.length &&
+        (inIntakeScope(key, p.title) &&
+          p.triage.countries.length &&
           p.triage.reason !== 'excluded-role' &&
           (provider !== 'smartrecruiters' ||
             /^en(?:-|$)/i.test(p.language ?? '')) &&

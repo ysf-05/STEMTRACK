@@ -66,6 +66,33 @@ export async function verifyApplicationRoute(
       throw Error('public application form missing');
     return 'application form';
   }
+  // Some consulting tracks also advertise cross-programme registration
+  // pages. Approve only the actual vacancy's employer-hosted Lever form.
+  if (key === 'veeva-consulting') {
+    if (
+      url.origin !== 'https://jobs.lever.co' ||
+      url.pathname !== '/veeva/' + posting.id + '/apply' ||
+      url.search ||
+      url.hash ||
+      url.username ||
+      url.password
+    )
+      throw Error('application route');
+    const page = await fetch(url, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(8000),
+    });
+    if (boardHealth && [401, 403, 429].includes(page.status))
+      boardHealth.paused = true;
+    if (!page.ok) throw Error('application check');
+    const html = await page.text();
+    if (
+      !/<form [^>]*id=["']application-form["']/i.test(html) ||
+      !/<input [^>]*name=["']email["']/i.test(html)
+    )
+      throw Error('public application form missing');
+    return 'application form';
+  }
   let response = await fetch(url, {
     method: 'HEAD',
     redirect: 'manual',

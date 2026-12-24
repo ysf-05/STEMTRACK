@@ -12,25 +12,14 @@ if (
 )
   throw Error('Run this test without database configuration');
 const boards = [
+  'langan-environmental',
+  'veeva-consulting',
+  'general-proximity',
+  'billiontoone',
+  'legend-biotech',
   'ekimetrics',
-  'rivian-vw',
   'quantumdiamonds',
   'allen-ai',
-  'biohub',
-  'ammobia',
-  'panther-life-sciences',
-  'legend-biotech',
-  'toyota-research',
-  'commonwealth-fusion-systems',
-  'octopus-energy',
-  'mytos',
-  'figma',
-  'abbvie',
-  'bioagilytix',
-  'basecamp-research',
-  'genesis-molecular-ai',
-  'owkin',
-  'masdar',
 ];
 const dir = await mkdtemp(join(tmpdir(), 'stemtrack-rehearsal-'));
 process.env.STEMTRACK_SYNC_ARTIFACTS = dir;

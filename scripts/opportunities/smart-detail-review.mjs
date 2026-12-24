@@ -363,6 +363,20 @@ export function classifyDetail(
         ? specificLevels
         : currentStudyStages(qualifications)
       : [];
+  // The US posting explicitly asks for a four-year degree in progress.
+  // A preference for junior/senior students or an unspecified advanced
+  // degree does not establish a separate master's or doctoral route.
+  if (
+    source === 'langan-environmental' &&
+    allStages &&
+    internship &&
+    country === 'US' &&
+    /student actively pursuing a four[- ]year (?:or advanced )?degree in environmental/i.test(
+      qualifications,
+    ) &&
+    !study.includes('Undergraduate')
+  )
+    study.unshift('Undergraduate');
   if (
     internship &&
     allStages &&
@@ -417,7 +431,11 @@ export function classifyDetail(
       posting.title,
     )
       ? 'Biology'
-      : /ecolog|environmental scient|geolog/i.test(posting.title)
+      : /ecolog|environmental (?:scien|permitting)|geolog/i.test(
+            posting.title,
+          ) ||
+          (/environmental/i.test(posting.title) &&
+            /environmental science|geology/i.test(qualifications))
         ? 'Environmental / Earth Science'
         : /chem(?:ical|ist)|laboratory|pharmacometrics/i.test(posting.title)
           ? 'Chemistry'
@@ -505,19 +523,45 @@ export function classifyDetail(
     /\b(?:degree (?:in|from) any (?:subject|discipline)|any degree discipline|all degree disciplines|any (?:subject|discipline)|STEM degree|degree in a STEM)\b/i.test(
       qualifications,
     );
+  // Life sciences is also a client sector. Do not treat company copy as a
+  // subject requirement. Use the actual education statement for this programme.
+  const veevaEducation =
+    source === 'veeva-consulting'
+      ? requiredLists
+          .filter((l) =>
+            /looking for|qualifications|requirements/i.test(l.label),
+          )
+          .map((l) => l.text)
+          .join(' ')
+      : '';
   const compatibleFields =
-    pathway && (transferableFields.length || broadDegree)
-      ? transferableFields.length
-        ? transferableFields
-        : [
-            'Chemistry',
-            'Engineering',
-            'Computer Science',
-            'Mathematics',
-            'Physics',
-            'Biology',
-          ]
-      : [];
+    source === 'veeva-consulting' &&
+    /any\s+(?:degree|field|major)/i.test(qualifications)
+      ? [
+          'Chemistry',
+          'Engineering',
+          'Computer Science',
+          'Mathematics',
+          'Physics',
+          'Biology',
+          'Materials Science',
+          'Environmental / Earth Science',
+        ]
+      : veevaEducation &&
+          /degree in engineering, computer science/i.test(veevaEducation)
+        ? ['Engineering', 'Computer Science']
+        : pathway && (transferableFields.length || broadDegree)
+          ? transferableFields.length
+            ? transferableFields
+            : [
+                'Chemistry',
+                'Engineering',
+                'Computer Science',
+                'Mathematics',
+                'Physics',
+                'Biology',
+              ]
+          : [];
   if (
     (pathway && !compatibleFields.length) ||
     (!pathway &&

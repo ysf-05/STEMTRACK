@@ -312,5 +312,33 @@
     "employer": "QuantumDiamonds",
     "homepage": "https://www.qd-st.com/careers",
     "market": "DE"
+  },
+  "langan-environmental": {
+    "provider": "greenhouse",
+    "board": "langanengineeringandenvironmentalservicesllc",
+    "employer": "Langan Engineering & Environmental Services",
+    "homepage": "https://www.langan.com/careers",
+    "market": "US"
+  },
+  "general-proximity": {
+    "provider": "greenhouse",
+    "board": "generalproximity",
+    "employer": "General Proximity",
+    "homepage": "https://www.generalproximity.bio/careers",
+    "market": "US"
+  },
+  "billiontoone": {
+    "provider": "greenhouse",
+    "board": "billiontoone",
+    "employer": "BillionToOne",
+    "homepage": "https://www.billiontoone.com/careers/open-positions",
+    "market": "US"
+  },
+  "veeva-consulting": {
+    "provider": "lever",
+    "board": "veeva",
+    "employer": "Veeva Systems",
+    "homepage": "https://careers.veeva.com/",
+    "market": "GB"
   }
 }
