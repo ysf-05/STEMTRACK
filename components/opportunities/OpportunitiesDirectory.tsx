@@ -9,6 +9,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import { useInitialQuery } from '@/hooks/use-initial-query';
 import {
@@ -29,12 +30,13 @@ import { RoleCategoryLabel } from './RoleCategoryLabel';
 import { isCurrentPublicOpportunity } from '@/lib/opportunities/discovery';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { AppLink as Link } from '@/components/shared/AppLink';
-import { usePublicOpportunities } from './OpportunityDataProvider';
+import { CatalogueStatus, useCatalogue } from './OpportunityDataProvider';
 import {
   emptyOpportunityFilters,
   filterOpportunities,
   filtersFromSearchParams,
   filtersToSearchParams,
+  recentVerificationLabel,
   sortOpportunities,
   type OpportunityFilters as FilterState,
   type OpportunitySort,
@@ -48,7 +50,27 @@ import { OpportunityFilters } from './OpportunityFilters';
 const ProgrammeWatch = lazy(()=>import('./ProgrammeWatch'));
 const pageSize = 30;
 const TrackerRow = memo(OpportunityRow);
+const subscribe = () => () => {};
+const emptyCatalogue: NonNullable<ReturnType<typeof useCatalogue>['items']> = [];
 export function OpportunitiesDirectory({
+  heartbeat,
+}: {
+  heartbeat?: MonitoringHeartbeat | null;
+}) {
+  const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
+  if (process.env.STEMTRACK_BROWSER_CATALOGUE === '1' && !hydrated)
+    return (
+      <section className="station-banner" aria-busy="true">
+        <div>
+          <h1>Tracker</h1>
+          <CatalogueStatus failed={false} />
+        </div>
+      </section>
+    );
+  return <Tracker heartbeat={heartbeat} />;
+}
+
+function Tracker({
   heartbeat: initialHeartbeat = null,
 }: {
   heartbeat?: MonitoringHeartbeat | null;
@@ -78,7 +100,6 @@ export function OpportunitiesDirectory({
       controller.abort();
     };
   }, []);
-  const catalogue = usePublicOpportunities();
   const searchParams = useInitialQuery();
   const preferences = useStoredPreferences();
   const [filters, setFilters] = useState<FilterState>(() =>
@@ -94,7 +115,8 @@ export function OpportunitiesDirectory({
     () => searchParams.get('matches') === '1',
   );
   const [watch,setWatch]=useState(()=>searchParams.get('view')==='programmes');
-  const [freshOnly,setFreshOnly]=useState(()=>searchParams.get('verified')==='7d');
+  const { items, failed, load } = useCatalogue(!watch);
+  const catalogue = items ?? emptyCatalogue;
   const [requestedPage, setPage] = useState(() => {
     const number = Number(searchParams.get('page'));
     return Number.isSafeInteger(number) && number > 0 ? number : 1;
@@ -106,17 +128,16 @@ export function OpportunitiesDirectory({
   const list = useRef<HTMLDivElement>(null);
   const previousView = useRef({ filters, sort });
   const selected = useMemo(() => {
-    const pool=freshOnly?catalogue.filter(item=>{
-      const verified=Date.parse(item.lastVerified??'')
-      return item.sourceAvailability!=='warning' && isCurrentPublicOpportunity(item,now) && verified<=now.getTime() && now.getTime()-verified<7*86400000
-    }):catalogue
+    const pool = filters.verified
+      ? filterOpportunities(catalogue, { ...emptyOpportunityFilters, verified: filters.verified }, now)
+      : catalogue;
     if (!personal) return pool;
     if (!preferences) return [];
     return selectOpportunityMatches(
       pool.filter((o) => isCurrentPublicOpportunity(o, now)),
       preferences,
     ).map((m) => m.item);
-  }, [catalogue, now, personal, preferences, freshOnly]);
+  }, [catalogue, now, personal, preferences, filters.verified]);
   const results = useMemo(() => {
     const subset = filterOpportunities(selected, filters, now);
     if (personal && sort === 'relevance') return subset;
@@ -150,23 +171,23 @@ export function OpportunitiesDirectory({
   const pages = Math.max(1, Math.ceil(count / pageSize));
   const page = Math.min(pages, requestedPage);
   const active = Object.entries(filters).filter(
-    ([key, value]) => key !== 'keyword' && value,
+    ([key, value]) => key !== 'keyword' && key !== 'verified' && value,
   );
   useEffect(() => {
     const params = filtersToSearchParams(filters, sort);
     if (sort === 'recent') params.delete('sort');
     else params.set('sort', sort);
     if (personal) params.set('matches', '1');
-    if (page > 1) params.set('page', String(page));
+    const queryPage = items ? page : requestedPage;
+    if (queryPage > 1) params.set('page', String(queryPage));
     if(watch)params.set('view','programmes')
-    if(freshOnly)params.set('verified','7d')
     const query = params.toString();
     window.history.replaceState(
       window.history.state,
       '',
       query ? `/opportunities?${query}` : '/opportunities',
     );
-  }, [filters, sort, personal, page, watch, freshOnly]);
+  }, [filters, sort, personal, page, watch, items, requestedPage]);
   useLayoutEffect(() => {
     const previous = previousView.current;
     previousView.current = { filters, sort };
@@ -193,12 +214,15 @@ export function OpportunitiesDirectory({
   }, [filters, sort, personal]);
 
   const update = (key: keyof FilterState, value: string) => {
-    setFilters((current) => ({ ...current, [key]: value }));
+    setFilters((current) =>
+      key === 'verified'
+        ? { ...current, verified: value === '7d' ? '7d' : undefined }
+        : { ...current, [key]: value },
+    );
     setPage(1);
   };
   const clear = () => {
     setPersonal(false);
-    setFreshOnly(false);
     setFilters(emptyOpportunityFilters);
     setPage(1);
   };
@@ -216,7 +240,7 @@ export function OpportunitiesDirectory({
           <p>Internships, placements, research and graduate roles.</p>
         </div>
         <Link href="/methodology">How listings are verified</Link>
-        {!watch && <MonitoringStatus heartbeat={heartbeat} verifiedAt={latest} now={now} />}
+        {!watch && items && <MonitoringStatus heartbeat={heartbeat} verifiedAt={latest} now={now} />}
       </header>
       <div className="tracker-scope">
         <button
@@ -249,7 +273,13 @@ export function OpportunitiesDirectory({
         )}
         {personal && !watch && <Link href="/personalise">Edit preferences</Link>}
       </div>
-      {watch?<Suspense fallback={<output>Loading programmes…</output>}><ProgrammeWatch/></Suspense>:<>
+      {watch ? (
+        <Suspense fallback={<output>Loading programmes…</output>}><ProgrammeWatch /></Suspense>
+      ) : !items ? (
+        <div className="station-empty" aria-busy={!failed}>
+          <CatalogueStatus failed={failed} onRetry={() => load(true)} />
+        </div>
+      ) : <>
       <div className="catalogue-toolbar">
         <label className="catalogue-search">
           <Search size={17} />
@@ -297,6 +327,7 @@ export function OpportunitiesDirectory({
         </label>
         <button
           type="button"
+          aria-haspopup="dialog"
           onClick={() => {
             setFiltersOpen(true);
             drawer.current?.showModal();
@@ -351,7 +382,9 @@ export function OpportunitiesDirectory({
             {count} {count === 1 ? 'opportunity' : 'opportunities'}
           </span>
         </strong>
-        <button className="recent-checks" aria-pressed={freshOnly} onClick={()=>{setFreshOnly(!freshOnly);setPage(1)}}>Verified in last 7 days</button>
+        <button className="recent-checks" aria-pressed={!!filters.verified} onClick={() => update('verified', filters.verified ? '' : '7d')}>
+          {recentVerificationLabel}
+        </button>
         {active.map(([key, value]) => (
           <button
             type="button"
@@ -368,7 +401,7 @@ export function OpportunitiesDirectory({
             <X size={13} />
           </button>
         ))}
-        {(active.length > 0 || filters.keyword) && (
+        {(active.length > 0 || filters.keyword || filters.verified) && (
           <button type="button" onClick={clear}>
             Clear all
           </button>

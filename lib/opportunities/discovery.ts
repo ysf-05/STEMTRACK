@@ -31,3 +31,16 @@ export function industryOpportunitiesFor(industry: string, candidates: readonly 
   return candidates.filter((item) => isCurrentPublicOpportunity(item, now) && item.industries.includes(industry))
     .sort(compareOpportunities);
 }
+
+export function indexCurrentOpportunitiesByIndustry(candidates: readonly Opportunity[], now = new Date()) {
+  const index = new Map<string, PublicOpportunity[]>();
+  for (const item of candidates) {
+    if (!isCurrentPublicOpportunity(item, now)) continue;
+    for (const industry of new Set(item.industries)) {
+      const bucket = index.get(industry);
+      if (bucket) bucket.push(item);
+      else index.set(industry, [item]);
+    }
+  }
+  return index;
+}

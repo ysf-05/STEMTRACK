@@ -30,11 +30,8 @@ import { companies } from '@/data/companies';
 import { insightsV2 } from '@/data/insights';
 
 const cataloguePages: Record<string, string> = {
-  '/opportunities': 'Tracker',
   '/companies': 'Companies',
   '/industries': 'Industries',
-  '/personalise': 'Path Finder',
-  '/my-track': 'My Track',
 };
 
 function Missing() {

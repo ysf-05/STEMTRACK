@@ -37,6 +37,7 @@
 /* Publish-readiness typography and interaction rhythm. */
 .prose h2{margin:0 0 18px}.prose p{margin:0;color:var(--muted);font-size:17px;line-height:1.7}.prose p+p{margin-top:17px}.prose ul,.prose ol{margin:22px 0 0;padding-left:22px}.prose blockquote{margin:28px 0 0}
 .article-body{max-width:720px;margin:58px auto 20px}.article-body section{margin:0}.article-body section+section{margin-top:72px}.article-body h2{margin:0 0 24px;font-family:Georgia,serif;font-size:36px;font-weight:400;line-height:1.15}.article-body p{margin:0;font-family:Georgia,serif;font-size:19px;line-height:1.78}.article-body p+p{margin-top:21px}.article-body p+blockquote{margin-top:34px}.article-body blockquote{margin:34px -50px 0;padding:28px 45px;border-left:5px solid var(--lime);background:var(--sage);font-family:Georgia,serif;font-size:28px;line-height:1.4}.article-body blockquote+*{margin-top:30px}.article-body section:last-child{margin-bottom:0}
+@media(max-width:900px){.article-body blockquote{margin-inline:0}}
 .detail-content>section{padding:0 0 54px}.detail-content>section+section{padding-top:4px}.detail-content>section>.eyebrow{margin:0}.detail-content>section>h2{margin:10px 0 20px}.detail-content>section>p:not(.eyebrow){margin:0;color:var(--muted);font-size:17px;line-height:1.75}.detail-content>section>p:not(.eyebrow)+p:not(.eyebrow){margin-top:18px}.detail-content .task-list,.detail-content .route-list,.detail-content .profile-columns,.detail-content .eligibility-grid{margin-top:24px;margin-bottom:0}.detail-content .career-pathway{margin-top:28px}.project-callout p{margin-top:10px!important}.opportunity-notes{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}.opportunity-notes h3{margin:0 0 12px;font-size:18px}.opportunity-notes ul{margin:0;padding-left:20px}.opportunity-notes li+li{margin-top:8px}.external-source-link{margin-top:20px}
 .industry-overview>div>h2,.industry-projects>div>h2,.technology-band>div>h2,.student-entry-section>div>h2{margin:10px 0 20px}.industry-overview>div>p:not(.eyebrow),.industry-projects>div>p:not(.eyebrow),.technology-band>div>p:not(.eyebrow),.student-entry-section>div>p:not(.eyebrow){margin:0}.static-content>section+section{margin-top:0}.static-content .prose{max-width:700px}
 .empty-state h3,.empty h3,.search-empty h3{margin:0 0 12px}.empty-state p,.empty p,.search-empty p{margin:0 0 22px;line-height:1.6}.record-flag{color:#365c4c;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.status--closed{color:#6a716d}.status--needs-verification{color:#795b37}.opportunity-card--closed{border-color:#c5c8c2;background:var(--sage);opacity:.78}.opportunity-card--closed:hover{border-color:#9a9e97}.not-found-page{padding-bottom:110px}.not-found-actions{display:flex;align-items:center;gap:24px;margin-top:32px}.not-found-actions>a:not(.btn){display:inline-flex;min-height:44px;align-items:center;gap:8px;font-size:13px;font-weight:800}.not-found-actions svg{width:16px}
@@ -119,7 +120,7 @@
 .catalogue-filter-dialog{position:fixed;inset:0;width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 36px);margin:auto;overflow:auto;padding:22px;border:1px solid var(--line);border-radius:10px;background:var(--white);color:var(--ink)}
 .catalogue-filter-dialog::backdrop{background:#060b08a9}
 .catalogue-filter-dialog .opportunity-filters{position:static;display:block}
-.catalogue-filter-dialog .filter-heading{padding-right:35px}
+.catalogue-filter-dialog .filter-heading{gap:8px;padding-right:52px}
 .catalogue-filter-dialog > .btn{margin-top:16px}
 .discover-intro{display:flex;align-items:end;justify-content:space-between;gap:22px;margin-bottom:23px}
 .discover-intro > button{min-width:min(280px,100%);min-height:42px}
@@ -310,3 +311,12 @@
 .personalisation-progress span{transition:width .35s ease-out}
 @media(max-width:700px){.stem-connection{padding:0 14px;height:30px}.stem-connection svg{height:30px}}
 @media(prefers-reduced-motion:reduce){.stem-connection__signal,.discover-network__pulse{animation:none;display:none}.personalisation-progress span{transition:none}}
+.company-discovery-toolbar .active-filter-list button{max-width:100%;min-width:0}
+.company-query-chip{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.company-discovery-toolbar .active-filter-list svg{flex-shrink:0}
+@media(max-width:900px){
+  .company-filter-selects{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
+  .company-filter-selects label{min-width:0}
+  .company-filter-selects select{min-width:0}
+}
+@media(max-width:600px){.company-filter-selects{grid-template-columns:minmax(0,1fr)}}

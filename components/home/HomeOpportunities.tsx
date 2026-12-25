@@ -1,6 +1,6 @@
 'use client';
 import { RequirementNotes } from '@/components/opportunities/RequirementNotes';
-import { useState, useRef } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   ChevronRight,
@@ -78,6 +78,13 @@ export function RoleFeed({
 }) {
   const [open, setOpen] = useState<Opportunity | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const close = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    if (!open || dialog.current?.open) return;
+    dialog.current?.showModal();
+    close.current?.focus();
+  }, [open]);
   const selected = matches.find((m) => m.item.id === open?.id);
   return (
     <div className="role-feed">
@@ -90,10 +97,7 @@ export function RoleFeed({
             <div className="feed-summary">
               <button
                 aria-haspopup="dialog"
-                onClick={() => {
-                  setOpen(item);
-                  dialog.current?.showModal();
-                }}
+                onClick={() => setOpen(item)}
               >
                 {item.title}
               </button>
@@ -128,7 +132,7 @@ export function RoleFeed({
       <dialog
         ref={dialog}
         className="role-peek"
-        aria-labelledby="peek-title"
+        aria-labelledby={titleId}
         onClose={() => setOpen(null)}
       >
         {open && (
@@ -139,13 +143,14 @@ export function RoleFeed({
               <SaveButton type="opportunity" id={open.id} title={open.title} />
               <button
                 className="icon-button"
+                ref={close}
                 aria-label="Close preview"
                 onClick={() => dialog.current?.close()}
               >
                 <X />
               </button>
             </div>
-            <h2 id="peek-title">{open.title}</h2>
+            <h2 id={titleId}>{open.title}</h2>
             <p>
               {formatOpportunityLocations(open)} · {open.opportunityType}
             </p>

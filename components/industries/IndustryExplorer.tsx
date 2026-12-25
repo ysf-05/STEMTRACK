@@ -1,13 +1,13 @@
 'use client';
 import { useInitialQuery } from '@/hooks/use-initial-query';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowUpRight, ArrowRight } from 'lucide-react';
 import { industriesV2 } from '@/data/industries';
 import { careersV2 } from '@/data/careers';
 import { stemFields, workStyles } from '@/data/taxonomies';
 import { AppLink as Link } from '@/components/shared/AppLink';
 import { usePublicOpportunities } from '@/components/opportunities/OpportunityDataProvider';
-import { isCurrentPublicOpportunity } from '@/lib/opportunities/discovery';
+import { indexCurrentOpportunitiesByIndustry } from '@/lib/opportunities/discovery';
 
 export function IndustryExplorer({
   field = '',
@@ -19,8 +19,10 @@ export function IndustryExplorer({
   const params = useInitialQuery();
   const [subject, pick] = useState(params.get('field') ?? field);
   const [style, change] = useState(params.get('work') ?? work);
-  const catalogue = usePublicOpportunities().filter((x) =>
-    isCurrentPublicOpportunity(x),
+  const catalogue = usePublicOpportunities();
+  const opportunitiesByIndustry = useMemo(
+    () => indexCurrentOpportunitiesByIndustry(catalogue),
+    [catalogue],
   );
   const careers = careersV2.filter(
     (c) =>
@@ -34,19 +36,18 @@ export function IndustryExplorer({
           industry.careerIds.includes(c.id) ||
           c.industries.includes(industry.name),
       );
-      const jobs = catalogue.filter(
-        (x) =>
-          x.industries.includes(industry.name) &&
-          (!subject || x.stemFields.includes(subject)),
-      );
-      return { industry, paths, jobs };
+      const jobs = opportunitiesByIndustry.get(industry.name) ?? [];
+      const openings = subject
+        ? jobs.filter((x) => x.stemFields.includes(subject)).length
+        : jobs.length;
+      return { industry, paths, openings };
     })
     .filter(
       (g) =>
         g.paths.length ||
         (!style && (!subject || g.industry.stemFields.includes(subject))),
     )
-    .sort((a, b) => b.jobs.length - a.jobs.length);
+    .sort((a, b) => b.openings - a.openings);
   function set(f: string, w: string) {
     pick(f);
     change(w);
@@ -101,7 +102,7 @@ export function IndustryExplorer({
         </p>
         {!sectors.length && <p>Try a different work style or subject.</p>}
         <div className="sector-grid">
-          {sectors.map(({ industry, paths, jobs }) => (
+          {sectors.map(({ industry, paths, openings }) => (
             <article key={industry.id}>
               <Link href={'/industries/' + industry.slug}>
                 <h2>
@@ -119,7 +120,7 @@ export function IndustryExplorer({
                   </Link>
                 ))}
               </details>
-              {jobs.length ? (
+              {openings ? (
                 <Link
                   className="plain-link"
                   href={
@@ -130,8 +131,8 @@ export function IndustryExplorer({
                     })
                   }
                 >
-                  {jobs.length}{' '}
-                  {jobs.length === 1 ? 'opportunity' : 'opportunities'} in this
+                  {openings}{' '}
+                  {openings === 1 ? 'opportunity' : 'opportunities'} in this
                   industry <ArrowRight size={16} />
                 </Link>
               ) : (

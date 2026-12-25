@@ -1,6 +1,7 @@
 import type { Career, Company, Industry, Insight, Opportunity } from '@/data/types';
 
 import { isCurrentPublicOpportunity } from './opportunities/discovery.ts';
+import { locationLabel, locationMatches, opportunityCountries } from './geography.ts';
 
 export type SearchKind='Careers'|'Companies'|'Industries'|'Insights'|'Opportunities';
 export interface SearchResult{kind:SearchKind;title:string;description:string;href:string;tags:string[]}
@@ -12,6 +13,16 @@ export function groupSearch(query:string,collections:SearchCollections):Record<S
   empty.Companies=collections.companies.filter(x=>matches(x.name,x.shortDescription,x.tags)).slice(0,4).map(x=>({kind:'Companies',title:x.name,description:x.shortDescription,href:`/companies/${x.slug}`,tags:x.tags}));
   empty.Industries=collections.industries.filter(x=>matches(x.name,x.summary,x.tags)).slice(0,4).map(x=>({kind:'Industries',title:x.name,description:x.summary,href:`/industries/${x.slug}`,tags:x.tags}));
   empty.Insights=collections.insights.filter(x=>matches(x.title,x.standfirst,x.tags)).slice(0,4).map(x=>({kind:'Insights',title:x.title,description:x.standfirst,href:`/insights/${x.slug}`,tags:x.tags}));
-  empty.Opportunities=collections.opportunities.filter(x=>isCurrentPublicOpportunity(x)&&matches(x.title,`${x.companyName} ${x.summary}`,x.tags)).slice(0,4).map(x=>({kind:'Opportunities',title:x.title,description:x.summary,href:`/opportunities/${x.slug}`,tags:x.tags}));
+  empty.Opportunities=collections.opportunities.filter(x => {
+    if (!isCurrentPublicOpportunity(x)) return false;
+    const countries = opportunityCountries(x);
+    return locationMatches(q, countries) || matches(x.title, `${x.companyName} ${x.summary}`, [
+      ...x.tags,
+      x.locationDisplayText ?? '',
+      ...x.locations,
+      ...countries.map(locationLabel),
+      ...(x.locationDetails ?? []).flatMap(({ city, country, region }) => [city ?? '', country, region]),
+    ]);
+  }).slice(0,4).map(x=>({kind:'Opportunities',title:x.title,description:x.summary,href:`/opportunities/${x.slug}`,tags:x.tags}));
   return empty;
 }

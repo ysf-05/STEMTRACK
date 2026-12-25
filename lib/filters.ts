@@ -1,6 +1,7 @@
 import {isEditoriallyExcluded} from './opportunities/editorial-exclusions.ts';
 import type { Opportunity, OpportunityStatus, Preferences } from '@/data/types';
 import { isPublishableOpportunity } from './opportunities/schema.ts';
+import { stemFields, undergraduateYears } from '../data/taxonomies.ts';
 
 import {
   locationChoice,
@@ -29,8 +30,17 @@ export interface OpportunityFilters {
   careerFunction: string;
   category?: string;
   employer: string;
+  verified?: '7d';
 }
 export type OpportunitySort = 'relevance' | 'deadline' | 'recent' | 'mix';
+export const opportunityStatuses = [
+  'Open',
+  'Closing soon',
+  'Rolling',
+  'Deadline not stated',
+  'Closed',
+] as const satisfies readonly OpportunityStatus[];
+export const recentVerificationLabel = 'Verified in last 7 days';
 export const emptyOpportunityFilters: OpportunityFilters = {
   keyword: '',
   opportunityType: '',
@@ -86,6 +96,7 @@ export function filterOpportunities(
       q || filters.category ? opportunityRoleCategory(item) : undefined;
     return (
       !isEditoriallyExcluded(item) && inUniversityScope(item) &&
+      (!filters.verified || verifiedRecently(item, now)) &&
       (filters.status ||
         !['Closed', 'Needs verification'].includes(
           opportunityStatus(item, now),
@@ -127,6 +138,18 @@ export function filterOpportunities(
       (!filters.employer || item.companyName === filters.employer)
     );
   });
+}
+
+function verifiedRecently(item: Opportunity, now: Date) {
+  const age = now.getTime() - Date.parse(item.lastVerified ?? '');
+  return (
+    item.recordKind === 'public' &&
+    item.publicProjection === true &&
+    item.sourceAvailability !== 'warning' &&
+    age >= 0 &&
+    age < 7 * 86_400_000 &&
+    !['Closed', 'Needs verification'].includes(opportunityStatus(item, now))
+  );
 }
 
 function relevance(item: Opportunity, prefs?: Preferences): number {
@@ -177,16 +200,21 @@ export function filtersFromSearchParams(
   params: URLSearchParams,
 ): OpportunityFilters {
   const category = roleCategoryKey(params.get('category') ?? '');
+  const option = (key: string, values: readonly string[]) => {
+    const value = params.get(key) ?? '';
+    return values.includes(value) ? value : '';
+  };
   return {
     ...(category ? { category } : {}),
+    ...(params.get('verified') === '7d' ? { verified: '7d' } : {}),
     keyword: params.get('q') ?? '',
     opportunityType: params.get('type') ?? '',
-    field: params.get('field') ?? '',
+    field: option('field', stemFields),
     industry: params.get('industry') ?? '',
     stage: params.get('stage') ?? '',
-    year: params.get('year') ?? '',
+    year: option('year', undergraduateYears),
     location: locationChoice(params.get('location') ?? '') ?? '',
-    status: params.get('status') ?? '',
+    status: option('status', opportunityStatuses),
     careerFunction: params.get('function') ?? '',
     employer: params.get('employer') ?? '',
   };
@@ -208,6 +236,7 @@ export function filtersToSearchParams(
     careerFunction: 'function',
     category: 'category',
     employer: 'employer',
+    verified: 'verified',
   };
   for (const [key, param] of Object.entries(keys) as [
     keyof OpportunityFilters,

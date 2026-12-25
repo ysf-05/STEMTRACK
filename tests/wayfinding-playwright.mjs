@@ -135,6 +135,45 @@ try {
       assert(await button.evaluate((e) => document.activeElement === e));
     }
   }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open('/');
+  const listing = page.locator('.feed-summary button').first();
+  await listing.focus();
+  await page.keyboard.press('Enter');
+  const peek = page.getByRole('dialog');
+  const closePreview = peek.getByRole('button', { name: 'Close preview' });
+  await closePreview.waitFor();
+  assert.equal(await peek.getAttribute('aria-labelledby'), await peek.locator('h2').getAttribute('id'));
+  assert(await closePreview.evaluate((e) => e === document.activeElement && e.matches(':focus-visible')));
+  await page.keyboard.press('Escape');
+  await peek.waitFor({ state: 'hidden' });
+  assert(await listing.evaluate((e) => e === document.activeElement));
+
+  await open('/games');
+  for (const name of [/Circuit/, /Sum Sprint/, /Signal Lock/]) {
+    const launch = page.locator('.game-rack').getByRole('button', { name });
+    await launch.focus();
+    await page.keyboard.press('Enter');
+    const game = page.getByRole('dialog', { name });
+    const closeGame = game.getByRole('button', { name: 'Close game' });
+    await closeGame.waitFor();
+    assert(await closeGame.evaluate((e) => e === document.activeElement && e.matches(':focus-visible')));
+    await game.getByRole('button', { name: 'Play a practice round' }).press('Enter');
+    assert(await game.getByRole('heading', { name }).evaluate((e) => e === document.activeElement));
+    await page.keyboard.press('Tab');
+    assert(await game.evaluate((e) => e.contains(document.activeElement)));
+    assert(await page.evaluate(() => document.activeElement.matches(':focus-visible')));
+    await page.keyboard.press('Escape');
+    await page.locator('.puzzle-content').waitFor({ state: 'detached' });
+    assert(await launch.evaluate((e) => e === document.activeElement));
+  }
+  console.log('Role preview and all Arcade practice dialogs retain keyboard focus and restore it after Escape');
+
+  await page.setViewportSize({ width: 768, height: 900 });
+  await open('/insights/test-a-stem-career-direction-before-committing');
+  await page.evaluate(() => document.fonts.ready);
+  await fits();
+  console.log('Insight article fits a 768px viewport');
   assert.deepEqual(errors, []);
   console.log(
     'Sidebar motion, focus, saves, compact layouts, themes, reduced motion and employer mix passed',

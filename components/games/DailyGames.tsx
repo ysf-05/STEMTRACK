@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   Clock3,
@@ -65,11 +65,13 @@ type Round = {
 function Play({
   game,
   day,
+  titleId,
   onComplete,
   close,
 }: {
   game: DailyGame;
   day: number;
+  titleId: string;
   onComplete: (value: RecordDay) => boolean;
   close: () => void;
 }) {
@@ -77,6 +79,10 @@ function Play({
   const [busy, toggle] = useState(false);
   const [message, say] = useState('');
   const practice = useRef(0);
+  const title = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    if (round) title.current?.focus();
+  }, [round]);
   async function start(solo = false) {
     if (solo || !sharedScoresEnabled) {
       set({
@@ -111,7 +117,9 @@ function Play({
           <X size={20} />
         </button>
       </header>
-      <h2 id="game-name">{games[game].title}</h2>
+      <h2 id={titleId} ref={title} tabIndex={-1}>
+        {games[game].title}
+      </h2>
       {round ? (
         <RoundBoard
           key={round.started}
@@ -525,10 +533,14 @@ function RoundBoard({
 export function DailyGames({ full = false }: { full?: boolean }) {
   const modal = useRef<HTMLDialogElement>(null);
   const [game, setGame] = useState<DailyGame | null>(null);
+  const titleId = useId();
   const [day, setDay] = useState(0);
   const [progress, setProgress] = useState<
     Partial<Record<GameName, RecordDay | null>>
   >({});
+  useLayoutEffect(() => {
+    if (game && !modal.current?.open) modal.current?.showModal();
+  }, [game]);
   useEffect(() => {
     function refresh() {
       if (!modal.current?.open) setDay(utcDay());
@@ -584,7 +596,6 @@ export function DailyGames({ full = false }: { full?: boolean }) {
               onClick={() => {
                 setDay(utcDay());
                 setGame(g);
-                modal.current?.showModal();
               }}
             />
           );
@@ -629,7 +640,7 @@ export function DailyGames({ full = false }: { full?: boolean }) {
       <dialog
         className="puzzle-dialog"
         ref={modal}
-        aria-labelledby="game-name"
+        aria-labelledby={titleId}
         onClose={() => {
           setGame(null);
           setDay(utcDay());
@@ -639,7 +650,7 @@ export function DailyGames({ full = false }: { full?: boolean }) {
           <Play
             game={game}
             day={day}
-
+            titleId={titleId}
             onComplete={(v) => onComplete(game, v)}
             close={() => modal.current?.close()}
           />

@@ -14,7 +14,7 @@ import {
   opportunityLocationCounts,
 } from '@/lib/geography';
 import { universityStages } from '@/lib/opportunities/university';
-import { filterOpportunities, emptyOpportunityFilters } from '@/lib/filters';
+import { filterOpportunities, emptyOpportunityFilters, opportunityStatuses, recentVerificationLabel } from '@/lib/filters';
 import { opportunityFunction } from '@/lib/opportunities/career-function';
 import { X } from 'lucide-react';
 
@@ -45,13 +45,7 @@ export function OpportunityFilters({
       category: Object.keys(roleCategories).filter((category) =>
         items.some((item) => opportunityRoleCategory(item) === category),
       ),
-      status: [
-        'Open',
-        'Closing soon',
-        'Rolling',
-        'Deadline not stated',
-        'Closed',
-      ],
+      status: opportunityStatuses,
     }),
     [items],
   );
@@ -138,6 +132,8 @@ export function OpportunityFilters({
                   <RoleCategoryLabel category={roleCategoryKey(value)} />
                 ) : key === 'location' ? (
                   locationLabel(value)
+                ) : key === 'verified' ? (
+                  recentVerificationLabel
                 ) : (
                   value
                 )}

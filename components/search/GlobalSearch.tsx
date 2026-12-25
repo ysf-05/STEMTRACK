@@ -13,7 +13,7 @@ import { careersV2 } from '@/data/careers';
 import { companies } from '@/data/companies';
 import { industriesV2 } from '@/data/industries';
 
-import { usePublicOpportunities } from '@/components/opportunities/OpportunityDataProvider';
+import { CatalogueStatus, useCatalogue } from '@/components/opportunities/OpportunityDataProvider';
 import { groupSearch, type SearchKind } from '@/lib/search';
 
 // The platform is stable for the lifetime of a document.
@@ -30,7 +30,7 @@ export function GlobalSearch({
   );
   const [open, setOpen] = useState(false),
     [query, setQuery] = useState('');
-  const opportunitiesV2 = usePublicOpportunities(open);
+  const { items, failed, load } = useCatalogue(open);
   useEffect(() => {
     const show = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
@@ -48,9 +48,9 @@ export function GlobalSearch({
         companies,
         industries: industriesV2,
         insights: [],
-        opportunities: opportunitiesV2,
+        opportunities: items ?? [],
       }),
-    [query, opportunitiesV2],
+    [query, items],
   );
   const total = Object.values(groups).flat().length;
   return (
@@ -93,7 +93,7 @@ export function GlobalSearch({
             placeholder="Try Chemistry, UAE or semiconductors"
           />
         </label>
-        {query.length > 1 && (
+        {query.trim().length > 1 && (
           <div className="search-groups">
             {(Object.keys(groups) as SearchKind[]).map(
               (kind) =>
@@ -122,7 +122,13 @@ export function GlobalSearch({
                   </section>
                 ),
             )}
-            {total === 0 && (
+            {!items && (
+              <section aria-label="Tracker results" aria-busy={!failed}>
+                <p className="eyebrow">Tracker</p>
+                <CatalogueStatus failed={failed} onRetry={() => load(true)} />
+              </section>
+            )}
+            {items && total === 0 && (
               <p className="search-empty">
                 No results. Try a broader subject, industry or location.
               </p>
