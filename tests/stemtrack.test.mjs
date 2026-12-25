@@ -116,6 +116,19 @@ test('global search matches opportunity location text, canonical country names a
   assert.deepEqual(groupSearch('Singapore', withFixture).Opportunities, []);
 });
 
+test('global search ranks an exact CA alias before four opportunity substring matches', () => {
+  const source = opportunitiesV2.find(item => item.slug === 'siemens-energy-graduate-engineer-2e31b6f5');
+  const canada = { ...source, slug: 'canada-role', locations: ['CA'], locationDetails: [{ city: 'Toronto', country: 'CA', region: 'North America' }], locationDisplayText: 'Toronto, Canada' };
+  const others = Array.from({ length: 4 }, (_, i) => ({ ...source, slug: 'other-' + i, title: 'Calibration engineer' }));
+  const fixture = { ...collections, opportunities: [...others, canada] };
+  assert.deepEqual(groupSearch(' CA ', fixture).Opportunities.map(item => item.href), [
+    '/opportunities/canada-role',
+    '/opportunities/other-0',
+    '/opportunities/other-1',
+    '/opportunities/other-2',
+  ]);
+});
+
 test('V1 geography is coherent and Global is not modelled as a place', () => {
   assert.deepEqual(locations, ['UK', 'USA', 'UAE', 'Europe', 'Middle East']);
   assert(!locations.includes('Saudi Arabia'));
