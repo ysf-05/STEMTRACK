@@ -10,7 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { AppLink } from '@/components/shared/AppLink';
-import { usePublicOpportunities } from '@/components/opportunities/OpportunityDataProvider';
+import { CatalogueStatus, useCatalogue } from '@/components/opportunities/OpportunityDataProvider';
 import { useStoredPreferences } from '@/hooks/use-preferences';
 import { RoleFeed } from '@/components/home/HomeOpportunities';
 import { PersonalisationResults } from './PersonalisationResults';
@@ -91,10 +91,10 @@ function Finder({
   const [stored, setStored] = useState(false);
   const prefs = draft ?? initial ?? emptyPreferences;
   const [now] = useState(() => new Date());
-  const list = usePublicOpportunities();
+  const { items, failed, load } = useCatalogue(step === 4);
   const active = useMemo(
-    () => list.filter((r) => isCurrentPublicOpportunity(r, now)),
-    [list, now],
+    () => (items ?? []).filter((r) => isCurrentPublicOpportunity(r, now)),
+    [items, now],
   );
   const stage = prefs.stage[0];
   const ready = !!stage && prefs.fields.length > 0;
@@ -325,12 +325,8 @@ function Finder({
                 )}
               </header>
               <p className="finder-count" aria-live="polite">
-                {ready
-                  ? matches.length +
-                    ' opportunities · ' +
-                    careers.length +
-                    ' career paths'
-                  : 'Choose your stage and subject to see matches.'}
+                {items && matches.length + ' opportunities · '}
+                {careers.length} career paths
               </p>
               <div className="finder-actions">
                 <button className="btn" disabled={!ready} onClick={save}>
@@ -383,7 +379,9 @@ function Finder({
                 </button>
               )}
               <h3>Matching opportunities</h3>
-              {matches.length ? (
+              {!items ? (
+                <CatalogueStatus failed={failed} onRetry={() => load(true)} />
+              ) : matches.length ? (
                 <>
                   <p>
                     Open a role to check eligibility and see why it came up.
@@ -463,7 +461,7 @@ function Finder({
           )}
           {step > 0 && step < 4 && ready && (
             <button className="plain-link quick-match" onClick={() => go(4)}>
-              See {matches.length} matching roles <ArrowRight size={16} />
+              {items ? `See ${matches.length} matching roles` : 'View matches'} <ArrowRight size={16} />
             </button>
           )}
         </div>

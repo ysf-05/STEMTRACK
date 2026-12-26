@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { AppLink } from '@/components/shared/AppLink';
 import { useSavedItems } from '@/hooks/use-saved-items';
-import { usePublicOpportunities } from '@/components/opportunities/OpportunityDataProvider';
+import { CatalogueStatus, useCatalogue } from '@/components/opportunities/OpportunityDataProvider';
 import { SavedSearches } from '@/components/opportunities/SavedSearches';
 import { OpportunityRow } from '@/components/opportunities/OpportunityRow';
 import { SaveButton } from '@/components/saved/SaveButton';
@@ -99,8 +99,9 @@ export function PersonalisationResults({
 }: {
   preferences: Preferences | null;
 }) {
-  const saved = useSavedItems(),
-    catalogue = usePublicOpportunities();
+  const saved = useSavedItems();
+  const { items, failed, load } = useCatalogue(true);
+  const catalogue = items ?? [];
   const [now] = useState(() => new Date());
   const [filter, choose] = useState('All');
   const [stageMap, update] = useState<Record<string, string>>({});
@@ -181,7 +182,8 @@ export function PersonalisationResults({
               Open Tracker <ArrowRight size={15} />
             </AppLink>
           </header>
-          <CompareRoles roles={roles} preferences={preferences} now={now} />
+          {items && <CompareRoles roles={roles} preferences={preferences} now={now} />}
+          {items && (
           <fieldset
             className="stage-switch"
             aria-label="Filter by application stage"
@@ -197,7 +199,15 @@ export function PersonalisationResults({
               </button>
             ))}
           </fieldset>
-          {!roles.length ? (
+          )}
+          {!items ? (
+            <div className="station-empty" aria-busy={!failed}>
+              {saved.opportunityIds.length > 0 && (
+                <p>{saved.opportunityIds.length} saved on this device.</p>
+              )}
+              <CatalogueStatus failed={failed} onRetry={() => load(true)} />
+            </div>
+          ) : !roles.length ? (
             <div className="station-empty">
               <Bookmark />
               <h3>Build your shortlist</h3>

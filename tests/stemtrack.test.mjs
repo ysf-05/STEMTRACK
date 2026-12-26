@@ -14,9 +14,25 @@ import { rankMatches, scoreCareer, scoreCompany, scoreOpportunity } from '../lib
 import { groupSearch } from '../lib/search.ts';
 import { emptySavedItems, parseSavedItems, SAVED_ITEMS_KEY, toggleSavedItem } from '../lib/saved.ts';
 import { selectHomepageOpportunities } from '../lib/home-opportunities.ts';
+import { indexCurrentOpportunitiesByIndustry, isCurrentPublicOpportunity } from '../lib/opportunities/discovery.ts';
 
 const collections = { careers: careersV2, companies, industries: industriesV2, insights: insightsV2, opportunities: opportunitiesV2 };
 const excludedCompanyIds = ['mubadala', 'adq', 'blackrock', 'goldman-sachs', 'temasek', 'gic', 'boeing', 'bae-systems', 'honeywell'];
+
+test('industry index preserves current listing order and counts each industry once per listing', () => {
+  const now = new Date('2026-07-22T12:00:00Z');
+  const current = opportunitiesV2.find(item => isCurrentPublicOpportunity(item, now));
+  assert.ok(current);
+  const multi = { ...current, industries: ['Aerospace', 'Aerospace', 'Energy'] };
+  const other = { ...multi, id: 'other', industries: ['Aerospace'] };
+  const closed = { ...multi, sourceAvailability: 'closed' };
+  const unverified = { ...multi, verified: false };
+  const index = indexCurrentOpportunitiesByIndustry([multi, closed, unverified, other], now);
+  assert.deepEqual(index.get('Aerospace'), [multi, other]);
+  assert.deepEqual(index.get('Energy'), [multi]);
+  assert.equal(index.has('Education'), false);
+  assert.equal(indexCurrentOpportunitiesByIndustry([], now).size, 0);
+});
 
 test('recommendation scoring keeps stage and year hard while preferences remain soft', () => {
   const prefs = { ...emptyPreferences, stage: ['Undergraduate'], undergraduateYears: ['Penultimate year'], fields: ['Engineering'], work: ['Discover & Research'], industries: ['Advanced Materials'], locations: ['Europe'], opportunityTypes: ['Internship'] };
@@ -57,6 +73,82 @@ test('opportunity filtering, sorting and URL state remain functional', () => {
   assert.equal(params.get('sort'), 'deadline');
   const recent = sortOpportunities(opportunitiesV2, 'recent');
   assert(recent.every((item, index) => index === 0 || recent[index - 1].dateAdded >= item.dateAdded));
+});
+
+test('saved search queries round-trip the seven-day verification filter and match only recently verified public roles', () => {
+  const now = new Date('2026-09-02T00:00:00Z');
+  const source = opportunitiesV2.find(item => item.id === 'opp-a55f8c7a7f6a14a8');
+  assert.ok(source);
+  const rows = [
+    { ...source, id: 'fresh', lastVerified: '2026-09-01T00:00:00Z' },
+    { ...source, id: 'old', lastVerified: '2026-08-26T00:00:00Z' },
+    { ...source, id: 'future', lastVerified: '2026-09-03T00:00:00Z' },
+    { ...source, id: 'warning', lastVerified: '2026-09-01T00:00:00Z', sourceAvailability: 'warning' },
+    { ...source, id: 'closed', lastVerified: '2026-09-01T00:00:00Z', sourceAvailability: 'closed' },
+    { ...source, id: 'unknown', lastVerified: undefined },
+  ];
+  const original = filtersFromSearchParams(new URLSearchParams('verified=7d'));
+  const storedQuery = filtersToSearchParams(original, 'relevance').toString();
+  const restored = filtersFromSearchParams(new URLSearchParams(storedQuery));
+  assert.equal(restored.verified, '7d');
+  assert.deepEqual(filterOpportunities(rows, restored, now).map(row => row.id), ['fresh']);
+  assert.equal(filtersFromSearchParams(new URLSearchParams('verified=14d')).verified, undefined);
+});
+
+test('added and verified dates stay independent together, including after saving', () => {
+  const now = new Date('2026-09-02T10:00:00Z');
+  const source = opportunitiesV2.find(item => item.id === 'opp-a55f8c7a7f6a14a8');
+  const today = '2026-09-02', old = '2026-08-26';
+  const rows = [
+    { ...source, id: 'both', dateAdded: today, lastVerified: today },
+    { ...source, id: 'checked', dateAdded: old, lastVerified: today },
+    { ...source, id: 'new', dateAdded: today, lastVerified: old },
+    { ...source, id: 'closed', dateAdded: today, lastVerified: today, sourceAvailability: 'closed' },
+  ];
+  const matches = query => {
+    const filters = filtersFromSearchParams(new URLSearchParams(query));
+    const restored = filtersFromSearchParams(filtersToSearchParams(filters, 'recent'));
+    return filterOpportunities(rows, restored, now).map(row => row.id);
+  };
+  assert.deepEqual(matches('verified=7d&added=7d'), ['both']);
+  assert.deepEqual(matches('added=7d'), ['both', 'new']);
+  assert.deepEqual(matches('verified=7d'), ['both', 'checked']);
+  assert.deepEqual(matches('verified=7d&status=Closed'), []);
+  assert.equal(filtersFromSearchParams(new URLSearchParams('added=14d')).added, undefined);
+});
+
+test('Tracker ignores unsupported status, field and year facets without changing valid facets or free text', () => {
+  const invalid = filtersFromSearchParams(new URLSearchParams('status=typo&field=typo&year=typo&q=lab'));
+  const noFacets = filtersFromSearchParams(new URLSearchParams('q=lab'));
+  assert.deepEqual(invalid, noFacets);
+  const valid = filtersFromSearchParams(new URLSearchParams('status=Rolling&field=Engineering&year=Final+year&q=lab'));
+  assert.equal(valid.status, 'Rolling');
+  assert.equal(valid.field, 'Engineering');
+  assert.equal(valid.year, 'Final year');
+  assert.equal(valid.keyword, 'lab');
+});
+
+test('global search matches opportunity location text, canonical country names and aliases', () => {
+  const source = opportunitiesV2.find(item => item.slug === 'siemens-energy-graduate-engineer-2e31b6f5');
+  const locationOnly = { ...source, title: 'Graduate engineer', summary: 'Join our team', tags: [], locationDisplayText: 'Newcastle, UK' };
+  const withFixture = { ...collections, opportunities: [locationOnly] };
+  for (const query of [' United Kingdom ', 'UK', 'Newcastle']) {
+    assert.deepEqual(groupSearch(query, withFixture).Opportunities.map(item => item.href), ['/opportunities/' + source.slug]);
+  }
+  assert.deepEqual(groupSearch('Singapore', withFixture).Opportunities, []);
+});
+
+test('global search ranks an exact CA alias before four opportunity substring matches', () => {
+  const source = opportunitiesV2.find(item => item.slug === 'siemens-energy-graduate-engineer-2e31b6f5');
+  const canada = { ...source, slug: 'canada-role', locations: ['CA'], locationDetails: [{ city: 'Toronto', country: 'CA', region: 'North America' }], locationDisplayText: 'Toronto, Canada' };
+  const others = Array.from({ length: 4 }, (_, i) => ({ ...source, slug: 'other-' + i, title: 'Calibration engineer' }));
+  const fixture = { ...collections, opportunities: [...others, canada] };
+  assert.deepEqual(groupSearch(' CA ', fixture).Opportunities.map(item => item.href), [
+    '/opportunities/canada-role',
+    '/opportunities/other-0',
+    '/opportunities/other-1',
+    '/opportunities/other-2',
+  ]);
 });
 
 test('V1 geography is coherent and Global is not modelled as a place', () => {
@@ -452,4 +544,12 @@ test('employer mix deals one match per employer at a time without losing roles o
   assert.deepEqual(sortOpportunities(rows.slice(0, 2), 'mix'), rows.slice(0, 2));
   assert.deepEqual(sortOpportunities(rows, 'recent'), rows);
   assert.deepEqual(sortOpportunities([], 'mix'), []);
+});
+
+test('a newer verification warning cannot take the first slot for that employer', () => {
+  const rows = ['A', 'B', 'B', 'A'].map((companyName, index) => ({
+    id: String(index), companyName, dateAdded: '2026-01-0' + (6 - index),
+    recordKind: 'public', sourceAvailability: index === 0 ? 'warning' : 'active',
+  }));
+  assert.deepEqual(sortOpportunities(rows, 'mix').map(r => r.id), ['1', '3', '2', '0']);
 });

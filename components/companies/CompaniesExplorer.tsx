@@ -248,8 +248,9 @@ export function CompaniesExplorer() {
           {active && (
             <div className="active-filter-list">
               {query && (
-                <button onClick={() => updateQuery('')}>
-                  “{query}”<X />
+                <button aria-label="Clear company search" onClick={() => updateQuery('')}>
+                  <span className="company-query-chip">“{query}”</span>
+                  <X aria-hidden="true" />
                 </button>
               )}
               {Object.entries(filters)

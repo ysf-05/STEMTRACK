@@ -7,11 +7,13 @@ import {
   filterOpportunities,
   filtersFromSearchParams,
   filtersToSearchParams,
+  recentVerificationLabel,
+  recentAdditionLabel,
   type OpportunityFilters,
   type OpportunitySort,
 } from '@/lib/filters';
 import { locationLabel } from '@/lib/geography';
-import { usePublicOpportunities } from './OpportunityDataProvider';
+import { useCatalogue } from './OpportunityDataProvider';
 
 const key = 'stemtrack:searches:v1';
 type Search = { query: string; seen: string[] };
@@ -107,32 +109,36 @@ export function SaveSearch({
 
 export function SavedSearches() {
   const { items, error, write } = useSearches();
-  const catalogue = usePublicOpportunities();
+  const { items: catalogue, failed } = useCatalogue(items.length > 0);
   if (!items.length) return null;
   return (
     <section className="track-module search-shelf">
       <h2>Saved searches</h2>
-      <p>New matches appear here when you return on this browser.</p>
+      {catalogue ? (
+        <p>New matches appear here when you return on this browser.</p>
+      ) : (
+        <p>{failed ? 'New matches are unavailable right now.' : 'Checking for new matches…'}</p>
+      )}
       {error && <p role="alert">{error}</p>}
       {items.map(({ query, seen }) => {
         const params = new URLSearchParams(query);
         const filters = filtersFromSearchParams(params);
         const label = Array.from(params.entries())
           .filter(([k]) => k !== 'sort')
-          .map(([k, v]) => (k === 'location' ? locationLabel(v) : v))
+          .map(([k, v]) => k === 'location' ? locationLabel(v) : k === 'verified' && v === '7d' ? recentVerificationLabel : k === 'added' && v === '7d' ? recentAdditionLabel : v)
           .join(' · ');
-        const rows = filterOpportunities(catalogue, filters);
+        const rows = catalogue ? filterOpportunities(catalogue, filters) : null;
         const previous = new Set(seen);
-        const added = rows.filter((row) => !previous.has(row.id));
+        const added = rows?.filter((row) => !previous.has(row.id)) ?? [];
         return (
           <div key={query} className="search-watch">
             <AppLink href={'/opportunities?' + query}>
               {label}
               <ArrowUpRight size={16} />
             </AppLink>
-            <span>
+            {rows && <span>
               {rows.length} {rows.length === 1 ? 'match' : 'matches'}
-            </span>
+            </span>}
             <button
               type="button"
               aria-label={'Remove search ' + label}
@@ -140,7 +146,7 @@ export function SavedSearches() {
             >
               <Trash2 size={16} />
             </button>
-            {added.length > 0 && (
+            {rows && added.length > 0 && (
               <details>
                 <summary>{added.length} new since last check</summary>
                 {added.map((row) => (
