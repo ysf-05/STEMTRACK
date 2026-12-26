@@ -1,4 +1,4 @@
-import {isEditoriallyExcluded} from './opportunities/editorial-exclusions.ts';
+import { isEditoriallyExcluded } from './opportunities/editorial-exclusions.ts';
 import type { Opportunity, OpportunityStatus, Preferences } from '@/data/types';
 import { isPublishableOpportunity } from './opportunities/schema.ts';
 
@@ -85,7 +85,8 @@ export function filterOpportunities(
     const category =
       q || filters.category ? opportunityRoleCategory(item) : undefined;
     return (
-      !isEditoriallyExcluded(item) && inUniversityScope(item) &&
+      !isEditoriallyExcluded(item) &&
+      inUniversityScope(item) &&
       (filters.status ||
         !['Closed', 'Needs verification'].includes(
           opportunityStatus(item, now),
@@ -145,7 +146,13 @@ export function mixEmployers(recent: readonly Opportunity[]): Opportunity[] {
     (rounds[index] ??= []).push(item);
     occurrences.set(key, index + 1);
   }
-  return rounds.flat();
+  const ordered = rounds.flat();
+  const warning = (row: Opportunity) =>
+    row.recordKind === 'public' && row.sourceAvailability === 'warning';
+  return [
+    ...ordered.filter((row) => !warning(row)),
+    ...ordered.filter(warning),
+  ];
 }
 
 export function sortOpportunities(
@@ -165,12 +172,30 @@ export function sortOpportunities(
       )
       .map(({ item }) => item);
   }
-  return [...items].sort((a, b) =>
-    sort === 'recent'
-      ? opportunityDate(b).localeCompare(opportunityDate(a)) ||
-        a.id.localeCompare(b.id)
-      : (a.deadline ?? '9999-12-31').localeCompare(b.deadline ?? '9999-12-31'),
+  if (sort === 'deadline')
+    return [...items].sort((a, b) =>
+      (a.deadline ?? '9999-12-31').localeCompare(b.deadline ?? '9999-12-31'),
+    );
+  // Keep the original date order. Break ties within an intake across employers
+  // so one multi-office campaign can't occupy the whole first screen.
+  const recent = [...items].sort(
+    (a, b) =>
+      opportunityDate(b).localeCompare(opportunityDate(a)) ||
+      a.id.localeCompare(b.id),
   );
+  const result: Opportunity[] = [];
+  for (let i = 0; i < recent.length;) {
+    let end = i + 1;
+    while (
+      end < recent.length &&
+      opportunityDate(recent[end]) === opportunityDate(recent[i])
+    )
+      end++;
+    if (end === i + 1) result.push(recent[i]);
+    else result.push(...mixEmployers(recent.slice(i, end)));
+    i = end;
+  }
+  return result;
 }
 
 export function filtersFromSearchParams(

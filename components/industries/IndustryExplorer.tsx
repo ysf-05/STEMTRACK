@@ -1,4 +1,5 @@
 'use client';
+import { recentlyVerified } from '@/lib/opportunities/freshness';
 import { useInitialQuery } from '@/hooks/use-initial-query';
 import { useState } from 'react';
 import { ArrowUpRight, ArrowRight } from 'lucide-react';
@@ -19,6 +20,7 @@ export function IndustryExplorer({
   const params = useInitialQuery();
   const [subject, pick] = useState(params.get('field') ?? field);
   const [style, change] = useState(params.get('work') ?? work);
+  const now = new Date();
   const catalogue = usePublicOpportunities().filter((x) =>
     isCurrentPublicOpportunity(x),
   );
@@ -39,14 +41,21 @@ export function IndustryExplorer({
           x.industries.includes(industry.name) &&
           (!subject || x.stemFields.includes(subject)),
       );
-      return { industry, paths, jobs };
+      return {
+        industry,
+        paths,
+        jobs,
+        fresh: jobs.filter((job) => recentlyVerified(job, now)).length,
+        employers: new Set(jobs.map((j) => j.companyName)).size,
+      };
     })
     .filter(
       (g) =>
         g.paths.length ||
+        (!style && g.jobs.length > 0) ||
         (!style && (!subject || g.industry.stemFields.includes(subject))),
     )
-    .sort((a, b) => b.jobs.length - a.jobs.length);
+    .sort((a, b) => b.fresh - a.fresh || b.jobs.length - a.jobs.length);
   function set(f: string, w: string) {
     pick(f);
     change(w);
@@ -64,8 +73,8 @@ export function IndustryExplorer({
       <section className="pagehero industries-hero">
         <h1>Industries</h1>
         <p>
-          Explore careers by subject and work style, then check openings in each
-          industry.
+          Subject filters openings and careers. Work style narrows the career
+          paths.
         </p>
       </section>
       <section className="frame sectors">
@@ -101,7 +110,7 @@ export function IndustryExplorer({
         </p>
         {!sectors.length && <p>Try a different work style or subject.</p>}
         <div className="sector-grid">
-          {sectors.map(({ industry, paths, jobs }) => (
+          {sectors.map(({ industry, paths, jobs, fresh, employers }) => (
             <article key={industry.id}>
               <Link href={'/industries/' + industry.slug}>
                 <h2>
@@ -110,6 +119,29 @@ export function IndustryExplorer({
                 </h2>
               </Link>
               <p>{industry.summary}</p>
+              {employers > 0 && (
+                <div className="intake-details">
+                  <span>
+                    {employers} {employers === 1 ? 'employer' : 'employers'}
+                  </span>
+                  {fresh ? (
+                    <Link
+                      href={
+                        '/opportunities?' +
+                        new URLSearchParams({
+                          industry: industry.name,
+                          ...(subject ? { field: subject } : {}),
+                          verified: '7d',
+                        })
+                      }
+                    >
+                      {fresh} verified in 7 days ↗
+                    </Link>
+                  ) : (
+                    <span>Awaiting fresh checks</span>
+                  )}
+                </div>
+              )}
               <details>
                 <summary>{paths.length} related career paths</summary>
                 {paths.map((c) => (

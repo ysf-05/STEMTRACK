@@ -1,0 +1,236 @@
+.sky .intake-link {
+  display: inline-block;
+  margin-inline-start: 12px;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+  text-underline-offset: 4px;
+  font-size: 14px;
+}
+.intake-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  font-size: 13px;
+  color: var(--muted);
+  padding-block: 6px;
+}
+.intake-details a {
+  color: var(--accent);
+  font-weight: 600;
+  line-height: 2;
+}
+.intake-details a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.games-page .game-rack {
+  gap: 16px;
+}
+.games-page .game-rack .game-launch {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 6px;
+  padding: 0 22px 21px;
+  border-radius: 20px;
+  align-items: end;
+  background:
+    radial-gradient(
+      ellipse at 51% 17%,
+      color-mix(in srgb, var(--tone) 24%, transparent),
+      transparent 67%
+    ),
+    color-mix(in srgb, var(--tone) 8%, #071419);
+  box-shadow: inset 0 1px 0 #fff1;
+  transition:
+    transform 0.23s ease-out,
+    border-color 0.23s;
+}
+.games-page .game-launch::before {
+  mask-image: linear-gradient(#000 20%, transparent 69%);
+  background-size: 14px 14px;
+  opacity: 0.26;
+}
+.games-page .game-launch .playfield {
+  position: relative;
+  grid-column: 1/-1;
+  display: grid;
+  place-items: center;
+  height: clamp(154px, 15vw, 220px);
+  isolation: isolate;
+}
+.playfield:before,
+.playfield:after {
+  content: '';
+  position: absolute;
+  width: 53%;
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in srgb, var(--tone) 19%, transparent);
+  border-radius: 50%;
+  transform: rotate(-20deg) scale(1.7, 0.42);
+  transition: transform 0.5s;
+  z-index: -1;
+}
+.playfield:after {
+  transform: rotate(-20deg) scale(1.95, 0.51);
+  opacity: 0.53;
+}
+.games-page .game-rack .game-art {
+  width: clamp(118px, 11vw, 163px);
+  filter: drop-shadow(0 10px 18px #080e164d);
+  transition: transform 0.34s cubic-bezier(0.2, 0.95, 0.4, 1.5);
+}
+.games-page .game-launch strong {
+  font-size: clamp(22px, 2vw, 30px);
+  letter-spacing: -0.04em;
+}
+.games-page .game-launch .aim {
+  display: block;
+  color: #fffc;
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.games-page .game-launch small {
+  margin-top: 19px;
+  color: var(--tone);
+  font-weight: 650;
+  font-size: 14px;
+}
+.games-page .game-rack .game-launch i {
+  display: grid;
+  width: 35px;
+  height: 35px;
+  color: #12231d;
+  background: var(--tone);
+  transition: transform 0.23s;
+}
+.games-page .scorebook > div {
+  grid-template-columns: 1fr 1.5fr 0.75fr 0.5fr;
+}
+.scorebook .week-dots {
+  --tone: #53ebaa;
+  display: flex;
+  gap: 5px;
+  background: none;
+}
+.week-dots.game-sum {
+  --tone: #b099ff;
+}
+.week-dots.game-signal {
+  --tone: #ffc16d;
+}
+.week-dots > span {
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.week-dots > span:last-child {
+  outline: 1px solid currentColor;
+}
+.week-dots > span.played {
+  background: var(--tone);
+}
+.week-dots > span.played span {
+  color: #102c20;
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .games-page .game-launch:is(:hover, :focus-visible) {
+    transform: translateY(-4px);
+  }
+  .games-page .game-launch:is(:hover, :focus-visible) i {
+    transform: translateX(3px);
+  }
+  .games-page .game-launch:is(:hover, :focus-visible) .playfield:before {
+    transform: rotate(12deg) scale(1.6, 0.53);
+  }
+  .games-page .game-launch:is(:hover, :focus-visible) .game-art {
+    transform: scale(1.1) rotate(-6deg);
+  }
+}
+@media (max-width: 1050px) {
+  .games-page .game-rack .game-launch {
+    padding: 0 15px 15px;
+  }
+}
+@media (max-width: 850px) {
+  .games-page .game-rack {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .games-page .game-rack .game-launch {
+    grid-template-columns: minmax(80px, 28%) 1fr auto;
+    align-items: center;
+    padding: 14px 14px 14px 6px;
+    gap: 11px;
+  }
+  .games-page .game-launch .playfield {
+    grid-column: auto;
+    height: 100px;
+  }
+  .games-page .game-rack .game-art {
+    width: 95%;
+    max-width: 110px;
+  }
+  .games-page .game-launch small {
+    margin-top: 7px;
+  }
+  .games-page .game-launch .aim {
+    font-size: 12px;
+  }
+  .games-page .game-launch strong {
+    font-size: 19px;
+  }
+  .games-page .scorebook > div {
+    grid-template-columns: 1fr auto auto;
+    gap: 10px;
+    padding-block: 14px;
+    font-size: 13px;
+  }
+  .scorebook .week-dots {
+    grid-row: 2;
+    grid-column: 1/-1;
+    gap: 8px;
+  }
+  .sky .intake-link {
+    display: block;
+    margin: 5px 0 0;
+    width: fit-content;
+  }
+}
+@media (max-width: 450px) {
+  .games-page .game-rack .game-launch {
+    grid-template-columns: 30% 1fr;
+  }
+  .games-page .game-rack .game-launch i {
+    display: none;
+  }
+}
+
+.role-lens button small {
+  grid-column: 1/-1;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.catalogue .role-lens button {
+  gap: 6px 9px;
+}
+@media (min-width: 851px) {
+  .progress-ascent {
+    mask-image: linear-gradient(to right, transparent, #000 19%);
+  }
+}
+@media (max-width: 850px) {
+  .ascent[data-step='0'] .progress-ascent {
+    top: 65%;
+  }
+  .ascent .ascent-view:after {
+    background: linear-gradient(0deg, var(--paper), transparent 36%);
+  }
+}

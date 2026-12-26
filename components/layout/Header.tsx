@@ -34,7 +34,7 @@ const nav = [
   ['Companies', '/companies', Building2],
   ['Arcade', '/games', Gamepad2],
 ] as const;
-export function Header({ pathname = '' }: { pathname?: string }) {
+export function Header({ pathname = '', trailStep }: { pathname?: string; trailStep?:number }) {
   const savedCount = useSavedItems().opportunityIds.length;
   const savedBadge = savedCount > 0 && (
     <span className="rail-count" key={savedCount}>
@@ -76,7 +76,7 @@ export function Header({ pathname = '' }: { pathname?: string }) {
           >
             <Mountain aria-hidden /> Path Finder
           </Link>
-          <TrailMap />
+          <TrailMap step={trailStep} />
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger className="menu-button" aria-label="Open navigation">
               <Menu />
@@ -117,7 +117,7 @@ export function Header({ pathname = '' }: { pathname?: string }) {
                 Find my path
                 <Compass />
               </SheetClose>
-              <TrailMap />
+              <TrailMap step={trailStep} />
             </SheetContent>
           </Sheet>
         </div>

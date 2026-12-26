@@ -8,11 +8,13 @@ export function CompanyCard({
   company,
   featured,
   openings,
+  intake,
   query,
 }: {
   company: Company;
   featured?: boolean;
   openings?: number;
+  intake?: { students: number; fresh: number };
   query?: Record<string, string>;
 }) {
   const isFeatured = featured ?? company.featured;
@@ -45,16 +47,39 @@ export function CompanyCard({
           <Tag key={item}>{item}</Tag>
         ))}
       </div>
+      {intake && (
+        <div className="intake-details">
+          {intake.fresh ? (
+            <Link href={'/opportunities?' + params + '&verified=7d'}>
+              {intake.fresh} verified in 7 days ↗
+            </Link>
+          ) : (
+            <span>Awaiting fresh checks</span>
+          )}
+          {intake.students > 0 && (
+            <Link href={'/opportunities?' + params + '&stage=Undergraduate'}>
+              {intake.students} undergraduate ↗
+            </Link>
+          )}
+        </div>
+      )}
       <dl className="company-card__facts">
         <div>
           <dt>STEM backgrounds</dt>
           <dd>{company.stemFields.slice(0, 4).join(' · ')}</dd>
         </div>
         <div>
-          <dt>Regions</dt>
+          <dt>Locations</dt>
           <dd className="company-location">
             <MapPin />
-            {company.locations.slice(0, 4).join(' · ')}
+            {[
+              ...new Set(
+                company.locationDetails?.map((place) => place.country) ??
+                  company.locations,
+              ),
+            ]
+              .slice(0, 4)
+              .join(' · ')}
           </dd>
         </div>
       </dl>

@@ -1,4 +1,5 @@
 'use client';
+import {thisWeek} from '@/lib/opportunities/freshness';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppLink as Link } from '@/components/shared/AppLink';
@@ -57,7 +58,7 @@ function useTrailImage() {
     const node = trail.current;
     if (!node) return;
     function show() {
-      node?.style.setProperty('--trail-image', 'url(/trail.webp)');
+      node?.style.setProperty('--trail-image', 'url(/switchbacks.webp)');
     }
     if (!('IntersectionObserver' in window)) return show();
     const observer = new IntersectionObserver(
@@ -95,6 +96,7 @@ export function Home() {
       ),
     [catalogue, now],
   );
+  const added = useMemo(()=>active.filter(row=>thisWeek(row.dateAdded,now)).length,[active,now]);
   const { employers, counts } = useMemo(
     () => ({
       employers: new Set(active.map((r) => r.companyName)).size,
@@ -159,6 +161,7 @@ export function Home() {
           <p>
             <b>{items ? active.length : '—'}</b> STEM opportunities at{' '}
             <b>{items ? employers : '—'}</b> employers
+            {items && added>0 && <Link className="intake-link" href="/opportunities?added=7d&sort=mix">{added} added in 7 days ↗</Link>}
           </p>
           <search>
             <form className="omni" action="/opportunities">

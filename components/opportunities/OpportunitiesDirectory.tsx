@@ -1,4 +1,5 @@
 'use client';
+import {recentlyVerified, thisWeek} from '@/lib/opportunities/freshness';
 
 import {
   lazy,
@@ -94,6 +95,7 @@ export function OpportunitiesDirectory({
     () => searchParams.get('matches') === '1',
   );
   const [watch,setWatch]=useState(()=>searchParams.get('view')==='programmes');
+  const [addedOnly,setAddedOnly]=useState(()=>searchParams.get('added')==='7d');
   const [freshOnly,setFreshOnly]=useState(()=>searchParams.get('verified')==='7d');
   const [requestedPage, setPage] = useState(() => {
     const number = Number(searchParams.get('page'));
@@ -106,17 +108,16 @@ export function OpportunitiesDirectory({
   const list = useRef<HTMLDivElement>(null);
   const previousView = useRef({ filters, sort });
   const selected = useMemo(() => {
-    const pool=freshOnly?catalogue.filter(item=>{
-      const verified=Date.parse(item.lastVerified??'')
-      return item.sourceAvailability!=='warning' && isCurrentPublicOpportunity(item,now) && verified<=now.getTime() && now.getTime()-verified<7*86400000
-    }):catalogue
+    const pool = freshOnly || addedOnly ? catalogue.filter(item =>
+      (!freshOnly || recentlyVerified(item,now)) && (!addedOnly || thisWeek(item.dateAdded,now)) && isCurrentPublicOpportunity(item,now)
+    ) : catalogue;
     if (!personal) return pool;
     if (!preferences) return [];
     return selectOpportunityMatches(
       pool.filter((o) => isCurrentPublicOpportunity(o, now)),
       preferences,
     ).map((m) => m.item);
-  }, [catalogue, now, personal, preferences, freshOnly]);
+  }, [catalogue, now, personal, preferences, freshOnly, addedOnly]);
   const results = useMemo(() => {
     const subset = filterOpportunities(selected, filters, now);
     if (personal && sort === 'relevance') return subset;
@@ -135,14 +136,16 @@ export function OpportunitiesDirectory({
       ? filterOpportunities(selected, { ...filters, category: undefined }, now)
       : results;
     const counts = new Map<RoleCategory, number>();
+    const fresh = new Map<RoleCategory, number>();
     for (const row of rows) {
       const group = opportunityRoleCategory(row);
+      if (group && row.recordKind==='public' && recentlyVerified(row,now)) fresh.set(group,(fresh.get(group)??0)+1);
       if (group) counts.set(group, (counts.get(group) ?? 0) + 1);
     }
     return (Object.keys(roleCategories) as RoleCategory[]).flatMap((key) => {
       const size = counts.get(key) ?? 0;
       return size || key === filters.category
-        ? [{ key, size, share: size / Math.max(rows.length, 1) }]
+        ? [{ key, size, verified:fresh.get(key)??0, share: size / Math.max(rows.length, 1) }]
         : [];
     });
   }, [selected, filters, now, results]);
@@ -159,6 +162,7 @@ export function OpportunitiesDirectory({
     if (personal) params.set('matches', '1');
     if (page > 1) params.set('page', String(page));
     if(watch)params.set('view','programmes')
+    if(addedOnly)params.set('added','7d')
     if(freshOnly)params.set('verified','7d')
     const query = params.toString();
     window.history.replaceState(
@@ -166,7 +170,7 @@ export function OpportunitiesDirectory({
       '',
       query ? `/opportunities?${query}` : '/opportunities',
     );
-  }, [filters, sort, personal, page, watch, freshOnly]);
+  }, [filters, sort, personal, page, watch, freshOnly, addedOnly]);
   useLayoutEffect(() => {
     const previous = previousView.current;
     previousView.current = { filters, sort };
@@ -198,6 +202,7 @@ export function OpportunitiesDirectory({
   };
   const clear = () => {
     setPersonal(false);
+    setAddedOnly(false);
     setFreshOnly(false);
     setFilters(emptyOpportunityFilters);
     setPage(1);
@@ -326,7 +331,7 @@ export function OpportunitiesDirectory({
           className="role-lens"
           aria-label="Filter matches by role category"
         >
-          {groups.map(({ key, size, share }) => (
+          {groups.map(({ key, size, share, verified }) => (
             <button
               type="button"
               key={key}
@@ -341,6 +346,7 @@ export function OpportunitiesDirectory({
               <i aria-hidden="true">
                 <span style={{ transform: 'scaleX(' + share + ')' }} />
               </i>
+              {!freshOnly && <small>{verified} verified in 7 days</small>}
             </button>
           ))}
         </fieldset>
@@ -351,6 +357,7 @@ export function OpportunitiesDirectory({
             {count} {count === 1 ? 'opportunity' : 'opportunities'}
           </span>
         </strong>
+        <button className="recent-checks" aria-pressed={addedOnly} onClick={()=>{setAddedOnly(!addedOnly);setPage(1)}}>Added in last 7 days</button>
         <button className="recent-checks" aria-pressed={freshOnly} onClick={()=>{setFreshOnly(!freshOnly);setPage(1)}}>Verified in last 7 days</button>
         {active.map(([key, value]) => (
           <button
