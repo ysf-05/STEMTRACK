@@ -78,3 +78,58 @@ test('only the heartbeat endpoint asks for monitoring state and it tolerates dow
     'https://catalogue.example/rest/v1/rpc/stemtrack_catalogue_health',
   );
 });
+
+test('retired staging previews read only the validated public cache and never inherit Live', async (t) => {
+  const local = {
+    ...config,
+    SUPABASE_URL: 'https://fnadzysokkdvolnrnzbo.supabase.co',
+  };
+  const origin = t.mock.method(globalThis, 'fetch', async () => {
+    throw Error('unexpected network access');
+  });
+  let current = { at: Date.now(), records };
+  const keys = [];
+  const store = {
+    get: async (k) => {
+      keys.push(k);
+      return JSON.stringify(current);
+    },
+    put: async () => {
+      throw Error('unexpected cache write');
+    },
+  };
+  const req = (path) =>
+    new Request('https://preview-stemtrack.example.workers.dev/api/' + path);
+  const serve = (path) =>
+    catalogueResponse(req(path), { ...local, PUBLIC_CATALOGUE_CACHE: store });
+  assert.deepEqual(await (await serve('catalogue')).json(), records);
+  assert.equal(await (await serve('catalogue-health')).json(), null);
+  assert.deepEqual(keys, [
+    'public-v3:https://udyoobilapdbbtyvptjs.supabase.co',
+  ]);
+  for (const value of [
+    { at: Date.now() + 60000, records },
+    { at: Date.now() - 86400000, records },
+    { at: Date.now(), records: [...records, records[0]] },
+  ]) {
+    current = value;
+    assert.equal((await serve('catalogue')).status, 503);
+  }
+  assert.equal(origin.mock.callCount(), 0);
+  const { previewSnapshot } =
+    await import('../lib/opportunities/preview-snapshot.ts');
+  assert.equal(
+    previewSnapshot(new URL('https://stemtrack.org'), {
+      ...local,
+      PUBLIC_CATALOGUE_CACHE: store,
+    }),
+    undefined,
+  );
+  assert.equal(
+    previewSnapshot(new URL(req('catalogue').url), {
+      ...config,
+      PUBLIC_CATALOGUE_CACHE: store,
+    }),
+    undefined,
+  );
+});

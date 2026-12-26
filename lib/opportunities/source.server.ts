@@ -9,7 +9,10 @@ import {
   resolveOpportunitySource,
   type OpportunitySourceConfig,
 } from './source-config.ts';
-import { requestOpportunitySnapshot } from './request-context.ts';
+import {
+  requestOpportunitySnapshot,
+  usingPreviewSnapshot,
+} from './request-context.ts';
 import { isProductionDeployment } from '../site-config';
 
 /**
@@ -38,5 +41,5 @@ export const loadOpportunityRepository = cache(async () => {
 /** Optional monitoring metadata must never make the Tracker unavailable. */
 export const loadOpportunityMonitoring = cache(async () => {
   const config = env as OpportunitySourceConfig;
-  return readHeartbeat(config);
+  return usingPreviewSnapshot() ? null : readHeartbeat(config);
 });
