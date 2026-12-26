@@ -50,6 +50,40 @@ test('student queries merge overlaps and account for every linked posting even o
   assert.deepEqual(reconcileSource(state, result, tracked), state);
 });
 
+test('recover summer and market-specific interns without adding a global intern scan', async () => {
+  for (const [board, term, region] of [
+    ['ramboll', 'summer', null],
+    ['bosch', 'intern', 'us'],
+    ['sgs', 'intern', 'us'],
+    ['eurofins', 'intern', 'us'],
+    ['intuitive', 'intern', 'us'],
+    ['abbvie', 'intern', 'sa'],
+  ]) {
+    const result = await collectSubscription(board, new Set(), async (url) => {
+      const params = new URL(url).searchParams;
+      const extra = params.get('q') === term;
+      assert.equal(params.get('country'), extra ? region : null);
+      return list(
+        extra
+          ? [
+              {
+                ...job('42'),
+                name: 'Microbiology Intern',
+                location: { country: region ?? 'us' },
+                company: { identifier: sources[board].board },
+              },
+            ]
+          : [],
+      );
+    });
+    assert.equal(result.complete, true, result.error);
+    assert.deepEqual(
+      result.postings.map((j) => j.id),
+      ['42'],
+    );
+  }
+});
+
 test('a blocked, incomplete or unrecognised subscription never supplies closure evidence', async () => {
   const base = reconcileSource(
     { observations: [] },

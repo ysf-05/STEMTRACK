@@ -367,6 +367,18 @@ export const targetedBoards = new Set([
   'intuitive',
 ]);
 
+// An unscoped 'intern' also matches 'internal' and 'international' on this
+// provider. Supplement only the boards/markets with demonstrated missed roles.
+// These filters are a discovery hint. Location and eligibility still come from
+// each vacancy. Every monitored ID is checked regardless of these terms.
+const internMarkets = new Map([
+  ['bosch', 'us'],
+  ['sgs', 'us'],
+  ['eurofins', 'us'],
+  ['intuitive', 'us'],
+  ['abbvie', 'sa'],
+]);
+
 export async function collectSubscription(
   source: string,
   monitored: ReadonlySet<string>,
@@ -383,6 +395,9 @@ export async function collectSubscription(
     'graduate',
     String(today.getUTCFullYear() + (today.getUTCMonth() >= 7 ? 1 : 0)),
   ];
+  if (source === 'ramboll') terms.push('summer');
+  const market = internMarkets.get(source);
+  if (market) terms.push('intern');
   const posts = new Map<string, Posting>();
   const negatives: string[] = [];
   let scanned = 0,
@@ -394,6 +409,8 @@ export async function collectSubscription(
         (url, options) => {
           const endpoint = new URL(url instanceof Request ? url.url : url);
           endpoint.searchParams.set('q', term);
+          if (market && term === 'intern')
+            endpoint.searchParams.set('country', market);
           return fetcher(endpoint.href, options);
         },
         config,
@@ -456,7 +473,7 @@ export async function collectSubscription(
       complete: true,
       postings: [...posts.values()],
       subscription: {
-        scope: terms.join('|'),
+        scope: terms.join('|') + (market ? '@' + market : ''),
         negatives,
         scanned,
         lookups,
