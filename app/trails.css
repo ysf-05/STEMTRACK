@@ -234,3 +234,48 @@
     background: linear-gradient(0deg, var(--paper), transparent 36%);
   }
 }
+
+/* Keep both numeric columns fully visible at phone widths. */
+@media (max-width: 760px) {
+  .catalogue .role-lens {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
+  }
+  .catalogue .role-lens button {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 1fr auto auto;
+    align-items: end;
+    gap: 4px;
+  }
+  .catalogue .role-lens button > span {
+    overflow-wrap: anywhere;
+  }
+  .company-directory .company-filter-selects {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .company-directory .company-filter-selects label {
+    min-width: 0;
+  }
+  .company-directory .company-filter-selects label:last-child {
+    grid-column: 1/-1;
+  }
+}
+[data-theme='light']
+  main
+  :is(.station-banner, .pagehero, .workspace-hero)
+  p:last-of-type {
+  text-shadow: none;
+}
+@media (min-width: 851px) {
+  .ascent[data-step='2'] .progress-ascent {
+    left: min(76%, calc(100% - 29svh - 25px));
+  }
+  .progress-ascent {
+    transition-property: transform, top, left;
+    transition-duration: 0.92s;
+    transition-timing-function: cubic-bezier(0.33333, 1, 0.66667, 1);
+  }
+}

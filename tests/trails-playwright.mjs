@@ -110,7 +110,16 @@ try {
       0,
     );
     console.log('Trail, rail and reduced motion passed', width);
+    await page.evaluate(() => {
+      const day = Math.floor(Date.now() / 86400000);
+      localStorage.setItem(
+        'stemtrack:sum:v1',
+        JSON.stringify({ day: day - 1, streak: 2 }),
+      );
+    });
     await go('/games');
+    await el('.week-dots.game-sum .played').first().waitFor();
+    assert.equal(await el('.week-dots.game-sum .played').count(), 2);
     await el('.games-page .game-launch').first().waitFor();
     await shot('arcade');
     assert.equal(await el('.week-dots>span').count(), 21);
@@ -123,6 +132,12 @@ try {
     await el('.theme-toggle:visible').first().click();
     await page.waitForFunction(
       () => document.documentElement.dataset.theme === 'light',
+    );
+    assert.equal(
+      await el('.games-hub .station-banner p').evaluate(
+        (e) => getComputedStyle(e).textShadow,
+      ),
+      'none',
     );
     await shot('arcade-light');
     await go('/');
@@ -143,6 +158,11 @@ try {
     await el('.catalogue-row__employer').first().waitFor();
     const initial = parseInt(await el('.catalogue-count-change').textContent());
     await shot('tracker');
+    if (width === 390)
+      assert(
+        await el('.role-lens').evaluate((e) => e.scrollWidth <= e.clientWidth),
+        'clipped category on mobile',
+      );
     await el('.recent-checks').last().click();
     await page.waitForURL(/verified=7d/);
     const verified = parseInt(
@@ -155,6 +175,13 @@ try {
       await link.waitFor();
       const expected = parseInt(await link.innerText());
       await shot(path);
+      if (width === 390 && path === 'companies')
+        assert(
+          await el('.company-filter-selects').evaluate(
+            (e) => e.scrollWidth <= e.clientWidth,
+          ),
+          'clipped company filters',
+        );
       await link.click();
       await page.waitForURL(/verified=7d/);
       await el('.catalogue-row__employer').first().waitFor();
