@@ -1,5 +1,6 @@
 'use client';
-import {isFinanceEmployer} from '@/lib/opportunities/editorial-exclusions';
+import { recentlyVerified } from '@/lib/opportunities/freshness';
+import { isFinanceEmployer } from '@/lib/opportunities/editorial-exclusions';
 import { useMemo, useState } from 'react';
 import { useInitialQuery } from '@/hooks/use-initial-query';
 import { Search, X } from 'lucide-react';
@@ -92,7 +93,11 @@ export function CompaniesExplorer() {
   };
 
   const counts = useMemo(() => {
-    const result = new Map<string, number>();
+    const now = new Date();
+    const result = new Map<
+      string,
+      { total: number; fresh: number; students: number }
+    >();
     for (const row of opportunities) {
       if (!row.companyId || !isCurrentPublicOpportunity(row)) continue;
       if (
@@ -103,7 +108,15 @@ export function CompaniesExplorer() {
       if (filters.industry && !row.industries.includes(filters.industry))
         continue;
       if (filters.field && !row.stemFields.includes(filters.field)) continue;
-      result.set(row.companyId, (result.get(row.companyId) ?? 0) + 1);
+      const facts = result.get(row.companyId) ?? {
+        total: 0,
+        fresh: 0,
+        students: 0,
+      };
+      facts.total++;
+      if (recentlyVerified(row, now)) facts.fresh++;
+      if (row.educationStages.includes('Undergraduate')) facts.students++;
+      result.set(row.companyId, facts);
     }
     return result;
   }, [opportunities, filters]);
@@ -112,23 +125,28 @@ export function CompaniesExplorer() {
       companies
         .filter(
           (company) =>
-            !isFinanceEmployer(company.name)&&(!query ||
+            !isFinanceEmployer(company.name) &&
+            (!query ||
               [company.name, company.shortDescription, ...company.tags]
                 .join(' ')
                 .toLowerCase()
                 .includes(query.toLowerCase())) &&
-            (!filters.industry ||
+            (counts.has(company.id) ||
+              !filters.industry ||
               company.industries.includes(filters.industry)) &&
             (!filters.location ||
               locationMatches(filters.location, [
                 ...employerCountries(company),
                 ...(hiringCountries.get(company.id) ?? []),
               ])) &&
-            (!filters.field || company.stemFields.includes(filters.field)),
+            (counts.has(company.id) ||
+              !filters.field ||
+              company.stemFields.includes(filters.field)),
         )
         .sort((a, b) =>
           sort === 'open'
-            ? (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0) ||
+            ? (counts.get(b.id)?.fresh ?? 0) - (counts.get(a.id)?.fresh ?? 0) ||
+              (counts.get(b.id)?.total ?? 0) - (counts.get(a.id)?.total ?? 0) ||
               a.name.localeCompare(b.name)
             : sort === 'az'
               ? a.name.localeCompare(b.name)
@@ -221,7 +239,7 @@ export function CompaniesExplorer() {
                 value={sort}
                 onChange={(event) => updateSort(event.target.value as Sort)}
               >
-                <option value="open">Most opportunities</option>
+                <option value="open">Recently verified roles</option>
                 <option value="featured">Featured first</option>
                 <option value="az">A–Z</option>
               </select>
@@ -230,8 +248,9 @@ export function CompaniesExplorer() {
           {active && (
             <div className="active-filter-list">
               {query && (
-                <button onClick={() => updateQuery('')}>
-                  “{query}”<X />
+                <button aria-label="Clear company search" onClick={() => updateQuery('')}>
+                  <span className="company-query-chip">“{query}”</span>
+                  <X aria-hidden="true" />
                 </button>
               )}
               {Object.entries(filters)
@@ -256,7 +275,8 @@ export function CompaniesExplorer() {
             <CompanyCard
               key={company.id}
               company={company}
-              openings={counts.get(company.id) ?? 0}
+              openings={counts.get(company.id)?.total ?? 0}
+              intake={counts.get(company.id)}
               query={filters}
             />
           ))}

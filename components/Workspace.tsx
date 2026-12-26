@@ -1,4 +1,5 @@
 'use client';
+import { useState } from 'react';
 import type { PublicOpportunity } from '@/data/types';
 import type { MonitoringHeartbeat } from '@/lib/opportunities/monitoring';
 import { useWorkspaceNavigation } from '@/hooks/use-workspace-navigation';
@@ -30,11 +31,8 @@ import { companies } from '@/data/companies';
 import { insightsV2 } from '@/data/insights';
 
 const cataloguePages: Record<string, string> = {
-  '/opportunities': 'Tracker',
   '/companies': 'Companies',
   '/industries': 'Industries',
-  '/personalise': 'Path Finder',
-  '/my-track': 'My Track',
 };
 
 function Missing() {
@@ -66,6 +64,7 @@ export function Workspace({
     catalogue,
     initialOpportunity,
   );
+  const [ascent,track]=useState({visit,step:0});
   const [, section, slug] = pathname.split('/');
   const deferred = process.env.STEMTRACK_BROWSER_CATALOGUE === '1';
   let page: React.ReactNode;
@@ -105,7 +104,7 @@ export function Workspace({
   else if (section === 'insights' && slug) {
     const item = insightsV2.find((value) => value.slug === slug);
     page = item ? <InsightArticle insight={item} /> : <Missing />;
-  } else if (pathname === '/personalise') page = <PersonalisationFlow />;
+  } else if (pathname === '/personalise') page = <PersonalisationFlow onStep={step=>track({visit,step})} />;
   else if (pathname === '/my-track') page = <PersonalisationFlow trackMode />;
   else if (
     ['/about', '/methodology', '/privacy', '/contact'].includes(pathname)
@@ -118,7 +117,7 @@ export function Workspace({
   return (
     <>
       <div className="landscape" aria-hidden="true" />
-      <Header pathname={pathname} />
+      <Header pathname={pathname} trailStep={pathname==='/personalise' ? (ascent.visit===visit?ascent.step:0) : undefined}/>
       <main
         tabIndex={-1}
         key={visit}

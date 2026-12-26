@@ -1,3 +1,4 @@
+import { previewSnapshot } from './preview-snapshot.ts';
 import type { OpportunityRepository } from './repository.ts';
 import { readHeartbeat } from './heartbeat-reader.ts';
 import {
@@ -13,7 +14,8 @@ export async function catalogueResponse(
   config: OpportunitySourceConfig,
   edge: Cache | undefined,
 ) {
-  const pathname = new URL(request.url).pathname;
+  const url = new URL(request.url);
+  const pathname = url.pathname;
   if (pathname !== '/api/catalogue' && pathname !== '/api/catalogue-health')
     return null;
   if (request.method !== 'GET' && request.method !== 'HEAD')
@@ -24,21 +26,24 @@ export async function catalogueResponse(
     'X-Content-Type-Options': 'nosniff',
   };
   try {
+    const preview = previewSnapshot(url, config);
     if (pathname === '/api/catalogue-health') {
-      const heartbeat = await readHeartbeat(config);
+      const heartbeat = preview ? null : await readHeartbeat(config);
       return new Response(
         request.method === 'HEAD' ? null : JSON.stringify(heartbeat),
         { headers },
       );
     }
     // Never publish a demo fallback when the live source is unavailable.
-    const repo = await resolveOpportunitySource(
-      { ...config, STEMTRACK_OPPORTUNITY_FAILURE_POLICY: 'error' },
-      [],
-      fetch,
-      console.error,
-      edge,
-    );
+    const repo = preview
+      ? await preview()
+      : await resolveOpportunitySource(
+          { ...config, STEMTRACK_OPPORTUNITY_FAILURE_POLICY: 'error' },
+          [],
+          fetch,
+          console.error,
+          edge,
+        );
     let json = encoded.get(repo);
     if (!json) {
       json = JSON.stringify(repo.listPublic());

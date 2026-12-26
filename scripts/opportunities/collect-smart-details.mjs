@@ -1,6 +1,12 @@
 import { opportunityRoleCategory } from '../../lib/opportunities/role-category.ts';
 import { detailDue } from './scan-efficiency.mjs';
-import { collectSource, sources, pinpointDescription } from './source-pilot.ts';
+import {
+  collectSource,
+  collectSubscription,
+  targetedBoards,
+  sources,
+  pinpointDescription,
+} from './source-pilot.ts';
 import {
   earlyCareerTitle,
   earlyCareerEvidence,
@@ -25,6 +31,20 @@ export function reviewPriority(posting) {
 // Keep full feed membership for closure detection. Narrow the initial
 // review on broad boards to the programmes for which we verified a route.
 export function inIntakeScope(key, title) {
+  if (key === 'tactile-medical')
+    return /data analytics|clinical|biostatistic|biomedical|research/i.test(
+      title,
+    );
+  if (key === 'element-biosciences')
+    return /software|embedded system|bioinformatics|genomics|AI intern/i.test(
+      title,
+    );
+  if (key === 'cell-signaling')
+    return /lab |technology|sustainability/i.test(title);
+  if (key === 'precision-aq')
+    return /medical writing|market access|health economics|clinical/i.test(
+      title,
+    );
   if (key === 'langan-environmental')
     return /\b(?:environmental|ecology|hydrogeology|remediation)\b/i.test(
       title,
@@ -50,39 +70,45 @@ export async function collectSmartDetails(
     if (!Object.hasOwn(sources, key)) throw Error('Unknown employer source');
     const provider = sources[key].provider;
     const inline = new Map();
-    const snapshot = await collectSource(
-      key,
-      async (url, options) => {
-        const response = await fetch(url, options);
-        if (
-          response.ok &&
-          !['smartrecruiters', 'teamtailor'].includes(provider)
-        ) {
-          const data = await response.clone().json();
-          for (const job of Array.isArray(data)
-            ? data
-            : (data.jobs ?? data.data ?? [])) {
-            if (provider === 'ashby' && job.isListed === false) continue;
-            const id =
-              provider === 'ashby'
-                ? new URL(job.jobUrl).pathname.split('/')[2]
-                : String(provider === 'workable' ? job.shortcode : job.id);
-            inline.set(
-              id,
-              provider === 'pinpoint'
-                ? {
-                    descriptionPlain: pinpointDescription(job),
-                    deadline_at: job.deadline_at,
-                  }
-                : job,
-            );
-          }
-        }
-        return response;
-      },
-      sources[key],
-      (id, detail) => inline.set(id, detail),
-    );
+    const direct = new Map();
+    const snapshot =
+      batch && targetedBoards.has(key)
+        ? await collectSubscription(key, monitored, fetch, direct)
+        : await collectSource(
+            key,
+            async (url, options) => {
+              const response = await fetch(url, options);
+              if (
+                response.ok &&
+                !['smartrecruiters', 'teamtailor'].includes(provider)
+              ) {
+                const data = await response.clone().json();
+                for (const job of Array.isArray(data)
+                  ? data
+                  : (data.jobs ?? data.data ?? [])) {
+                  if (provider === 'ashby' && job.isListed === false) continue;
+                  const id =
+                    provider === 'ashby'
+                      ? new URL(job.jobUrl).pathname.split('/')[2]
+                      : String(
+                          provider === 'workable' ? job.shortcode : job.id,
+                        );
+                  inline.set(
+                    id,
+                    provider === 'pinpoint'
+                      ? {
+                          descriptionPlain: pinpointDescription(job),
+                          deadline_at: job.deadline_at,
+                        }
+                      : job,
+                  );
+                }
+              }
+              return response;
+            },
+            sources[key],
+            (id, detail) => inline.set(id, detail),
+          );
     const eligible = (snapshot.complete ? snapshot.postings : []).filter(
       (p) =>
         monitored.has(p.id) ||
@@ -134,7 +160,15 @@ export async function collectSmartDetails(
       complete: snapshot.complete,
       error: snapshot.error,
       method: sources[key].focus ?? 'general-ats',
-      raw: snapshot.postings.length,
+      raw: snapshot.subscription
+        ? snapshot.subscription.scanned + snapshot.subscription.lookups
+        : snapshot.postings.length,
+      ...(snapshot.subscription
+        ? {
+            method: 'student-subscription',
+            exactChecks: snapshot.subscription.lookups,
+          }
+        : {}),
       detailRetrieved: 0,
       detected: snapshot.postings.length,
       earlyCareerCandidates: eligible.length,
@@ -152,11 +186,12 @@ export async function collectSmartDetails(
       // The complete membership is already captured. Request bodies only as
       // review reaches them, so a protected form stops this board's detail I/O.
       batch.feed = metrics;
-      batch.readDetail = smartDetailReader(
-        sources[key].board,
-        capture,
-        metrics,
-      );
+      const read = smartDetailReader(sources[key].board, capture, metrics);
+      batch.readDetail = async (id, health) => {
+        if (!direct.has(id) || health.paused) return read(id, health);
+        metrics.detailRetrieved++;
+        return direct.get(id);
+      };
       continue;
     }
     const reader = smartDetailReader(sources[key].board, capture, metrics);

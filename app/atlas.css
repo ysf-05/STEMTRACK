@@ -844,12 +844,22 @@ body .site-header {
   background: var(--paper);
   pointer-events: none;
 }
+.ascent-view {overflow:hidden;}
 .progress-ascent {
-  position: absolute;
-  inset: 0 0 0 37%;
-  background: url(/trail.webp) center bottom/auto max(175vh, 112vw) no-repeat;
-  transition: background-position 1s cubic-bezier(0.2, 0.72, 0.16, 1);
+  position:absolute; left:76%; width:max(63%,88svh); aspect-ratio:2/3;
+  background:url(/switchbacks.webp) center/100% 100% no-repeat;
+  color:#dbff98; top:var(--view-y);
+  transform:translate(-50%,calc(-1 * var(--focus-y)));
+  transition:transform .92s cubic-bezier(.33333,1,.66667,1),top .92s cubic-bezier(.33333,1,.66667,1);
 }
+.progress-ascent svg {display:block;width:100%;filter:drop-shadow(0 1px 3px #0c1c11a6)}
+.waypoint{position:absolute;display:grid;place-items:center;pointer-events:auto;transform:translate(-50%,-50%);width:44px;height:44px;}
+.waypoint:before{content:'';width:10px;height:10px;background:#173c2d;border:2px solid #fff9d7;border-radius:50%;box-shadow:0 1px 6px #092416a1;transition:transform .2s,background .2s}
+.waypoint:not(:disabled):hover:before{transform:scale(1.35);background:#9fd35d}
+.waypoint[aria-current]:before{visibility:hidden}
+.waypoint:disabled{opacity:.65;pointer-events:none}
+.ascent-view:after{pointer-events:none}
+body:has(.ascent) .header-actions .trail-map{opacity:1}
 .ascent-view:after {
   content: '';
   position: absolute;
@@ -991,8 +1001,7 @@ body:has(.ascent) .site-footer {
     height: clamp(185px, 32svh, 300px);
   }
   .progress-ascent {
-    inset: 0;
-    background-size: cover;
+    left:50%;width:max(100%,40svh);top:var(--mobile-y);
   }
   .ascent .ascent-view:after,
   .ascent:has(.finder-output) .ascent-view:after {

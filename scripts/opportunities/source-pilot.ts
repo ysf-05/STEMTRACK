@@ -31,6 +31,13 @@ export interface Snapshot {
   collectedAt: string;
   complete: boolean;
   postings: Posting[];
+  subscription?: {
+    scope: string;
+    negatives: string[];
+    tracked: number;
+    scanned: number;
+    lookups: number;
+  };
   error?: string;
 }
 
@@ -221,15 +228,23 @@ export function greenhouseTriage(job: Record<string, unknown>, board?: string) {
   const locations = location
     .split(/[;•|]|\s+(?:or|\/)\s+/i)
     .map((part) => part.trim());
+  // The employer vacancies name the exact city/state, but the ATS omits
+  // country codes and returns a null office. Never inherit a whole tenant.
   const officeCountries =
-    board === 'langanengineeringandenvironmentalservicesllc' &&
-    Array.isArray(offices) &&
-    locations.every(
-      (part) =>
-        langanOffices.has(part) && offices.some((o) => o?.location === part),
-    )
+    (board === 'cellsignalingtechnology79' &&
+      /^Danvers, MA$/i.test(location)) ||
+    (board === 'tactilemedical' && location === 'Minneapolis, Minnesota') ||
+    (board === 'elementbiosciences' && location === 'San Diego - Headquarters')
       ? ['US']
-      : greenhouseOfficeCodes(location, offices);
+      : board === 'langanengineeringandenvironmentalservicesllc' &&
+          Array.isArray(offices) &&
+          locations.every(
+            (part) =>
+              langanOffices.has(part) &&
+              offices.some((o) => o?.location === part),
+          )
+        ? ['US']
+        : greenhouseOfficeCodes(location, offices);
   const triage = triagePosting(
     textField(job.title),
     typeof job.content === 'string' ? job.content : '',
@@ -311,12 +326,178 @@ export function pinpointDescription(job: Record<string, unknown>): string {
     .join(' ');
 }
 
+function smartPosting(board: string, job: Record<string, unknown>): Posting {
+  const location = objectField(job.location);
+  const language = job.language ? objectField(job.language).code : undefined;
+  const id = textField(job.id);
+  if (!/^\d+$/.test(id))
+    throw new Error('Unexpected SmartRecruiters posting ID');
+  return {
+    id,
+    title: textField(job.name),
+    sourceUrl: `https://jobs.smartrecruiters.com/${board}/${id}`,
+    location: [location.city, location.country]
+      .filter((value) => typeof value === 'string')
+      .join(', '),
+    language: typeof language === 'string' ? language : undefined,
+    triage: triagePosting(
+      textField(job.name),
+      '',
+      '',
+      typeof location.country === 'string' ? [location.country] : [],
+    ),
+  };
+}
+
+// Every page of each student query AND every published ID must be accounted for.
+// Keywords define discovery, never verification or closure.
+export const targetedBoards = new Set([
+  'turner',
+  'sopra',
+  'sgs',
+  'alten',
+  'afry',
+  'ramboll',
+  'assystem',
+  'bosch',
+  'aecom',
+  'eurofins',
+  'abbvie',
+  'egis',
+  'intuitive',
+]);
+
+// An unscoped 'intern' also matches 'internal' and 'international' on this
+// provider. Supplement only the boards/markets with demonstrated missed roles.
+// These filters are a discovery hint. Location and eligibility still come from
+// each vacancy. Every monitored ID is checked regardless of these terms.
+const internMarkets = new Map([
+  ['bosch', 'us'],
+  ['sgs', 'us'],
+  ['eurofins', 'us'],
+  ['intuitive', 'us'],
+  ['abbvie', 'sa'],
+]);
+
+export async function collectSubscription(
+  source: string,
+  monitored: ReadonlySet<string>,
+  fetcher = fetch,
+  details = new Map<string, unknown>(),
+): Promise<Snapshot> {
+  const config = sources[source];
+  if (!targetedBoards.has(source) || config?.provider !== 'smartrecruiters')
+    throw Error('Unknown student subscription');
+  const today = new Date();
+  const terms = [
+    'internship',
+    'placement',
+    'graduate',
+    String(today.getUTCFullYear() + (today.getUTCMonth() >= 7 ? 1 : 0)),
+  ];
+  if (source === 'ramboll') terms.push('summer');
+  const market = internMarkets.get(source);
+  if (market) terms.push('intern');
+  const posts = new Map<string, Posting>();
+  const negatives: string[] = [];
+  let scanned = 0,
+    lookups = 0;
+  try {
+    for (const term of terms) {
+      const result = await collectSource(
+        source,
+        (url, options) => {
+          const endpoint = new URL(url instanceof Request ? url.url : url);
+          endpoint.searchParams.set('q', term);
+          if (market && term === 'intern')
+            endpoint.searchParams.set('country', market);
+          return fetcher(endpoint.href, options);
+        },
+        config,
+        undefined,
+        true,
+        1200,
+      );
+      if (!result.complete)
+        throw Error(result.error || 'Incomplete student search');
+      scanned += result.postings.length;
+      for (const posting of result.postings) {
+        const previous = posts.get(posting.id);
+        if (previous && JSON.stringify(previous) !== JSON.stringify(posting))
+          throw Error('Inconsistent posting across queries');
+        posts.set(posting.id, posting);
+      }
+    }
+    for (const id of monitored) {
+      if (posts.has(id)) continue;
+      if (!/^\d+$/.test(id) || ++lookups > 100)
+        throw Error('Review subscription coverage');
+      const url =
+        'https://api.smartrecruiters.com/v1/companies/' +
+        config.board +
+        '/postings/' +
+        id;
+      let value: unknown;
+      try {
+        value = await fetchFeed(url, fetcher);
+      } catch (e) {
+        if (
+          e instanceof Error &&
+          /^Feed returned HTTP (404|410)$/.test(e.message)
+        ) {
+          negatives.push(id);
+          continue;
+        }
+        throw e;
+      }
+      const job = objectField(value);
+      if (
+        job.id !== id ||
+        textField(objectField(job.company).identifier).toLowerCase() !==
+          config.board.toLowerCase() ||
+        typeof job.active !== 'boolean'
+      )
+        throw Error('Unconfirmed tracked posting');
+      if (!job.active) {
+        negatives.push(id);
+        continue;
+      }
+      if (job.visibility !== 'PUBLIC')
+        throw Error('Tracked posting visibility changed');
+      posts.set(id, smartPosting(config.board, job));
+      details.set(id, job);
+    }
+    return {
+      source,
+      collectedAt: new Date().toISOString(),
+      complete: true,
+      postings: [...posts.values()],
+      subscription: {
+        scope: terms.join('|') + (market ? '@' + market : ''),
+        negatives,
+        scanned,
+        lookups,
+        tracked: monitored.size,
+      },
+    };
+  } catch (e) {
+    return {
+      source,
+      collectedAt: new Date().toISOString(),
+      complete: false,
+      postings: [],
+      error: e instanceof Error ? e.message : 'Subscription incomplete',
+    };
+  }
+}
+
 export async function collectSource(
   source: SourceId,
   fetcher = fetch,
   config: EmployerSource = sources[source],
   onInline?: (id: string, description: { descriptionPlain: string }) => void,
   retryDrift = true,
+  maximumResults = 15_000,
 ): Promise<Snapshot> {
   if (!config) throw new Error('Unknown recruitment source');
   const board = encodeURIComponent(config.board);
@@ -552,12 +733,21 @@ export async function collectSource(
             Math.min(limit, Math.max(0, data.totalFound - offset))
         )
           throw new Error('Incomplete SmartRecruiters pagination');
+        if (data.totalFound > maximumResults)
+          throw Error('Search exceeds intake limit');
         if (expectedTotal !== undefined && expectedTotal !== data.totalFound) {
           // The board changed while paging. Never splice two inventories.
           if (!retryDrift)
             throw new Error('Incomplete SmartRecruiters pagination');
           await new Promise((resolve) => setTimeout(resolve, 1000));
-          return collectSource(source, fetcher, config, onInline, false);
+          return collectSource(
+            source,
+            fetcher,
+            config,
+            onInline,
+            false,
+            maximumResults,
+          );
         }
         expectedTotal = data.totalFound;
         for (const value of data.content as unknown[]) {
@@ -569,28 +759,7 @@ export async function collectSource(
               config.board.toLowerCase()
           )
             throw new Error('Posting employer differs from registered board');
-          const location = objectField(job.location);
-          const language = job.language
-            ? objectField(job.language).code
-            : undefined;
-          const id = textField(job.id);
-          if (!/^\d+$/.test(id))
-            throw new Error('Unexpected SmartRecruiters posting ID');
-          postings.push({
-            id,
-            title: textField(job.name),
-            sourceUrl: `https://jobs.smartrecruiters.com/${config.board}/${id}`,
-            location: [location.city, location.country]
-              .filter((value) => typeof value === 'string')
-              .join(', '),
-            language: typeof language === 'string' ? language : undefined,
-            triage: triagePosting(
-              textField(job.name),
-              '',
-              '',
-              typeof location.country === 'string' ? [location.country] : [],
-            ),
-          });
+          postings.push(smartPosting(config.board, job));
         }
         if (offset + data.content.length >= expectedTotal) break;
       }
@@ -660,6 +829,7 @@ export interface SourceState {
   lastSuccess?: string;
   error?: string;
   inventory?: string[];
+  inventoryScope?: string;
   observations: ReviewObservation[];
 }
 
@@ -740,16 +910,26 @@ export function reconcileSource(
   if (incoming.size !== snapshot.postings.length)
     return { ...compact, lastRun, error: 'Duplicate feed identity' };
   const known = new Map(retained.map((row) => [row.posting.id, row]));
-  const missing = formerlyVisible.filter((id) => !incoming.has(id)).length;
+  const negative = new Set(snapshot.subscription?.negatives);
+  // On migration compare only IDs still under observation, never an entire
+  // worldwide inventory against a set of student queries.
+  const comparable =
+    state.inventoryScope === snapshot.subscription?.scope
+      ? formerlyVisible
+      : formerlyVisible.filter((id) => negative.has(id) || incoming.has(id));
+  const missing = comparable.filter((id) => !incoming.has(id)).length;
   // A validated one-vacancy Teamtailor channel can legitimately become empty.
   // It still needs a second healthy observation and a direct closure check.
   const singleTeamtailorVacancy =
     formerlyVisible.length === 1 &&
     sources[snapshot.source]?.provider === 'teamtailor';
   if (
-    formerlyVisible.length > 0 &&
-    ((incoming.size === 0 && !singleTeamtailorVacancy) ||
-      (missing >= 5 && missing * 2 >= formerlyVisible.length))
+    (snapshot.subscription &&
+      negative.size >= 5 &&
+      negative.size * 2 >= snapshot.subscription.tracked) ||
+    (comparable.length > 0 &&
+      ((incoming.size === 0 && !singleTeamtailorVacancy) ||
+        (missing >= 5 && missing * 2 >= comparable.length)))
   ) {
     return {
       ...compact,
@@ -766,6 +946,12 @@ export function reconcileSource(
   for (const [id, row] of known) {
     if (incoming.has(id) || ['closed', 'archived', 'held'].includes(row.status))
       continue;
+    if (snapshot.subscription && !negative.has(id)) {
+      // An old candidate falling outside search scope has no new closure evidence.
+      if (row.needsClosureCheck)
+        known.set(id, { ...row, needsClosureCheck: false });
+      continue;
+    }
     const missingSince = row.missingSince ?? lastRun;
     known.set(id, {
       ...row,
@@ -780,6 +966,9 @@ export function reconcileSource(
     lastSuccess: lastRun,
     observations: [...known.values()],
     ...(selected ? { inventory: [...incoming.keys()] } : {}),
+    ...(snapshot.subscription
+      ? { inventoryScope: snapshot.subscription.scope }
+      : {}),
   };
 }
 
@@ -819,6 +1008,17 @@ export async function confirmMissingPostings(
         redirect: 'manual',
         signal: AbortSignal.timeout(5_000),
       });
+      if (config.provider === 'smartrecruiters' && response.ok) {
+        const detail = objectField(await response.json());
+        if (
+          detail.id === row.posting.id &&
+          textField(objectField(detail.company).identifier).toLowerCase() ===
+            config.board.toLowerCase() &&
+          detail.active === false
+        )
+          closed.add(row.posting.id);
+        continue;
+      }
       await response.body?.cancel();
       if (response.status === 404 || response.status === 410)
         closed.add(row.posting.id);
@@ -836,7 +1036,7 @@ export async function confirmMissingPostings(
             {
               kind: 'absence-confirmed',
               evidence:
-                'Two complete separated board checks and authoritative ATS detail returned 404 or 410.',
+                'Two complete separated board checks and authoritative ATS detail confirmed inactive or unavailable (404/410).',
             },
             state.lastSuccess!,
           )

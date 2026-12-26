@@ -14,7 +14,7 @@ import { assertPublicSnapshot } from '@/lib/opportunities/record-contract';
 
 type Catalogue = {
   items: PublicOpportunity[] | null;
-  load: () => void;
+  load: (retry?: boolean) => void;
   failed: boolean;
 };
 const OpportunityDataContext = createContext<Catalogue | null>(null);
@@ -41,11 +41,16 @@ export function OpportunityDataProvider({
   const [failed, fail] = useState(false);
   const pending = useRef(false);
   const checked = useRef(0);
-  const load = useCallback(() => {
+  const load = useCallback((retry = false) => {
     // Revalidate on use, never poll a hidden tab or block an in-session switch.
-    if (initial || pending.current || Date.now() - checked.current < 60_000)
+    if (
+      initial ||
+      pending.current ||
+      (!retry && Date.now() - checked.current < 60_000)
+    )
       return;
     pending.current = true;
+    if (retry) fail(false);
     readCatalogue()
       .then(
         (rows) => {
@@ -99,19 +104,25 @@ export function CatalogueGate({
   children: ReactNode;
   title: string;
 }) {
-  const { items, failed } = useCatalogue(true);
+  const { items, failed, load } = useCatalogue(true);
   if (items) return children;
   return (
     <section className="station-banner" aria-busy={!failed}>
       <div>
         <h1>{title}</h1>
-        <CatalogueStatus failed={failed} />
+        <CatalogueStatus failed={failed} onRetry={() => load(true)} />
       </div>
     </section>
   );
 }
 
-export function CatalogueStatus({ failed }: { failed: boolean }) {
+export function CatalogueStatus({
+  failed,
+  onRetry,
+}: {
+  failed: boolean;
+  onRetry?: () => void;
+}) {
   return (
     <>
       {failed ? (
@@ -120,7 +131,7 @@ export function CatalogueStatus({ failed }: { failed: boolean }) {
           <button
             type="button"
             className="plain-link"
-            onClick={() => window.location.reload()}
+            onClick={onRetry ?? (() => window.location.reload())}
           >
             Try again
           </button>

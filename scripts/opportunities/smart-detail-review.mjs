@@ -426,28 +426,39 @@ export function classifyDetail(
   )
     throw Error('commercial role review');
   const pathway = transferableFunction(posting.title, duties);
-  const titledField =
-    /agronom|crop protection|genomic|plant science|seed (?:physiology|production|research)/i.test(
-      posting.title,
-    )
-      ? 'Biology'
-      : /ecolog|environmental (?:scien|permitting)|geolog/i.test(
+  const molecularLab =
+    /\blab(?:oratory)? intern(?:ship)?\b/i.test(posting.title) &&
+    /biolog(?:y|ical)/i.test(qualifications) &&
+    /molecular biology|cell culture/i.test(duties);
+  const sustainabilityPlacement =
+    /sustainability intern/i.test(posting.title) &&
+    /environmental science/i.test(qualifications) &&
+    /greenhouse gas inventory|energy conservation measures/i.test(duties);
+  const titledField = molecularLab
+    ? 'Biology'
+    : sustainabilityPlacement
+      ? 'Environmental / Earth Science'
+      : /agronom|crop protection|genomic|plant science|seed (?:physiology|production|research)/i.test(
             posting.title,
-          ) ||
-          (/environmental/i.test(posting.title) &&
-            /environmental science|geology/i.test(qualifications))
-        ? 'Environmental / Earth Science'
-        : /chem(?:ical|ist)|laboratory|pharmacometrics/i.test(posting.title)
-          ? 'Chemistry'
-          : /software|computer science|data scien|data analyst|AI engineer|applied AI|cloud platform|firmware/i.test(
-                posting.title,
-              )
-            ? 'Computer Science'
-            : /engineer|electronics|hardware|renewables|manufacturing|semiconductor|product design|mechanical solutions architect|silicon intern|risc-v cpu/i.test(
+          )
+        ? 'Biology'
+        : /ecolog|environmental (?:scien|permitting)|geolog/i.test(
+              posting.title,
+            ) ||
+            (/environmental/i.test(posting.title) &&
+              /environmental science|geology/i.test(qualifications))
+          ? 'Environmental / Earth Science'
+          : /chem(?:ical|ist)|laboratory|pharmacometrics/i.test(posting.title)
+            ? 'Chemistry'
+            : /software|information technology|computer science|data scien|data analyst|AI engineer|applied AI|cloud platform|firmware/i.test(
                   posting.title,
                 )
-              ? 'Engineering'
-              : undefined;
+              ? 'Computer Science'
+              : /engineer|electronics|embedded system|hardware|renewables|manufacturing|semiconductor|product design|mechanical solutions architect|silicon intern|risc-v cpu/i.test(
+                    posting.title,
+                  )
+                ? 'Engineering'
+                : undefined;
   const transferableFields = [
     [
       'Chemistry',
@@ -566,9 +577,11 @@ export function classifyDetail(
     (pathway && !compatibleFields.length) ||
     (!pathway &&
       (!field ||
-        !/design|analy[sz]|model|scientific|engineering|test(?:ing)?|sampling|experiment|field trials|phenotyp|conception|d[eé]velopp|optimis|mod[eé]lis|entwickl|konstru/i.test(
-          duties,
-        )))
+        (!molecularLab &&
+          !sustainabilityPlacement &&
+          !/design|analy[sz]|model|scientific|engineering|test(?:ing)?|sampling|experiment|field trials|phenotyp|conception|d[eé]velopp|optimis|mod[eé]lis|entwickl|konstru/i.test(
+            duties,
+          ))))
   )
     throw Error('technical duties review');
   const stage =
@@ -640,6 +653,7 @@ export function classifyDetail(
         applicationUrl: apply.href,
         sourcePostedDate:
           detail.releasedDate?.slice(0, 10) ??
+          inline?.first_published?.slice(0, 10) ??
           inline?.published_on ??
           inline?.publishedAt?.slice(0, 10) ??
           posting.sourcePostedDate,

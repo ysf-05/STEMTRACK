@@ -60,6 +60,8 @@ for (const file of files) {
       discovered: 0,
       retrieved: 0,
       detailChecks: 0,
+      trackedLookups: 0,
+      detailDeferrals: 0,
       earlyCareer: 0,
       undergraduateSignals: 0,
       held: 0,
@@ -71,6 +73,8 @@ for (const file of files) {
     const outcome = outcomes.find((row) => row.source === feed.source) ?? {};
     group.discovered += feed.detected ?? feed.raw;
     group.retrieved += feed.raw;
+    group.trackedLookups += feed.exactChecks ?? 0;
+    group.detailDeferrals += feed.blockedDetailsDeferred ?? 0;
     group.detailChecks += feed.detailRetrieved ?? feed.detailCandidates;
     group.earlyCareer += feed.earlyCareerCandidates ?? feed.detailCandidates;
     group.undergraduateSignals += feed.undergraduateSignals ?? 0;

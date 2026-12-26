@@ -6,6 +6,7 @@ import './globals.css';
 import './student.css';
 import './station.css';
 import './atlas.css';
+import './trails.css';
 import { absoluteSiteUrl, isProductionDeployment, siteConfig, socialImage } from '@/lib/site-config';
 
 const geistSans = Geist({

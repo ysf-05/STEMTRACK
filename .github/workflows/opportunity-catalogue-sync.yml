@@ -112,6 +112,12 @@ jobs:
               console.log(`Previous listings checked / unconfirmed / held  **${run.monitored} / ${run.unconfirmed} / ${run.recheckHolds}**`);
               if (run.curated) console.log(`Curated listings needing evidence / pages reachable  **${run.curated.checked} / ${run.curated.reachable}**`);
               if (run.catalogue) console.log(`Visible / warned / checked within 7 days  **${run.catalogue.active} / ${run.catalogue.warnings} / ${run.catalogue.checkedWithinSevenDays}**`);
+              console.log("\n| Search method | Scanned | Student candidates | Direct ID checks | Blocked details deferred | Apply links verified | Added | Undergrad additions |");
+              console.log("|---|---:|---:|---:|---:|---:|---:|---:|");
+              for (const [method,m] of Object.entries(run.methods)) {
+                console.log("| " + [method,m.retrieved,m.earlyCareer,m.trackedLookups,m.detailDeferrals,m.confirmedApplications,m.netNew,m.undergraduateAdditions].join(" | ") + " |");
+              }
+              console.log("");
               if (run.failedBoards.length) console.log("Boards requiring review  **" + run.failedBoards.join(", ") + "**");
               if (run.quality === "guarded") console.log("Unexpected removals quarantined. Previous inventories preserved.");
               console.log("Unchanged rejected details deferred  **" + run.deferred + "**");

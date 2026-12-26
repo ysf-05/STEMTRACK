@@ -1,4 +1,5 @@
 'use client';
+import { RouteMarker } from '@/components/layout/RouteMarker';
 import { useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
@@ -9,7 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { AppLink } from '@/components/shared/AppLink';
-import { usePublicOpportunities } from '@/components/opportunities/OpportunityDataProvider';
+import { CatalogueStatus, useCatalogue } from '@/components/opportunities/OpportunityDataProvider';
 import { useStoredPreferences } from '@/hooks/use-preferences';
 import { RoleFeed } from '@/components/home/HomeOpportunities';
 import { PersonalisationResults } from './PersonalisationResults';
@@ -38,12 +39,14 @@ import type { Preferences } from '@/data/types';
 
 export function PersonalisationFlow({
   trackMode = false,
+  onStep,
 }: {
   trackMode?: boolean;
+  onStep?: (step: number) => void;
 }) {
   const stored = useStoredPreferences();
   if (trackMode) return <PersonalisationResults preferences={stored} />;
-  return <Finder initial={stored} />;
+  return <Finder initial={stored} onStep={onStep} />;
 }
 const stops = [
   'Study stage',
@@ -52,11 +55,31 @@ const stops = [
   'Preferences',
   'Matches',
 ];
-function Finder({ initial }: { initial: Preferences | null }) {
+const route = [
+  'M249 785 C225 746 370 728 375 674 C380 631 170 618 188 567',
+  'M188 567 C201 518 450 516 463 472',
+  'M463 472 C488 425 165 410 178 374 C183 346 311 333 355 327',
+  'M355 327 C442 316 408 294 330 283 C218 267 120 263 163 240 C183 226 317 206 303 192 C298 186 249 185 263 178 C283 168 355 164 343 154 C336 146 270 137 291 132 L333 118',
+];
+const points = [
+  [249, 785],
+  [188, 567],
+  [463, 472],
+  [355, 327],
+  [333, 118],
+];
+function Finder({
+  initial,
+  onStep,
+}: {
+  initial: Preferences | null;
+  onStep?: (step: number) => void;
+}) {
   const [step, setStep] = useState(0);
   const panel = useRef<HTMLDivElement>(null);
   function go(index: number) {
     setStep(index);
+    onStep?.(index);
     requestAnimationFrame(() => {
       panel.current?.focus({ preventScroll: true });
       window.scrollTo({ top: 0, behavior: 'instant' });
@@ -68,10 +91,10 @@ function Finder({ initial }: { initial: Preferences | null }) {
   const [stored, setStored] = useState(false);
   const prefs = draft ?? initial ?? emptyPreferences;
   const [now] = useState(() => new Date());
-  const list = usePublicOpportunities();
+  const { items, failed, load } = useCatalogue(step === 4);
   const active = useMemo(
-    () => list.filter((r) => isCurrentPublicOpportunity(r, now)),
-    [list, now],
+    () => (items ?? []).filter((r) => isCurrentPublicOpportunity(r, now)),
+    [items, now],
   );
   const stage = prefs.stage[0];
   const ready = !!stage && prefs.fields.length > 0;
@@ -158,13 +181,38 @@ function Finder({ initial }: { initial: Preferences | null }) {
   }
   return (
     <div className="ascent" data-step={step}>
-      <div className="ascent-view" aria-hidden>
+      <div className="ascent-view">
         <div
           className="progress-ascent"
-          style={{
-            backgroundPosition: 'center ' + [100, 78, 50, 24, 0][step] + '%',
-          }}
-        />
+          style={
+            {
+              '--focus-y': (points[step][1] / 840) * 100 + '%',
+              '--view-y': [92, 67, 55, 41, 17][step] + '%',
+              '--mobile-y': [73, 54, 46, 42, 25][step] + '%',
+            } as React.CSSProperties
+          }
+        >
+          <svg viewBox="0 0 560 840" aria-hidden="true">
+            <RouteMarker segments={route} step={step} />
+          </svg>
+          {points.map(([x, y], i) => (
+            <button
+              type="button"
+              key={i}
+              className="waypoint"
+              aria-label={'Go to ' + stops[i].toLowerCase()}
+              title={stops[i]}
+              aria-current={step === i ? 'step' : undefined}
+              disabled={(i > 0 && !stage) || (i > 1 && !ready)}
+              tabIndex={-1}
+              onClick={() => go(i)}
+              style={{
+                left: (x / 560) * 100 + '%',
+                top: (y / 840) * 100 + '%',
+              }}
+            />
+          ))}
+        </div>
       </div>
       <div className="frame finder" tabIndex={-1} ref={panel}>
         <div className="path-heading">
@@ -257,7 +305,9 @@ function Finder({ initial }: { initial: Preferences | null }) {
             </div>
             <output>
               {step < 2
-                ? 'Choose your stage and at least one subject.'
+                ? step === 0
+                  ? 'Choose your current study stage.'
+                  : 'Choose at least one subject.'
                 : 'Optional. Leave blank to keep your options open.'}
             </output>
           </section>
@@ -275,12 +325,8 @@ function Finder({ initial }: { initial: Preferences | null }) {
                 )}
               </header>
               <p className="finder-count" aria-live="polite">
-                {ready
-                  ? matches.length +
-                    ' opportunities · ' +
-                    careers.length +
-                    ' career paths'
-                  : 'Choose your stage and subject to see matches.'}
+                {items && matches.length + ' opportunities · '}
+                {careers.length} career paths
               </p>
               <div className="finder-actions">
                 <button className="btn" disabled={!ready} onClick={save}>
@@ -333,7 +379,9 @@ function Finder({ initial }: { initial: Preferences | null }) {
                 </button>
               )}
               <h3>Matching opportunities</h3>
-              {matches.length ? (
+              {!items ? (
+                <CatalogueStatus failed={failed} onRetry={() => load(true)} />
+              ) : matches.length ? (
                 <>
                   <p>
                     Open a role to check eligibility and see why it came up.
@@ -413,7 +461,7 @@ function Finder({ initial }: { initial: Preferences | null }) {
           )}
           {step > 0 && step < 4 && ready && (
             <button className="plain-link quick-match" onClick={() => go(4)}>
-              See {matches.length} matching roles <ArrowRight size={16} />
+              {items ? `See ${matches.length} matching roles` : 'View matches'} <ArrowRight size={16} />
             </button>
           )}
         </div>

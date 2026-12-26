@@ -92,7 +92,7 @@ if (built.vars?.STEMTRACK_OPPORTUNITY_SOURCE === 'supabase') {
       '',
       'https://:worker.:account.workers.dev/*',
       '  X-Robots-Tag: noindex',
-      ...['/ridge.webp', '/trail.webp', '/favicon.svg', '/favicon.ico'].flatMap(
+      ...['/ridge.webp', '/switchbacks.webp', '/favicon.svg', '/favicon.ico'].flatMap(
         (path) => [path, '  Cache-Control: public, max-age=86400'],
       ),
       '',

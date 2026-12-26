@@ -1,6 +1,8 @@
-import {isEditoriallyExcluded} from './opportunities/editorial-exclusions.ts';
+import { isEditoriallyExcluded } from './opportunities/editorial-exclusions.ts';
 import type { Opportunity, OpportunityStatus, Preferences } from '@/data/types';
 import { isPublishableOpportunity } from './opportunities/schema.ts';
+import { recentlyVerified, thisWeek } from './opportunities/freshness.ts';
+import { stemFields, undergraduateYears } from '../data/taxonomies.ts';
 
 import {
   locationChoice,
@@ -29,8 +31,19 @@ export interface OpportunityFilters {
   careerFunction: string;
   category?: string;
   employer: string;
+  verified?: '7d';
+  added?: '7d';
 }
 export type OpportunitySort = 'relevance' | 'deadline' | 'recent' | 'mix';
+export const opportunityStatuses = [
+  'Open',
+  'Closing soon',
+  'Rolling',
+  'Deadline not stated',
+  'Closed',
+] as const satisfies readonly OpportunityStatus[];
+export const recentAdditionLabel = 'Added in last 7 days';
+export const recentVerificationLabel = 'Verified in last 7 days';
 export const emptyOpportunityFilters: OpportunityFilters = {
   keyword: '',
   opportunityType: '',
@@ -86,7 +99,12 @@ export function filterOpportunities(
       q || filters.category ? opportunityRoleCategory(item) : undefined;
     return (
       !isEditoriallyExcluded(item) && inUniversityScope(item) &&
-      (filters.status ||
+      (!(filters.verified || filters.added) ||
+        (item.recordKind === 'public' &&
+          item.publicProjection === true &&
+          (!filters.verified || recentlyVerified(item, now)) &&
+          (!filters.added || thisWeek(item.dateAdded, now)))) &&
+      ((filters.status && !filters.verified && !filters.added) ||
         !['Closed', 'Needs verification'].includes(
           opportunityStatus(item, now),
         )) &&
@@ -137,15 +155,19 @@ function relevance(item: Opportunity, prefs?: Preferences): number {
 
 /** Deal newest-first matches into rounds, one role per employer in each round. */
 export function mixEmployers(recent: readonly Opportunity[]): Opportunity[] {
+  // A newer warned role must not consume an employer’s first verified slot.
   const occurrences = new Map<string, number>();
-  const rounds: Opportunity[][] = [];
+  const current: Opportunity[][] = [];
+  const warnings: Opportunity[][] = [];
   for (const item of recent) {
-    const key = item.companyName.trim().replace(/\s+/g, ' ').toLowerCase();
+    const warned = item.recordKind === 'public' && item.sourceAvailability === 'warning';
+    const rounds = warned ? warnings : current;
+    const key = Number(warned) + ':' + item.companyName.trim().replace(/\s+/g, ' ').toLowerCase();
     const index = occurrences.get(key) ?? 0;
     (rounds[index] ??= []).push(item);
     occurrences.set(key, index + 1);
   }
-  return rounds.flat();
+  return current.flat().concat(warnings.flat());
 }
 
 export function sortOpportunities(
@@ -165,28 +187,52 @@ export function sortOpportunities(
       )
       .map(({ item }) => item);
   }
-  return [...items].sort((a, b) =>
-    sort === 'recent'
-      ? opportunityDate(b).localeCompare(opportunityDate(a)) ||
-        a.id.localeCompare(b.id)
-      : (a.deadline ?? '9999-12-31').localeCompare(b.deadline ?? '9999-12-31'),
+  if (sort === 'deadline')
+    return [...items].sort((a, b) =>
+      (a.deadline ?? '9999-12-31').localeCompare(b.deadline ?? '9999-12-31'),
+    );
+  // Keep the original date order. Break ties within an intake across employers
+  // so one multi-office campaign can't occupy the whole first screen.
+  const recent = [...items].sort(
+    (a, b) =>
+      opportunityDate(b).localeCompare(opportunityDate(a)) ||
+      a.id.localeCompare(b.id),
   );
+  const result: Opportunity[] = [];
+  for (let i = 0; i < recent.length;) {
+    let end = i + 1;
+    while (
+      end < recent.length &&
+      opportunityDate(recent[end]) === opportunityDate(recent[i])
+    )
+      end++;
+    if (end === i + 1) result.push(recent[i]);
+    else result.push(...mixEmployers(recent.slice(i, end)));
+    i = end;
+  }
+  return result;
 }
 
 export function filtersFromSearchParams(
   params: URLSearchParams,
 ): OpportunityFilters {
   const category = roleCategoryKey(params.get('category') ?? '');
+  const option = (key: string, values: readonly string[]) => {
+    const value = params.get(key) ?? '';
+    return values.includes(value) ? value : '';
+  };
   return {
     ...(category ? { category } : {}),
+    ...(params.get('added') === '7d' ? { added: '7d' } : {}),
+    ...(params.get('verified') === '7d' ? { verified: '7d' } : {}),
     keyword: params.get('q') ?? '',
     opportunityType: params.get('type') ?? '',
-    field: params.get('field') ?? '',
+    field: option('field', stemFields),
     industry: params.get('industry') ?? '',
     stage: params.get('stage') ?? '',
-    year: params.get('year') ?? '',
+    year: option('year', undergraduateYears),
     location: locationChoice(params.get('location') ?? '') ?? '',
-    status: params.get('status') ?? '',
+    status: option('status', opportunityStatuses),
     careerFunction: params.get('function') ?? '',
     employer: params.get('employer') ?? '',
   };
@@ -208,6 +254,8 @@ export function filtersToSearchParams(
     careerFunction: 'function',
     category: 'category',
     employer: 'employer',
+    verified: 'verified',
+    added: 'added',
   };
   for (const [key, param] of Object.entries(keys) as [
     keyof OpportunityFilters,

@@ -1,3 +1,4 @@
+import { previewSnapshot } from './lib/opportunities/preview-snapshot';
 import {
   tickProgrammeWatch,
   readProgrammeWatch,
@@ -69,8 +70,9 @@ const worker = {
         const response = await catalogueResponse(request, env, edge);
         if (response) return response;
       }
-      const response = await withOpportunityRequest(() =>
-        handler.fetch(request, env, ctx),
+      const response = await withOpportunityRequest(
+        () => handler.fetch(request, env, ctx),
+        previewSnapshot(url, env),
       );
       const supabase = env.STEMTRACK_OPPORTUNITY_SOURCE === 'supabase';
       if (supabase && response.status >= 500) {

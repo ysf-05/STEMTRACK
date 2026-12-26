@@ -132,11 +132,13 @@ export const games = {
 };
 export function GameButton({
   game,
+  full,
   done,
   streak,
   onClick,
 }: {
   game: GameName;
+  full?: boolean;
   done: boolean;
   streak: number;
   onClick: () => void;
@@ -148,12 +150,35 @@ export function GameButton({
       onClick={onClick}
       aria-haspopup="dialog"
     >
-      <GameArt game={game} />
+      {full ? (
+        <span className="playfield" aria-hidden="true">
+          <GameArt game={game} />
+        </span>
+      ) : (
+        <GameArt game={game} />
+      )}
       <span>
         <strong>{games[game].title}</strong>
+        {full && (
+          <span className="aim">
+            {
+              {
+                relay: 'Connect all 16 tiles.',
+                sum: 'Race the 60-second clock.',
+                signal: 'Crack the four-digit code.',
+              }[game]
+            }
+          </span>
+        )}
         <small>
-          {done ? 'Solved today' : games[game].subtitle}
-          {streak > 0 ? ' · ' + streak + 'd streak' : ''}
+          {full
+            ? done
+              ? 'Play again'
+              : 'Play today'
+            : done
+              ? 'Solved today'
+              : games[game].subtitle}
+          {!full && streak > 0 ? ' · ' + streak + 'd streak' : ''}
         </small>
       </span>
       <i>{done ? <Check size={17} /> : <ChevronRight size={18} />}</i>

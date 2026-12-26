@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   Clock3,
@@ -32,7 +32,11 @@ import {
 } from './Leaderboard';
 import { AppLink } from '@/components/shared/AppLink';
 
-type RecordDay = Progress & { seconds?: number; score?: number };
+type RecordDay = Progress & {
+  seconds?: number;
+  score?: number;
+  played?: number[];
+};
 const key = (game: GameName) => 'stemtrack:' + game + ':v1';
 function load(game: GameName) {
   try {
@@ -45,6 +49,16 @@ function load(game: GameName) {
       return d as RecordDay;
   } catch {}
   return null;
+}
+// Older records only know the last unbroken streak.
+function played(record?: RecordDay | null): number[] {
+  if (!record) return [];
+  if (Array.isArray(record.played))
+    return record.played.filter(Number.isSafeInteger).slice(-7);
+  return Array.from(
+    { length: Math.min(7, record.streak) },
+    (_, i) => record.day - i,
+  );
 }
 function time(n: number) {
   return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
@@ -65,11 +79,13 @@ type Round = {
 function Play({
   game,
   day,
+  titleId,
   onComplete,
   close,
 }: {
   game: DailyGame;
   day: number;
+  titleId: string;
   onComplete: (value: RecordDay) => boolean;
   close: () => void;
 }) {
@@ -77,6 +93,10 @@ function Play({
   const [busy, toggle] = useState(false);
   const [message, say] = useState('');
   const practice = useRef(0);
+  const title = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    if (round) title.current?.focus();
+  }, [round]);
   async function start(solo = false) {
     if (solo || !sharedScoresEnabled) {
       set({
@@ -111,7 +131,9 @@ function Play({
           <X size={20} />
         </button>
       </header>
-      <h2 id="game-name">{games[game].title}</h2>
+      <h2 id={titleId} ref={title} tabIndex={-1}>
+        {games[game].title}
+      </h2>
       {round ? (
         <RoundBoard
           key={round.started}
@@ -525,10 +547,14 @@ function RoundBoard({
 export function DailyGames({ full = false }: { full?: boolean }) {
   const modal = useRef<HTMLDialogElement>(null);
   const [game, setGame] = useState<DailyGame | null>(null);
+  const titleId = useId();
   const [day, setDay] = useState(0);
   const [progress, setProgress] = useState<
     Partial<Record<GameName, RecordDay | null>>
   >({});
+  useLayoutEffect(() => {
+    if (game && !modal.current?.open) modal.current?.showModal();
+  }, [game]);
   useEffect(() => {
     function refresh() {
       if (!modal.current?.open) setDay(utcDay());
@@ -552,6 +578,10 @@ export function DailyGames({ full = false }: { full?: boolean }) {
   }, [day]);
   const count = Object.values(progress).filter((p) => p?.day === day).length;
   function onComplete(g: GameName, value: RecordDay) {
+    const previous = played(load(g) ?? progress[g]).filter(
+      (n) => n < value.day && n > value.day - 7,
+    );
+    value = { ...value, played: [...previous, value.day] };
     setProgress((p) => ({ ...p, [g]: value }));
     try {
       localStorage.setItem(key(g), JSON.stringify(value));
@@ -579,12 +609,12 @@ export function DailyGames({ full = false }: { full?: boolean }) {
             <GameButton
               key={g}
               game={g}
+              full={full}
               done={v?.day === day}
               streak={v && v.day >= day - 1 ? v.streak : 0}
               onClick={() => {
                 setDay(utcDay());
                 setGame(g);
-                modal.current?.showModal();
               }}
             />
           );
@@ -597,12 +627,42 @@ export function DailyGames({ full = false }: { full?: boolean }) {
       )}
       {full && (
         <section className="scorebook">
-          <h2>Your streaks</h2>
+          <h2>Your week</h2>
           {(Object.keys(games) as GameName[]).map((g) => {
             const d = progress[g];
             return (
               <div key={g}>
                 <strong>{games[g].title}</strong>
+                <span className={'week-dots game-' + g}>
+                  {Array.from({ length: 7 }, (_, i) => {
+                    const date = day + i - 6;
+                    const complete = played(d).includes(date);
+                    const label = new Date(date * 86400000).toLocaleDateString(
+                      'en-GB',
+                      {
+                        timeZone: 'UTC',
+                        day: 'numeric',
+                        month: 'short',
+                        weekday: 'short',
+                      },
+                    );
+                    return (
+                      <span
+                        key={i}
+                        className={complete ? 'played' : ''}
+                        title={
+                          label + (complete ? ' · Played' : ' · No result')
+                        }
+                      >
+                        <span className="sr-only">
+                          {label}
+                          {complete ? ' completed' : ' no result'}
+                        </span>
+                        <span aria-hidden="true">{day ? label[0] : '·'}</span>
+                      </span>
+                    );
+                  })}
+                </span>
                 <span>
                   {d?.day === day
                     ? d.score
@@ -629,7 +689,7 @@ export function DailyGames({ full = false }: { full?: boolean }) {
       <dialog
         className="puzzle-dialog"
         ref={modal}
-        aria-labelledby="game-name"
+        aria-labelledby={titleId}
         onClose={() => {
           setGame(null);
           setDay(utcDay());
@@ -639,7 +699,7 @@ export function DailyGames({ full = false }: { full?: boolean }) {
           <Play
             game={game}
             day={day}
-
+            titleId={titleId}
             onComplete={(v) => onComplete(game, v)}
             close={() => modal.current?.close()}
           />
