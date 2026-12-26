@@ -1,5 +1,5 @@
 import 'server-only';
-import { readHeartbeat } from './heartbeat-reader.ts';
+import { readMonitoring } from './heartbeat-reader.ts';
 
 import { cache } from 'react';
 import { env } from 'cloudflare:workers';
@@ -41,5 +41,5 @@ export const loadOpportunityRepository = cache(async () => {
 /** Optional monitoring metadata must never make the Tracker unavailable. */
 export const loadOpportunityMonitoring = cache(async () => {
   const config = env as OpportunitySourceConfig;
-  return usingPreviewSnapshot() ? null : readHeartbeat(config);
+  return usingPreviewSnapshot() ? null : readMonitoring(config);
 });

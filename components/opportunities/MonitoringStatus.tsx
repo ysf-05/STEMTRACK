@@ -7,6 +7,7 @@ import {
 import { isProductionDeployment } from '@/lib/site-config';
 
 const labels = {
+  unavailable: 'Status unavailable',
   checking: 'Checking updates…',
   live: 'Live',
   delayed: 'Updates delayed',
@@ -22,10 +23,18 @@ const dateTime = new Intl.DateTimeFormat('en-GB', {
 
 export function MonitoringStatus({
   heartbeat,
+  unavailable,
+  previewSnapshot,
+  retry,
+  warned = 0,
   verifiedAt,
   now,
 }: {
   heartbeat: MonitoringHeartbeat | null | undefined;
+  unavailable?: boolean;
+  previewSnapshot?: boolean;
+  retry?: () => void;
+  warned?: number;
   verifiedAt?: string;
   now: Date;
 }) {
@@ -35,10 +44,13 @@ export function MonitoringStatus({
     heartbeat === undefined
       ? 'checking'
       : monitoringState(heartbeat, isProductionDeployment, now);
-  const status =
-    initialStatus === 'live' && expiredSync === latestSync
-      ? 'delayed'
-      : initialStatus;
+  const status = unavailable
+    ? 'unavailable'
+    : previewSnapshot
+      ? 'preview'
+      : initialStatus === 'live' && expiredSync === latestSync
+        ? 'delayed'
+        : initialStatus;
 
   useEffect(() => {
     if (status !== 'live' || !latestSync) return;
@@ -54,9 +66,23 @@ export function MonitoringStatus({
     <details className="catalogue-monitor" data-monitor={status}>
       <summary>
         <span className="catalogue-monitor__dot" aria-hidden="true" />
-        {labels[status]}
+        {status === 'preview' && previewSnapshot
+          ? 'Preview snapshot'
+          : labels[status]}
       </summary>
       <div className="catalogue-monitor__details">
+        {previewSnapshot && !unavailable && (
+          <p>This preview reads a saved copy of the public catalogue.</p>
+        )}
+        {unavailable && (
+          <p aria-live="polite">
+            Couldn’t refresh the sync status.{' '}
+            {heartbeat && 'Showing the last known result. '}
+            <button type="button" className="plain-link" onClick={retry}>
+              Retry
+            </button>
+          </p>
+        )}
         {heartbeat && (
           <>
             <p>
@@ -72,6 +98,12 @@ export function MonitoringStatus({
               </p>
             )}
           </>
+        )}
+        {warned > 0 && (
+          <p>
+            {warned} {warned === 1 ? 'listing awaits' : 'listings await'}{' '}
+            confirmation. Check availability with the employer.
+          </p>
         )}
         {verifiedAt && (
           <p>

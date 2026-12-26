@@ -20,7 +20,9 @@ export function monitoringState(
   return Number.isFinite(attempt) &&
     attempt <= now.getTime() &&
     Number.isFinite(success) &&
-    success <= attempt &&
+    // A qualifying run writes the same instant to both columns. A later
+    // failed run may reach 95% but only advances lastAttemptAt.
+    success === attempt &&
     now.getTime() - success <= monitoringFreshnessMs &&
     heartbeat.successfulSources / heartbeat.sourceCount >= 0.95
     ? 'live'

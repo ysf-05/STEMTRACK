@@ -385,5 +385,21 @@
     "homepage": "https://careers.mbzuai.ac.ae/institute-of-foundation-models-vacancies/",
     "market": "AE",
     "focus": "research"
+  },
+  "neptune-medical": {
+    "provider": "greenhouse",
+    "board": "neptunemedical",
+    "employer": "Neptune Medical",
+    "homepage": "https://neptunemedical.com/jobs/",
+    "market": "US",
+    "focus": "research"
+  },
+  "heartflow": {
+    "provider": "greenhouse",
+    "board": "heartflowinc",
+    "employer": "Heartflow",
+    "homepage": "https://www.heartflow.com/about/careers/",
+    "market": "US",
+    "focus": "research"
   }
 }

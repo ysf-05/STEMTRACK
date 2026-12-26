@@ -1,6 +1,6 @@
 import { previewSnapshot } from './preview-snapshot.ts';
 import type { OpportunityRepository } from './repository.ts';
-import { readHeartbeat } from './heartbeat-reader.ts';
+import { readMonitoring } from './heartbeat-reader.ts';
 import {
   resolveOpportunitySource,
   type OpportunitySourceConfig,
@@ -28,10 +28,26 @@ export async function catalogueResponse(
   try {
     const preview = previewSnapshot(url, config);
     if (pathname === '/api/catalogue-health') {
-      const heartbeat = preview ? null : await readHeartbeat(config);
+      const { heartbeat, unavailable } = preview
+        ? { heartbeat: null, unavailable: false }
+        : await readMonitoring(config);
+      if (unavailable) {
+        headers['Cache-Control'] = 'no-store';
+        return new Response(
+          request.method === 'HEAD' ? null : JSON.stringify(heartbeat),
+          {
+            status: 503,
+            headers: { ...headers, 'Retry-After': '180' },
+          },
+        );
+      }
       return new Response(
         request.method === 'HEAD' ? null : JSON.stringify(heartbeat),
-        { headers },
+        {
+          headers: preview
+            ? { ...headers, 'X-STEMTRACK-Catalogue': 'preview-snapshot' }
+            : headers,
+        },
       );
     }
     // Never publish a demo fallback when the live source is unavailable.

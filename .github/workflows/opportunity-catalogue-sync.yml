@@ -108,8 +108,9 @@ jobs:
               console.log(run.methods["employer-search"] ? "### Employer searches" : "### Catalogue sync");
               console.log(`Full registry attempted  **${run.full ? "Yes" : "No"}**`);
               console.log(`Sources planned / reached / failed  **${run.planned ?? "Unknown"} / ${run.reached} / ${run.failed ?? "Unknown"}**`);
+              console.log("Unchanged application checks deferred  **" + run.scheduledRechecks + "**");
               console.log(`Listings added / updated / held / closed  **${run.published} / ${run.updated} / ${run.held} / ${run.retired}**`);
-              console.log(`Previous listings checked / unconfirmed / held  **${run.monitored} / ${run.unconfirmed} / ${run.recheckHolds}**`);
+              console.log(`Previous listings monitored / unconfirmed / held  **${run.monitored} / ${run.unconfirmed} / ${run.recheckHolds}**`);
               if (run.curated) console.log(`Curated listings needing evidence / pages reachable  **${run.curated.checked} / ${run.curated.reachable}**`);
               if (run.catalogue) console.log(`Visible / warned / checked within 7 days  **${run.catalogue.active} / ${run.catalogue.warnings} / ${run.catalogue.checkedWithinSevenDays}**`);
               console.log("\n| Search method | Scanned | Student candidates | Direct ID checks | Blocked details deferred | Apply links verified | Added | Undergrad additions |");
@@ -118,6 +119,8 @@ jobs:
                 console.log("| " + [method,m.retrieved,m.earlyCareer,m.trackedLookups,m.detailDeferrals,m.confirmedApplications,m.netNew,m.undergraduateAdditions].join(" | ") + " |");
               }
               console.log("");
+              if (run.catalogue?.active && run.catalogue.warnings * 20 > run.catalogue.active)
+                console.log("::warning::Over 5% of visible roles need confirmation. Largest recheck queues " + run.largestRecheckBacklogs.map(row => row.source + " (" + row.unconfirmed + ")").join(", "));
               if (run.failedBoards.length) console.log("Boards requiring review  **" + run.failedBoards.join(", ") + "**");
               if (run.quality === "guarded") console.log("Unexpected removals quarantined. Previous inventories preserved.");
               console.log("Unchanged rejected details deferred  **" + run.deferred + "**");
@@ -130,6 +133,8 @@ jobs:
             ' "$summary" >> "$GITHUB_STEP_SUMMARY"
             node -e '
               const run = require("./artifacts/source-sync/" + process.argv[1] + ".json").history.at(-1);
+              if (run.catalogue?.active && run.catalogue.warnings * 20 > run.catalogue.active)
+                console.log("::warning::Over 5% of visible roles need confirmation. Largest recheck queues " + run.largestRecheckBacklogs.map(row => row.source + " (" + row.unconfirmed + ")").join(", "));
               if (run.failedBoards.length) console.log("::warning::Check employer feeds " + run.failedBoards.join(", "));
               if (run.blockedDetailsDeferred) console.log("::warning::Application checks blocked. Deferred " + run.blockedDetailsDeferred + " additional detail requests. See the source report.");
               if (run.databaseTempBytes >= 64000000) console.log("::warning::High temporary writes during sync. Inspect Supabase Disk IO and temporary files.");

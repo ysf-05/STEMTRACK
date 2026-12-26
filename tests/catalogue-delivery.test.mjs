@@ -72,7 +72,8 @@ test('only the heartbeat endpoint asks for monitoring state and it tolerates dow
     config,
   );
   assert.equal(await result.json(), null);
-  assert.equal(origin.mock.callCount(), 1);
+  assert.equal(result.status, 503);
+  assert.equal(origin.mock.callCount(), 2);
   assert.equal(
     String(origin.mock.calls[0].arguments[0]),
     'https://catalogue.example/rest/v1/rpc/stemtrack_catalogue_health',
@@ -103,7 +104,9 @@ test('retired staging previews read only the validated public cache and never in
   const serve = (path) =>
     catalogueResponse(req(path), { ...local, PUBLIC_CATALOGUE_CACHE: store });
   assert.deepEqual(await (await serve('catalogue')).json(), records);
-  assert.equal(await (await serve('catalogue-health')).json(), null);
+  const result = await serve('catalogue-health');
+  assert.equal(result.headers.get('X-STEMTRACK-Catalogue'), 'preview-snapshot');
+  assert.equal(await result.json(), null);
   assert.deepEqual(keys, [
     'public-v3:https://udyoobilapdbbtyvptjs.supabase.co',
   ]);

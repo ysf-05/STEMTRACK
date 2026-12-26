@@ -46,6 +46,7 @@ for (const file of files) {
     'existing verified',
     'reviewed evidence matched',
     'applicationLinksVerified',
+    'scheduledRechecks',
     'deadlineUpdates',
   ]);
   const reasons = {};
@@ -65,6 +66,7 @@ for (const file of files) {
       earlyCareer: 0,
       undergraduateSignals: 0,
       held: 0,
+      scheduledRechecks: 0,
       confirmedApplications: 0,
       netNew: 0,
       undergraduateAdditions: 0,
@@ -83,8 +85,10 @@ for (const file of files) {
       (feed.detailRetrieved ?? feed.detailCandidates) -
         (outcome.added ?? 0) -
         (outcome.adopted ?? 0) -
-        (outcome['existing verified'] ?? 0),
+        (outcome['existing verified'] ?? 0) -
+        (outcome.scheduledRechecks ?? 0),
     );
+    group.scheduledRechecks += outcome.scheduledRechecks ?? 0;
     group.confirmedApplications += outcome.applicationLinksVerified ?? 0;
     group.netNew += outcome.added ?? 0;
     group.undergraduateAdditions += outcome.undergraduateAdditions ?? 0;
@@ -133,6 +137,10 @@ for (const file of files) {
     published: outcomes.reduce((sum, row) => sum + (row.added ?? 0), 0),
     updated: outcomes.reduce((sum, row) => sum + (row.updated ?? 0), 0),
     held: outcomes.reduce((sum, row) => sum + (row.held ?? 0), 0),
+    scheduledRechecks: outcomes.reduce(
+      (sum, row) => sum + (row.scheduledRechecks ?? 0),
+      0,
+    ),
     monitored: outcomes.reduce((sum, row) => sum + (row.monitored ?? 0), 0),
     unconfirmed: outcomes.reduce((sum, row) => sum + (row.unconfirmed ?? 0), 0),
     recheckHolds: outcomes.reduce(
@@ -141,6 +149,11 @@ for (const file of files) {
     ),
     linked: outcomes.reduce((sum, row) => sum + (row.adopted ?? 0), 0),
     retired: outcomes.reduce((sum, row) => sum + (row.retired ?? 0), 0),
+    largestRecheckBacklogs: outcomes
+      .filter((row) => row.unconfirmed > 0)
+      .sort((a, b) => b.unconfirmed - a.unconfirmed)
+      .slice(0, 6)
+      .map(({ source, unconfirmed }) => ({ source, unconfirmed })),
     reviewReasons: reasons,
     catalogue: rows.findLast((row) => Number.isInteger(row.active)) ?? null,
   });

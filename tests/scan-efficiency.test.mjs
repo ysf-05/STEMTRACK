@@ -4,8 +4,10 @@ import { reconcileSource } from '../scripts/opportunities/source-pilot.ts';
 import {
   detailDue,
   deferRejection,
+  deferApplicationCheck,
   scanQuality,
 } from '../scripts/opportunities/scan-efficiency.mjs';
+import { verificationOutcomes } from '../scripts/opportunities/rechecks.mjs';
 import { syncHeartbeatSql } from '../scripts/opportunities/sync-heartbeat.mjs';
 
 const time = (h) => new Date(Date.UTC(2026, 11, 1, h)).toISOString();
@@ -209,4 +211,96 @@ test('current inline details use the same batch, independent of file timestamps 
   const second = await collect();
   assert.equal(second.details.size, 0);
   assert.deepEqual(second.snapshot.detailIds, []);
+});
+
+test('only recent, unchanged, bound applications on complete inline sources may be deferred', () => {
+  const original = {
+    posting_id: '42',
+    availability: 'active',
+    record: {
+      id: 'opp-42',
+      sourcePlatform: 'greenhouse-test',
+      sourceJobId: '42',
+      sourceUrl: 'https://example.org/42',
+      lastVerified: '2026-12-03',
+      deadlineType: 'Not stated',
+      publish: true,
+      verified: true,
+      reviewStatus: 'Approved',
+      contentPolicyStatus: 'Clear',
+      firstSeenAt: time(1),
+      lastSeenAt: time(50),
+    },
+  };
+  const row = {
+    status: 'active',
+    revision: 'rev',
+    detailDigest: 'digest',
+    posting: { id: '42', sourceUrl: original.record.sourceUrl },
+  };
+  const input = {
+    provider: 'greenhouse',
+    original,
+    prior: row,
+    row,
+    hash: 'digest',
+    checkedAt: time(74),
+  };
+  const check = (patch) => deferApplicationCheck({ ...input, ...patch });
+  assert.equal(check({}), true);
+  assert.equal(check({ provider: 'lever' }), true);
+  assert.equal(check({ provider: 'ashby' }), true);
+  for (const patch of [
+    { provider: 'smartrecruiters' },
+    { provider: 'workday' },
+    { previousCheck: { status: 'unconfirmed' } },
+    { prior: { ...row, status: 'stale' } },
+    { prior: { ...row, missingSince: time(23) } },
+    { row: { ...row, revision: 'changed' } },
+    { hash: 'changed' },
+    { row: { ...row, status: 'held' } },
+    { original: { ...original, availability: 'closed' } },
+    { original: { ...original, posting_id: null } },
+    { checkedAt: time(49) },
+    { checkedAt: time(146) },
+  ])
+    assert.equal(check(patch), false, JSON.stringify(patch));
+  for (const delta of [
+    { lastSeenAt: 'invalid' },
+    { reviewStatus: 'Held' },
+    { deadline: '2026-12-08' },
+    { deadlineType: 'Fixed' },
+    { sourceUrl: 'https://example.org/other' },
+    { lastVerified: '2026-11-01' },
+  ]) {
+    assert.equal(
+      check({
+        original: { ...original, record: { ...original.record, ...delta } },
+      }),
+      false,
+    );
+  }
+  const mature = {
+    ...original,
+    record: { ...original.record, firstSeenAt: time(-640) },
+  };
+  assert.equal(check({ original: mature, checkedAt: time(122) }), false);
+  const outcomes = new Map([['42', 'scheduled']]);
+  assert.deepEqual(
+    verificationOutcomes([original], {}, outcomes, time(74)),
+    {},
+  );
+  const previous = verificationOutcomes([original], {}, new Map(), time(62));
+  const next = verificationOutcomes([original], previous, outcomes, time(86));
+  assert.equal(next['opp-42'].warningSince, time(86));
+  assert.equal(next['opp-42'].failedAt, time(62));
+  assert.equal(
+    verificationOutcomes(
+      [{ ...original, availability: 'review' }],
+      {},
+      outcomes,
+      time(74),
+    )['opp-42'].status,
+    'review',
+  );
 });

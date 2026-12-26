@@ -12,6 +12,9 @@ if (
 )
   throw Error('Run this test without database configuration');
 const studentBoards = [
+  'neptune-medical',
+  'heartflow',
+  'legend-biotech',
   'element-biosciences',
   'cell-signaling',
   'precision-aq',
@@ -35,7 +38,6 @@ const boards = process.argv.includes('--targeted')
       'biohub',
       'ammobia',
       'panther-life-sciences',
-      'legend-biotech',
       'toyota-research',
       'commonwealth-fusion-systems',
       'octopus-energy',
@@ -110,6 +112,7 @@ try {
       const {
         added = 0,
         updated = 0,
+        scheduledRechecks = 0,
         applicationLinksVerified = 0,
         undergraduateAdditions = 0,
         held = 0,
@@ -125,6 +128,7 @@ try {
           applicationLinksVerified,
           added,
           updated,
+          scheduledRechecks,
           undergraduateAdditions,
           held,
         }),
@@ -133,9 +137,9 @@ try {
       else {
         assert.equal(added, 0, 'Duplicate on replay for ' + source);
         assert.equal(
-          updated,
+          updated + scheduledRechecks,
           counts.get(source),
-          'Missing re-verification for ' + source,
+          'Missing recheck decision for ' + source,
         );
         assert.equal(result.retired, 0);
       }

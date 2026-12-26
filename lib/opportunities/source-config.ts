@@ -1,3 +1,4 @@
+import { latestCachedAttempt } from './heartbeat-reader.ts';
 import type { PublicOpportunity } from '../../data/types.ts';
 import { createOpportunityRepository } from './repository.ts';
 import { loadSupabaseOpportunityRepository } from './supabase.ts';
@@ -22,7 +23,7 @@ export async function resolveOpportunitySource(config: OpportunitySourceConfig, 
     const credentials = { url: config.SUPABASE_URL, publishableKey: config.SUPABASE_PUBLISHABLE_KEY };
     const readOrigin = () => loadSupabaseOpportunityRepository(credentials, fetcher);
     return await (snapshotCache
-      ? loadCachedOpportunitySnapshot(snapshotCache, new URL(credentials.url).origin, readOrigin, Date.now, config.PUBLIC_CATALOGUE_CACHE)
+      ? loadCachedOpportunitySnapshot(snapshotCache, new URL(credentials.url).origin, readOrigin, Date.now, config.PUBLIC_CATALOGUE_CACHE, await latestCachedAttempt(config))
       : readOrigin());
   } catch (error) {
     const known = ['Missing Supabase public-read configuration', 'Invalid public opportunity snapshot', 'Duplicate public opportunity identity', 'Invalid Supabase project URL', 'A Supabase publishable key is required; privileged and legacy keys are not accepted'];

@@ -1,6 +1,7 @@
 import { reviewedRecheck } from './reviewed-recheck.mjs';
 import {
   deferRejection,
+  deferApplicationCheck,
   scanQuality,
   spillDelta,
   intakePressure,
@@ -471,6 +472,31 @@ async function importBoards(
         const hash = createHash('sha256')
           .update(JSON.stringify(detail.inline ?? detail.jobAd.sections))
           .digest('hex');
+        if (
+          context &&
+          !searchOnly &&
+          snap.complete &&
+          detail.inline &&
+          published &&
+          deferApplicationCheck({
+            provider: sources[key]?.provider,
+            original,
+            prior: prior.get(row.posting.id),
+            row,
+            previousCheck: previous.rechecks?.[published.id],
+            hash,
+            checkedAt: snap.collectedAt,
+          })
+        ) {
+          reqNumbers.add(
+            detail.inline.requisition_id ??
+              detail.inline.internal_job_id ??
+              row.posting.id,
+          );
+          outcomes.set(row.posting.id, 'scheduled');
+          count('scheduledRechecks');
+          continue;
+        }
         const updated = {
           ...row,
           status: 'pending verification',

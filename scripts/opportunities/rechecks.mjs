@@ -18,6 +18,7 @@ export function verificationOutcomes(existing, previous, outcomes, checkedAt) {
     const outcome = outcomes.get(postingId) ?? 'unconfirmed';
     // A later outage cannot reverse a hold, restore a closure or postpone expiry.
     if (outcome === 'verified') continue;
+    if (outcome === 'scheduled' && !saved && availability === 'active') continue;
     const status =
       availability === 'closed' || outcome === 'closed'
         ? 'closed'

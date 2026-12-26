@@ -38,7 +38,7 @@ export function opportunityRoleCategory(
   )
     return 'consulting';
   if (
-    /\b(?:clinical|biotech\w*|biomedical|medical device|pharmac\w*|drug discovery|formulation development|cell therapy|immuno\w+|translational medicine)\b/i.test(
+    /\b(?:clinical|biotech\w*|biomedical|medical writing|medical device|pharmac\w*|drug discovery|formulation development|cell therapy|immuno\w+|translational medicine)\b/i.test(
       title,
     )
   )

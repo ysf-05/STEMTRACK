@@ -92,16 +92,16 @@ try {
       .getByText('Try again')
       .waitFor({ timeout: 8000 });
     await mobile.goto(base + '/games');
-    await mobile.locator('.game-relay').waitFor();
-    await mobile.goto(base + '/opportunities');
-    await mobile.getByRole('alert').waitFor();
-    await mobile.unroute('**/api/catalogue');
+    await mobile.locator('button.game-relay').waitFor();
     // Hold a local fixture response open while listings become usable.
     const { promise: pending, resolve: release } = Promise.withResolvers();
     await mobile.route('**/api/catalogue-health', async (route) => {
       await pending;
       await route.fulfill({ status: 200, json: null });
     });
+    await mobile.goto(base + '/opportunities');
+    await mobile.getByRole('alert').waitFor();
+    await mobile.unroute('**/api/catalogue');
     await mobile.getByRole('button', { name: 'Try again' }).tap();
     await mobile.locator('.catalogue-row').first().waitFor();
     await mobile
@@ -109,6 +109,38 @@ try {
       .waitFor({ timeout: 4000 });
     release();
     await mobile.locator('[data-monitor="unconfigured"]').waitFor();
+    await mobile.unroute('**/api/catalogue-health');
+    const at = new Date(Date.now() - 60000).toISOString();
+    const sample = {
+      environment: 'production',
+      lastAttemptAt: at,
+      lastSuccessAt: at,
+      successfulSources: 95,
+      sourceCount: 100,
+    };
+    let requests = 0;
+    await mobile.route('**/api/catalogue-health', (route) =>
+      route.fulfill({ status: ++requests === 1 ? 503 : 200, json: sample }),
+    );
+    await mobile.reload();
+    const badge = mobile.locator('[data-monitor="unavailable"]');
+    await badge.locator('summary').tap();
+    await badge.getByText('95 of 100 sources reached successfully').waitFor();
+    await badge.getByRole('button', { name: 'Retry' }).tap();
+    await mobile
+      .locator('[data-monitor="live"],[data-monitor="preview"]')
+      .waitFor();
+    assert.equal(requests, 2);
+    await mobile.unroute('**/api/catalogue-health');
+    await mobile.route('**/api/catalogue-health', (route) =>
+      route.fulfill({
+        status: 200,
+        json: null,
+        headers: { 'X-STEMTRACK-Catalogue': 'preview-snapshot' },
+      }),
+    );
+    await mobile.reload();
+    await mobile.getByText('Preview snapshot', { exact: true }).waitFor();
     console.log(
       'Simulated outage, independent Arcade, mobile retry and slow heartbeat passed',
     );

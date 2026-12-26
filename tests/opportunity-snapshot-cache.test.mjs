@@ -29,13 +29,14 @@ function setup(shared) {
     },
   };
   return {
-    read: (fetchSnapshot, project = origin) =>
+    read: (fetchSnapshot, project = origin, sync = 0) =>
       loadCachedOpportunitySnapshot(
         cache,
         project,
         fetchSnapshot,
         () => now,
         shared,
+        sync,
       ),
     advance: (ms) => {
       now += ms;
@@ -170,4 +171,43 @@ test('hot Worker reuse follows the validated edge timestamp and cannot leak acro
   );
   region.advance(3 * hour);
   assert.equal(await region.read(async () => separate), separate);
+});
+
+test('a completed run supersedes fresh edge and shared entries without discarding the fallback or refreshing twice', async () => {
+  const kv = new Map();
+  const shared = {
+    get: async (key) => kv.get(key),
+    put: async (key, data) => kv.set(key, data),
+  };
+  const a = setup(shared),
+    b = setup(shared);
+  let reads = 0;
+  const upstream = async () => {
+    reads++;
+    return repository;
+  };
+  const host = 'https://synced.example';
+  await a.read(upstream, host);
+  await b.read(upstream, host);
+  assert.equal(reads, 1);
+  a.advance(60_000);
+  b.advance(60_000);
+  const attempt = 1_800_000_010_000;
+  await a.read(upstream, host, attempt);
+  await b.read(upstream, host, attempt);
+  await a.read(upstream, host, attempt);
+  assert.equal(reads, 2);
+  a.advance(60_000);
+  assert.equal(
+    (
+      await a.read(
+        async () => {
+          throw Error('offline');
+        },
+        host,
+        attempt + 60_000,
+      )
+    ).listPublic().length,
+    records.length,
+  );
 });

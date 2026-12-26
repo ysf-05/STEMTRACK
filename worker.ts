@@ -1,3 +1,4 @@
+import { readMonitoring } from './lib/opportunities/heartbeat-reader';
 import { previewSnapshot } from './lib/opportunities/preview-snapshot';
 import {
   tickProgrammeWatch,
@@ -31,7 +32,11 @@ const worker = {
     if (!isProductionDeployment || event.cron !== '8,38 * * * *') return;
     if (!env.PUBLIC_CATALOGUE_CACHE)
       throw Error('Programme watch cache not configured');
-    await tickProgrammeWatch(env.PUBLIC_CATALOGUE_CACHE, event.scheduledTime);
+    // Only refresh the small heartbeat. A catalogue read stays demand-driven.
+    await Promise.all([
+      tickProgrammeWatch(env.PUBLIC_CATALOGUE_CACHE, event.scheduledTime),
+      readMonitoring(env),
+    ]);
   },
   async fetch(
     request: Request,
