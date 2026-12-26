@@ -1,4 +1,5 @@
 // Limit automatic review to public English requisitions with explicit degree evidence.
+import { healthEvidence } from './health-evidence.mjs';
 import { transferableFunction } from '../../lib/opportunities/career-function.ts';
 import {
   currentStudyStages,
@@ -363,6 +364,15 @@ export function classifyDetail(
         ? specificLevels
         : currentStudyStages(qualifications)
       : [];
+  const health =
+    country === 'US' && internship && allStages
+      ? healthEvidence(source, posting.title, duties, qualifications, checkedAt)
+      : undefined;
+  if (health?.stages) {
+    if (study.some((stage) => !health.stages.includes(stage)))
+      throw Error('conflicting degree evidence');
+    if (!study.length) study.push(...health.stages);
+  }
   // The US posting explicitly asks for a four-year degree in progress.
   // A preference for junior/senior students or an unspecified advanced
   // degree does not establish a separate master's or doctoral route.
@@ -529,7 +539,12 @@ export function classifyDetail(
     ([, pattern]) =>
       pattern.test(posting.title) && pattern.test(qualifications),
   )?.[0];
-  const field = specialism ?? titledField ?? researchField ?? europeanField;
+  const field =
+    health?.field ??
+    specialism ??
+    titledField ??
+    researchField ??
+    europeanField;
   const broadDegree =
     /\b(?:degree (?:in|from) any (?:subject|discipline)|any degree discipline|all degree disciplines|any (?:subject|discipline)|STEM degree|degree in a STEM)\b/i.test(
       qualifications,
@@ -599,7 +614,13 @@ export function classifyDetail(
     (provider === 'workday' || (allStages && qualifications.length > 800))
       ? qualificationNotes(qualifications.replaceAll('•', '\n'))
       : [];
-  if (allStages && inline && qualifications.length > 800 && !notes.length)
+  if (
+    allStages &&
+    inline &&
+    qualifications.length > 800 &&
+    !notes.length &&
+    !health?.note
+  )
     throw Error('degree evidence needs review');
   const review = {
     sourceUrl: vacancy.href,
@@ -629,7 +650,11 @@ export function classifyDetail(
           ? 'Internship'
           : 'Graduate role',
     ...(deadline ? { deadline } : {}),
-    requiredQualifications: notes.length ? notes.join(' ') : qualifications,
+    ...(health?.graduationWindow
+      ? { graduationWindow: health.graduationWindow }
+      : {}),
+    requiredQualifications:
+      health?.note ?? (notes.length ? notes.join(' ') : qualifications),
     evidence:
       'Current public employer requisition with role duties and degree requirements.',
   };
@@ -784,7 +809,7 @@ export function classifyDetail(
         : !specialism && (researchField ?? europeanField)
           ? transferableFields.slice(0, 3)
           : [field],
-    roleFamily: pathway?.name,
+    roleFamily: health?.family ?? pathway?.name,
     policyReason:
       'Role-specific responsibilities and qualifications passed technical and excluded-industry checks.',
     applicationEvidence:

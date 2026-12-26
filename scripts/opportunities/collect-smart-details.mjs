@@ -31,8 +31,14 @@ export function reviewPriority(posting) {
 // Keep full feed membership for closure detection. Narrow the initial
 // review on broad boards to the programmes for which we verified a route.
 export function inIntakeScope(key, title) {
+  if (key === 'neptune-medical')
+    return /clinical|biomedical|research/i.test(title);
+  if (key === 'heartflow')
+    return /clinical|medical|imaging|software|system test|data science/i.test(
+      title,
+    );
   if (key === 'tactile-medical')
-    return /data analytics|clinical|biostatistic|biomedical|research/i.test(
+    return /data analytics|clinical|biostatistic|biomedical|research|quality systems|software|firmware/i.test(
       title,
     );
   if (key === 'element-biosciences')

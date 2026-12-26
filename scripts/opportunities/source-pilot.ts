@@ -233,7 +233,14 @@ export function greenhouseTriage(job: Record<string, unknown>, board?: string) {
   const officeCountries =
     (board === 'cellsignalingtechnology79' &&
       /^Danvers, MA$/i.test(location)) ||
-    (board === 'tactilemedical' && location === 'Minneapolis, Minnesota') ||
+    (board === 'tactilemedical' &&
+      ['Minneapolis, Minnesota', 'New Brighton, Minnesota'].includes(
+        location,
+      )) ||
+    (board === 'heartflowinc' &&
+      location === 'San Francisco, California' &&
+      Array.isArray(offices) &&
+      offices.some((office) => office?.name === 'San Francisco')) ||
     (board === 'elementbiosciences' && location === 'San Diego - Headquarters')
       ? ['US']
       : board === 'langanengineeringandenvironmentalservicesllc' &&

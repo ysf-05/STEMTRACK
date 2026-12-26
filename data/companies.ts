@@ -11,6 +11,8 @@ type Row = [
   Company["locationDetails"]?,
 ];
 const rows: Row[] = [
+  ["Neptune Medical","Develops flexible endoscopy robots and medical devices for minimally invasive procedures.",["Healthcare / MedTech"],["Medicine","Engineering"],["Research & Development","Engineering"],["USA"],"Burlingame, United States","Healthcare company"],
+  ["Heartflow","Uses cardiac CT scans to model blood flow and help clinicians assess coronary artery disease.",["Healthcare / MedTech","Technology"],["Computer Science","Medicine","Engineering"],["Technology","Research & Development"],["USA"],"United States","Healthcare company"],
   ["Element Biosciences","Develops DNA sequencing instruments and software for studying genes and cells.",["Biotechnology","Healthcare / MedTech"],["Biology","Engineering","Computer Science"],["Research & Development","Technology"],["USA"],"San Diego, United States","Healthcare company"],
   ["Cell Signaling Technology","Develops antibodies and reagents for studying how cells respond to their environment.",["Biotechnology"],["Biology","Chemistry","Computer Science"],["Research & Development"],["USA"],"Danvers, United States","Healthcare company"],
   ["Precision AQ","Helps pharmaceutical teams communicate clinical evidence and understand access to treatments.",["Healthcare / MedTech","Consulting"],["Biology","Medicine","Chemistry"],["Consulting"],["USA"],"United States","Consultancy"],
