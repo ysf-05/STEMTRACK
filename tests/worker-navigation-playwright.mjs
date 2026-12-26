@@ -131,6 +131,16 @@ try {
       .locator('[data-monitor="live"],[data-monitor="preview"]')
       .waitFor();
     assert.equal(requests, 2);
+    await mobile.unroute('**/api/catalogue-health');
+    await mobile.route('**/api/catalogue-health', (route) =>
+      route.fulfill({
+        status: 200,
+        json: null,
+        headers: { 'X-STEMTRACK-Catalogue': 'preview-snapshot' },
+      }),
+    );
+    await mobile.reload();
+    await mobile.getByText('Preview snapshot', { exact: true }).waitFor();
     console.log(
       'Simulated outage, independent Arcade, mobile retry and slow heartbeat passed',
     );

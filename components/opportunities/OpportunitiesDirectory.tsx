@@ -82,6 +82,7 @@ function Tracker({
       ? undefined
       : monitoring?.heartbeat ?? null,
   );
+  const [previewSnapshot, setPreviewSnapshot] = useState(false);
   const [statusTime, setStatusTime] = useState<Date>();
   const [unavailable, setUnavailable] = useState(monitoring?.unavailable ?? false);
   const [attempt, retry] = useState(0);
@@ -121,6 +122,7 @@ function Tracker({
           failedCheck();
           return;
         }
+        setPreviewSnapshot(response.headers.get('X-STEMTRACK-Catalogue') === 'preview-snapshot');
         setHeartbeat(reading);
         window.clearTimeout(recoveryTimer);
         recoveryScheduled = false;
@@ -286,6 +288,7 @@ function Tracker({
         <Link href="/methodology">How listings are verified</Link>
         {!watch && items && (
           <MonitoringStatus
+            previewSnapshot={previewSnapshot}
             unavailable={unavailable}
             retry={() => retry(n => n + 1)}
             heartbeat={heartbeat}

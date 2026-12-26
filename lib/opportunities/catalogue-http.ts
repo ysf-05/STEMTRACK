@@ -43,7 +43,11 @@ export async function catalogueResponse(
       }
       return new Response(
         request.method === 'HEAD' ? null : JSON.stringify(heartbeat),
-        { headers },
+        {
+          headers: preview
+            ? { ...headers, 'X-STEMTRACK-Catalogue': 'preview-snapshot' }
+            : headers,
+        },
       );
     }
     // Never publish a demo fallback when the live source is unavailable.

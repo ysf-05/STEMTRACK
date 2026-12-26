@@ -24,6 +24,7 @@ const dateTime = new Intl.DateTimeFormat('en-GB', {
 export function MonitoringStatus({
   heartbeat,
   unavailable,
+  previewSnapshot,
   retry,
   warned = 0,
   verifiedAt,
@@ -31,6 +32,7 @@ export function MonitoringStatus({
 }: {
   heartbeat: MonitoringHeartbeat | null | undefined;
   unavailable?: boolean;
+  previewSnapshot?: boolean;
   retry?: () => void;
   warned?: number;
   verifiedAt?: string;
@@ -44,9 +46,11 @@ export function MonitoringStatus({
       : monitoringState(heartbeat, isProductionDeployment, now);
   const status = unavailable
     ? 'unavailable'
-    : initialStatus === 'live' && expiredSync === latestSync
-      ? 'delayed'
-      : initialStatus;
+    : previewSnapshot
+      ? 'preview'
+      : initialStatus === 'live' && expiredSync === latestSync
+        ? 'delayed'
+        : initialStatus;
 
   useEffect(() => {
     if (status !== 'live' || !latestSync) return;
@@ -62,9 +66,14 @@ export function MonitoringStatus({
     <details className="catalogue-monitor" data-monitor={status}>
       <summary>
         <span className="catalogue-monitor__dot" aria-hidden="true" />
-        {labels[status]}
+        {status === 'preview' && previewSnapshot
+          ? 'Preview snapshot'
+          : labels[status]}
       </summary>
       <div className="catalogue-monitor__details">
+        {previewSnapshot && !unavailable && (
+          <p>This preview reads a saved copy of the public catalogue.</p>
+        )}
         {unavailable && (
           <p aria-live="polite">
             Couldn’t refresh the sync status.{' '}
