@@ -27,6 +27,63 @@ export function deferRejection(reason) {
   );
 }
 
+// This skips a redundant application-page probe only. Feed membership,
+// changes, expiry and direct confirmation of absences still run every day.
+export function deferApplicationCheck({
+  provider,
+  original,
+  prior,
+  row,
+  previousCheck,
+  hash,
+  checkedAt,
+}) {
+  const record = original?.record;
+  if (
+    !['greenhouse', 'lever', 'ashby'].includes(provider) ||
+    !record ||
+    original.availability !== 'active' ||
+    previousCheck ||
+    !record.publish ||
+    !record.verified ||
+    record.reviewStatus !== 'Approved' ||
+    record.contentPolicyStatus !== 'Clear' ||
+    !record.sourceJobId ||
+    record.sourceJobId !== row.posting.id ||
+    original.posting_id !== record.sourceJobId ||
+    prior?.status !== 'active' ||
+    prior.missingSince ||
+    prior.needsClosureCheck ||
+    row.status !== 'active' ||
+    row.missingSince ||
+    row.needsClosureCheck ||
+    !hash ||
+    hash !== prior.detailDigest ||
+    !row.revision ||
+    prior.revision !== row.revision ||
+    record.sourceUrl !== row.posting.sourceUrl
+  )
+    return false;
+  const now = Date.parse(checkedAt);
+  const day = 86_400_000;
+  const verified = Date.parse(record.lastSeenAt);
+  const since = Date.parse(record.firstSeenAt);
+  if (
+    !(since <= verified && verified <= now) ||
+    new Date(verified).toISOString().slice(0, 10) !== record.lastVerified
+  )
+    return false;
+  if (record.deadline || record.deadlineType !== 'Not stated') {
+    const deadline = Date.parse(record.deadline);
+    if (!(deadline > now + 7 * day)) return false;
+  }
+  // Stagger the next direct check. Young listings get 3–4 days, older
+  // listings 2–3. An outage cannot reset this clock.
+  const stagger = parseInt(digest(record.id).slice(0, 2), 16) % 2;
+  const days = (now - since < 14 * day ? 3 : 2) + stagger;
+  return now - verified < (days - 0.25) * day;
+}
+
 export function scanQuality({ full, planned, reached, errors }) {
   if (!planned || errors.length !== planned - reached) return 'failed';
   if (!errors.length) return 'complete';
