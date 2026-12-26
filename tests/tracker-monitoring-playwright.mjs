@@ -100,10 +100,11 @@ try {
     });
   assert.equal((await pulse(desktop)).name, 'none');
 
+  const fresh = new Date(Date.now() - 60_000).toISOString();
   heartbeat = {
     environment: 'production',
-    lastAttemptAt: new Date().toISOString(),
-    lastSuccessAt: new Date(Date.now() - 60_000).toISOString(),
+    lastAttemptAt: fresh,
+    lastSuccessAt: fresh,
     sourceCount: 100,
     successfulSources: 95,
   };
@@ -161,7 +162,10 @@ try {
   );
   assert.equal((await pulse(mobile)).name, 'none');
 
-  heartbeat = { ...heartbeat, successfulSources: 94 };
+  heartbeat = { ...heartbeat, lastAttemptAt: new Date().toISOString() };
+  await desktop.reload({ waitUntil: 'domcontentloaded', timeout: 60_000 });
+  assert.equal(await monitor.getAttribute('data-monitor'), 'delayed');
+  heartbeat = { ...heartbeat, lastAttemptAt: fresh, successfulSources: 94 };
   await desktop.reload({ waitUntil: 'domcontentloaded', timeout: 60_000 });
   assert.equal(await monitor.getAttribute('data-monitor'), 'delayed');
   assert.equal((await pulse(desktop)).name, 'none');
@@ -177,6 +181,7 @@ try {
     ...heartbeat,
     lastSuccessAt: new Date(Date.now() - 36 * 3600_000 + 60_000).toISOString(),
   };
+  heartbeat.lastAttemptAt = heartbeat.lastSuccessAt;
   await desktop.clock.install();
   await desktop.reload({ waitUntil: 'domcontentloaded', timeout: 60_000 });
   assert.equal(await monitor.getAttribute('data-monitor'), 'live');

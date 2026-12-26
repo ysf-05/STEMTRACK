@@ -32,6 +32,7 @@ export async function loadCachedOpportunitySnapshot(
   readOrigin: () => Promise<OpportunityRepository>,
   now: () => number = Date.now,
   shared?: SharedSnapshotStore,
+  latestSync = 0,
 ) {
   const version = 'v3';
   const key = new Request(
@@ -46,6 +47,7 @@ export async function loadCachedOpportunitySnapshot(
   const sharedKey = 'public-' + version + ':' + projectOrigin;
   const quotaKey = 'quota:' + projectOrigin;
   const ttl = shared ? 3 * 3600_000 : freshFor;
+  const isFresh = (at: number) => now() - at < ttl && at >= latestSync;
   let saved: OpportunityRepository | undefined;
   let savedAt = 0;
   async function storeEdge(snapshot: OpportunityRepository, at: number) {
@@ -70,7 +72,7 @@ export async function loadCachedOpportunitySnapshot(
       if (at > 0 && at <= now() && now() - at < keepFor * 1000) {
         if (
           shared &&
-          now() - at < ttl &&
+          isFresh(at) &&
           recent?.project === projectOrigin &&
           recent.at === at
         ) {
@@ -81,7 +83,7 @@ export async function loadCachedOpportunitySnapshot(
         const records: unknown = await hit.json();
         assertPublicSnapshot(records);
         const repository = createOpportunityRepository(records);
-        if (now() - at < ttl) {
+        if (isFresh(at)) {
           if (shared) recent = { project: projectOrigin, at, repository };
           return repository;
         }
@@ -109,7 +111,7 @@ export async function loadCachedOpportunitySnapshot(
           assertPublicSnapshot(records);
           saved = createOpportunityRepository(records);
           await storeEdge(saved, at);
-          if (now() - at < ttl) {
+          if (isFresh(at)) {
             recent = { project: projectOrigin, at, repository: saved };
             return saved;
           }

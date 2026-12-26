@@ -72,7 +72,8 @@ test('only the heartbeat endpoint asks for monitoring state and it tolerates dow
     config,
   );
   assert.equal(await result.json(), null);
-  assert.equal(origin.mock.callCount(), 1);
+  assert.equal(result.status, 503);
+  assert.equal(origin.mock.callCount(), 2);
   assert.equal(
     String(origin.mock.calls[0].arguments[0]),
     'https://catalogue.example/rest/v1/rpc/stemtrack_catalogue_health',

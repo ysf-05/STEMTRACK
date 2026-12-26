@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import type { PublicOpportunity } from '@/data/types';
-import type { MonitoringHeartbeat } from '@/lib/opportunities/monitoring';
+import type { Reading } from '@/lib/opportunities/heartbeat-reader';
 import { useWorkspaceNavigation } from '@/hooks/use-workspace-navigation';
 import { DailyGames } from '@/components/games/DailyGames';
 import {
@@ -55,7 +55,7 @@ export function Workspace({
 }: {
   initialPath: string;
   initialOpportunity?: PublicOpportunity;
-  monitoring: MonitoringHeartbeat | null;
+  monitoring: Reading | null;
   industryScope?: { field?: string; work?: string };
 }) {
   const catalogue = usePublicOpportunities(false);
@@ -84,7 +84,7 @@ export function Workspace({
       </div>
     );
   else if (pathname === '/opportunities')
-    page = <OpportunitiesDirectory heartbeat={monitoring} />;
+    page = <OpportunitiesDirectory monitoring={monitoring} />;
   else if (section === 'opportunities' && slug) {
     const item = opportunity;
     page = item ? <OpportunityDetail opportunity={item} /> : <Missing />;

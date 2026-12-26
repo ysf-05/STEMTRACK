@@ -15,11 +15,11 @@ import {
 import { useInitialQuery } from '@/hooks/use-initial-query';
 import {
   parseMonitoringHeartbeat,
-  type MonitoringHeartbeat,
 } from '@/lib/opportunities/monitoring';
 import { selectOpportunityMatches } from '@/lib/recommendations';
 import { SaveSearch } from './SavedSearches';
 import { MonitoringStatus } from './MonitoringStatus';
+import type { Reading } from '@/lib/opportunities/heartbeat-reader';
 import { latestListingVerification } from '@/lib/opportunities/verification-summary';
 import {
   roleCategoryKey,
@@ -55,9 +55,9 @@ const TrackerRow = memo(OpportunityRow);
 const subscribe = () => () => {};
 const emptyCatalogue: NonNullable<ReturnType<typeof useCatalogue>['items']> = [];
 export function OpportunitiesDirectory({
-  heartbeat,
+  monitoring,
 }: {
-  heartbeat?: MonitoringHeartbeat | null;
+  monitoring?: Reading | null;
 }) {
   const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
   if (process.env.STEMTRACK_BROWSER_CATALOGUE === '1' && !hydrated)
@@ -69,39 +69,83 @@ export function OpportunitiesDirectory({
         </div>
       </section>
     );
-  return <Tracker heartbeat={heartbeat} />;
+  return <Tracker monitoring={monitoring} />;
 }
 
 function Tracker({
-  heartbeat: initialHeartbeat = null,
+  monitoring,
 }: {
-  heartbeat?: MonitoringHeartbeat | null;
+  monitoring?: Reading | null;
 }) {
   const [heartbeat, setHeartbeat] = useState(
     process.env.STEMTRACK_BROWSER_CATALOGUE === '1'
       ? undefined
-      : initialHeartbeat,
+      : monitoring?.heartbeat ?? null,
   );
+  const [statusTime, setStatusTime] = useState<Date>();
+  const [unavailable, setUnavailable] = useState(monitoring?.unavailable ?? false);
+  const [attempt, retry] = useState(0);
   useEffect(() => {
-    if (process.env.STEMTRACK_BROWSER_CATALOGUE !== '1') return;
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 6000);
+    if (process.env.STEMTRACK_BROWSER_CATALOGUE !== '1' && !attempt) return;
     let active = true;
-    fetch('/api/catalogue-health', { signal: controller.signal })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((value) => {
-        if (active) setHeartbeat(parseMonitoringHeartbeat(value));
-      })
-      .catch(() => {
-        if (active) setHeartbeat(null);
-      })
-      .finally(() => window.clearTimeout(timeout));
+    let pending = false;
+    let recoveryTimer: number | undefined;
+    let recoveryScheduled = false;
+    let next = 0;
+    let controller: AbortController | undefined;
+    function failedCheck() {
+      if (!active) return;
+      setUnavailable(true);
+      if (recoveryScheduled) return;
+      recoveryScheduled = true;
+      recoveryTimer = window.setTimeout(() => {
+        if (document.visibilityState === 'visible') void check();
+      }, 185_000);
+    }
+    async function check() {
+      if (pending || Date.now() < next) return;
+      pending = true;
+      controller = new AbortController();
+      const timer = window.setTimeout(() => controller?.abort(), 8000);
+      next = Date.now() + 60_000;
+      try {
+        const response = await fetch('/api/catalogue-health', {
+          signal: controller.signal,
+          cache: 'no-cache',
+        });
+        const value: unknown = await response.json();
+        if (!active) return;
+        const reading = parseMonitoringHeartbeat(value);
+        if (!response.ok || (value !== null && !reading)) {
+          if (reading) setHeartbeat(reading);
+          failedCheck();
+          return;
+        }
+        setHeartbeat(reading);
+        window.clearTimeout(recoveryTimer);
+        recoveryScheduled = false;
+        setStatusTime(new Date());
+        setUnavailable(false);
+        next = Date.now() + 600_000;
+      } catch {
+        failedCheck();
+      } finally {
+        window.clearTimeout(timer);
+        pending = false;
+      }
+    }
+    const resume = () => {
+      if (document.visibilityState === 'visible') void check();
+    };
+    void check();
+    document.addEventListener('visibilitychange', resume);
     return () => {
       active = false;
-      window.clearTimeout(timeout);
-      controller.abort();
+      window.clearTimeout(recoveryTimer);
+      controller?.abort();
+      document.removeEventListener('visibilitychange', resume);
     };
-  }, []);
+  }, [attempt]);
   const searchParams = useInitialQuery();
   const preferences = useStoredPreferences();
   const [filters, setFilters] = useState<FilterState>(() =>
@@ -142,14 +186,13 @@ function Tracker({
     if (personal && sort === 'relevance') return subset;
     return sortOpportunities(subset, sort, preferences ?? undefined);
   }, [selected, filters, now, sort, preferences, personal]);
-  const latest = useMemo(
-    () =>
-      latestListingVerification(
-        catalogue.filter((item) => isCurrentPublicOpportunity(item, now)),
-        now,
-      ),
-    [catalogue, now],
-  );
+  const { latest, warned } = useMemo(() => {
+    const visible = catalogue.filter((item) => isCurrentPublicOpportunity(item, now));
+    return {
+      latest: latestListingVerification(visible, now),
+      warned: visible.filter((item) => item.recordKind === 'public' && item.sourceAvailability === 'warning').length,
+    };
+  }, [catalogue, now]);
   const groups = useMemo(() => {
     const rows = filters.category
       ? filterOpportunities(selected, { ...filters, category: undefined }, now)
@@ -241,7 +284,16 @@ function Tracker({
           <p>Internships, placements, research and graduate roles.</p>
         </div>
         <Link href="/methodology">How listings are verified</Link>
-        {!watch && items && <MonitoringStatus heartbeat={heartbeat} verifiedAt={latest} now={now} />}
+        {!watch && items && (
+          <MonitoringStatus
+            unavailable={unavailable}
+            retry={() => retry(n => n + 1)}
+            heartbeat={heartbeat}
+            verifiedAt={latest}
+            warned={warned}
+            now={statusTime ?? now}
+          />
+        )}
       </header>
       <div className="tracker-scope">
         <button
