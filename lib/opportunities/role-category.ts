@@ -27,7 +27,7 @@ export function opportunityRoleCategory(
   const title = role + ' ' + (item.roleFamily ?? '');
   const work = opportunityFunction({ ...item, title: role });
   if (
-    /\b(?:software|machine learning|ML research|robot (?:policy )?learning|continual learning|world (?:action|foundation) models|spatial intelligence|data (?:management|analyst|intern|internship)|human-AI|AI engineer|computer vision|cybersecurity|data engineer|firmware|cloud engineer|data scien(?:ce|tist)|applied AI|AI research|AI intern|cyber security)\b/i.test(
+    /\b(?:software|machine learning|ML research|robot (?:policy )?learning|continual learning|world (?:action|foundation) models|spatial intelligence|data (?:management|analyst|analytics|intern|internship)|information technology|human-AI|AI engineer|computer vision|cybersecurity|data engineer|firmware|cloud engineer|data scien(?:ce|tist)|applied AI|AI research|AI intern|cyber security)\b/i.test(
       title,
     )
   )
@@ -51,14 +51,14 @@ export function opportunityRoleCategory(
     return 'sustainability';
   if (
     work === 'Research & science' ||
-    /\b(?:lab technician|analytical development|scientific|geologist|(?:bio|electro|photo)?chemis(?:t|ts|try)|microbiolog\w*|(?:molecular|cell|computational) biology|bioinformatics|genomics|plant science|materials science|accelerated science|seed production|life sciences|physics|R&D (?:intern|internship))\b/i.test(
+    /\b(?:lab(?:oratory)? (?:technician|intern|internship)|analytical development|scientific|geologist|(?:bio|electro|photo)?chemis(?:t|ts|try)|microbiolog\w*|(?:molecular|cell|computational) biology|bioinformatics|genomics|plant science|materials science|accelerated science|seed production|life sciences|physics|R&D (?:intern|internship))\b/i.test(
       title,
     )
   )
     return 'research';
   if (
     work === 'Engineering & technology' ||
-    /\b(?:robotics|manufactur\w*|process engineering)\b/i.test(title)
+    /\b(?:embedded systems?|robotics|manufactur\w*|process engineering)\b/i.test(title)
   )
     return 'engineering';
   if (

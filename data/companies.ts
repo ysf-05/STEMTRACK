@@ -11,6 +11,12 @@ type Row = [
   Company["locationDetails"]?,
 ];
 const rows: Row[] = [
+  ["Element Biosciences","Develops DNA sequencing instruments and software for studying genes and cells.",["Biotechnology","Healthcare / MedTech"],["Biology","Engineering","Computer Science"],["Research & Development","Technology"],["USA"],"San Diego, United States","Healthcare company"],
+  ["Cell Signaling Technology","Develops antibodies and reagents for studying how cells respond to their environment.",["Biotechnology"],["Biology","Chemistry","Computer Science"],["Research & Development"],["USA"],"Danvers, United States","Healthcare company"],
+  ["Precision AQ","Helps pharmaceutical teams communicate clinical evidence and understand access to treatments.",["Healthcare / MedTech","Consulting"],["Biology","Medicine","Chemistry"],["Consulting"],["USA"],"United States","Consultancy"],
+  ["Tactile Medical","Develops medical devices for treating chronic conditions at home, including lymphoedema.",["Healthcare / MedTech"],["Biology","Engineering","Computer Science"],["Research & Development","Engineering"],["USA"],"Minneapolis, United States","Healthcare company"],
+  ["ShyftLabs","Builds data platforms and applies machine learning to retail operations.",["Technology"],["Computer Science","Mathematics"],["Technology"],[],"Toronto, Canada","Technology company",[{city:"Toronto",country:"Canada",region:"North America"}]],
+  ["Institute of Foundation Models","Studies how to train and evaluate large language models, with research teams in Abu Dhabi and California.",["Technology"],["Computer Science","Mathematics"],["Research & Development"],["UAE","USA"],"Abu Dhabi, United Arab Emirates","Research organization",[{"city":"Abu Dhabi","country":"United Arab Emirates","region":"Middle East"},{"city":"Sunnyvale","country":"United States","region":"North America"}]],
   ["Langan Engineering & Environmental Services","Investigates contamination, water and soil conditions and advises on environmental remediation.",["Climate & Sustainability","Consulting"],["Environmental / Earth Science","Engineering"],["Consulting"],["USA"],"United States","Consultancy"],
   ["BillionToOne","Develops molecular diagnostics for prenatal and cancer screening.",["Biotechnology","Healthcare / MedTech"],["Biology","Chemistry"],["Research & Development"],["USA"],"United States","Healthcare company"],
   ["General Proximity","Studies small molecules for use in drug discovery.",["Biotechnology"],["Biology","Chemistry"],["Research & Development"],["USA"],"United States","Healthcare company"],

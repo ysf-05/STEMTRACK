@@ -10,7 +10,7 @@ export function reviewSnapshotReader(db) {
     const { rows } = await db.query(
       `
       with current_reviews as materialized (
-        select id, record, public_record, position,
+        select id,
           encode(sha256(convert_to(jsonb_build_array(record,public_record,position)::text,'UTF8')),'hex') as version
         from private.opportunity_reviews
       )
@@ -18,7 +18,7 @@ export function reviewSnapshotReader(db) {
         case when ($1::jsonb ->> id) is distinct from version then
           jsonb_build_object('record',record,'public_record',public_record,'position',position)
         end as body
-      from current_reviews order by id`,
+      from current_reviews join private.opportunity_reviews using (id) order by id`,
       [JSON.stringify(versions)],
     );
     const next = new Map();

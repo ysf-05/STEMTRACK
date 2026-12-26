@@ -340,5 +340,50 @@
     "employer": "Veeva Systems",
     "homepage": "https://careers.veeva.com/",
     "market": "GB"
+  },
+  "element-biosciences": {
+    "provider": "greenhouse",
+    "board": "elementbiosciences",
+    "employer": "Element Biosciences",
+    "homepage": "https://www.elementbiosciences.com/careers/openings",
+    "market": "US",
+    "focus": "research"
+  },
+  "cell-signaling": {
+    "provider": "greenhouse",
+    "board": "cellsignalingtechnology79",
+    "employer": "Cell Signaling Technology",
+    "homepage": "https://careers.cellsignal.com/job/lab-internship/danvers-ma/376/",
+    "market": "US",
+    "focus": "research"
+  },
+  "precision-aq": {
+    "provider": "greenhouse",
+    "board": "precisionaq",
+    "employer": "Precision AQ",
+    "homepage": "https://www.precisionaq.com/about",
+    "market": "US"
+  },
+  "tactile-medical": {
+    "provider": "greenhouse",
+    "board": "tactilemedical",
+    "employer": "Tactile Medical",
+    "homepage": "https://tactilemedical.com/about-us/careers/",
+    "market": "US"
+  },
+  "shyftlabs": {
+    "provider": "lever",
+    "board": "shyftlabs",
+    "employer": "ShyftLabs",
+    "homepage": "https://www.shyftlabs.io/about-us",
+    "market": "CA"
+  },
+  "ifm": {
+    "provider": "lever",
+    "board": "ifm-us",
+    "employer": "Institute of Foundation Models",
+    "homepage": "https://careers.mbzuai.ac.ae/institute-of-foundation-models-vacancies/",
+    "market": "AE",
+    "focus": "research"
   }
 }
