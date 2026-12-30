@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Bookmark, CheckCircle2 } from 'lucide-react';
-import type { SavedEntityType } from '@/data/types';
+import type { SavedEntityType, SavedOpportunitySnapshot } from '@/data/types';
 import { isSaved, toggleSavedItem } from '@/lib/saved';
 import { useSavedItems } from '@/hooks/use-saved-items';
 
@@ -10,10 +10,12 @@ export function SaveButton({
   type,
   id,
   title,
+  snapshot,
 }: {
   type: SavedEntityType;
   id: string;
   title: string;
+  snapshot?: SavedOpportunitySnapshot;
 }) {
   const savedItems = useSavedItems();
   const saved = isSaved(savedItems, type, id);
@@ -34,7 +36,7 @@ export function SaveButton({
         aria-pressed={saved}
         onClick={() => {
           try {
-            toggleSavedItem(type, id);
+            toggleSavedItem(type, id, undefined, snapshot);
             setFailure(false);
           } catch {
             setFailure(true);

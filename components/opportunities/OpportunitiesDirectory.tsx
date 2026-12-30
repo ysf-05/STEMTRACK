@@ -37,6 +37,7 @@ import {
   filterOpportunities,
   filtersFromSearchParams,
   filtersToSearchParams,
+  withoutStaleYear,
   recentAdditionLabel,
   recentVerificationLabel,
   sortOpportunities,
@@ -47,6 +48,7 @@ import { useStoredPreferences } from '@/hooks/use-preferences';
 import { locationGroups, locationLabel } from '@/lib/geography';
 import { opportunityTypes } from '@/data/taxonomies';
 import { OpportunityRow } from './OpportunityRow';
+import { rememberTrackerQuery } from '@/lib/tracker-query';
 import { OpportunityFilters } from './OpportunityFilters';
 
 const ProgrammeWatch = lazy(()=>import('./ProgrammeWatch'));
@@ -173,7 +175,7 @@ function Tracker({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const list = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLElement>(null);
   const previousView = useRef({ filters, sort });
   const selected = useMemo(() => {
     if (!personal) return catalogue;
@@ -195,7 +197,7 @@ function Tracker({
       warned: visible.filter((item) => item.recordKind === 'public' && item.sourceAvailability === 'warning').length,
     };
   }, [catalogue, now]);
-  const groups = useMemo(() => {
+  const { groups, uncategorised, groupTotal } = useMemo(() => {
     const rows = filters.category
       ? filterOpportunities(selected, { ...filters, category: undefined }, now)
       : results;
@@ -206,14 +208,25 @@ function Tracker({
       if (group && row.recordKind==='public' && recentlyVerified(row,now)) fresh.set(group,(fresh.get(group)??0)+1);
       if (group) counts.set(group, (counts.get(group) ?? 0) + 1);
     }
-    return (Object.keys(roleCategories) as RoleCategory[]).flatMap((key) => {
+    const groups = (Object.keys(roleCategories) as RoleCategory[]).flatMap((key) => {
       const size = counts.get(key) ?? 0;
       return size || key === filters.category
         ? [{ key, size, verified:fresh.get(key)??0, share: size / Math.max(rows.length, 1) }]
         : [];
     });
+    let grouped = 0;
+    for (const size of counts.values()) grouped += size;
+    return { groups, uncategorised: rows.length - grouped, groupTotal: rows.length };
   }, [selected, filters, now, results]);
   const count = results.length;
+  const emptyKind =
+    personal && !preferences?.stage.length
+      ? 'profile'
+      : Object.values(filters).some(Boolean)
+        ? 'filters'
+        : personal
+          ? 'matches'
+          : 'catalogue';
   const pages = Math.max(1, Math.ceil(count / pageSize));
   const page = Math.min(pages, requestedPage);
   const active = Object.entries(filters).filter(
@@ -228,6 +241,9 @@ function Tracker({
     if (queryPage > 1) params.set('page', String(queryPage));
     if(watch)params.set('view','programmes')
     const query = params.toString();
+    // A fast back/forward can run this after another page owns the address.
+    if (window.location.pathname !== '/opportunities') return;
+    rememberTrackerQuery(query);
     window.history.replaceState(
       window.history.state,
       '',
@@ -263,15 +279,31 @@ function Tracker({
     setFilters((current) =>
       key === 'verified' || key === 'added'
         ? { ...current, [key]: value === '7d' ? '7d' : undefined }
-        : { ...current, [key]: value },
+        : key === 'stage'
+          ? {
+              ...current,
+              stage: value,
+              year: withoutStaleYear(value, current.year),
+            }
+          : { ...current, [key]: value },
     );
     setPage(1);
   };
   const clear = () => {
-    setPersonal(false);
     setFilters(emptyOpportunityFilters);
     setPage(1);
   };
+  const browseAll = () => {
+    setPersonal(false);
+    setSort('recent');
+    clear();
+  };
+  const chipLabel = (key: string, value: string) =>
+    key === 'category'
+      ? (roleCategories[roleCategoryKey(value)!] ?? value)
+      : key === 'location'
+        ? locationLabel(value)
+        : value;
   const turn = (next: number) => {
     setPage(next);
     heading.current?.focus();
@@ -302,8 +334,10 @@ function Tracker({
         <button
           aria-pressed={!personal && !watch}
           onClick={() => {
-            setPage(1);
             setWatch(false);
+            // Leaving Programme watch keeps the list as it was.
+            if (!personal) return;
+            setPage(1);
             setPersonal(false);
             setSort('recent');
           }}
@@ -387,6 +421,10 @@ function Tracker({
           onClick={() => {
             setFiltersOpen(true);
             drawer.current?.showModal();
+            // The scrolling body would otherwise take the dialog's first focus.
+            drawer.current
+              ?.querySelector<HTMLElement>('.filter-drawer__close')
+              ?.focus();
           }}
         >
           <SlidersHorizontal size={16} /> Filters
@@ -408,11 +446,12 @@ function Tracker({
           </select>
         </label>
       </div>
-      {(groups.length > 1 || filters.category) && (
+      {(groups.length + (uncategorised ? 1 : 0) > 1 || filters.category) && (
         <fieldset
           className="role-lens"
           aria-label="Filter matches by role category"
         >
+          <legend className="sr-only">Filter by role category</legend>
           {groups.map(({ key, size, share, verified }) => (
             <button
               type="button"
@@ -431,6 +470,21 @@ function Tracker({
               {!filters.verified && <small>{verified} verified in 7 days</small>}
             </button>
           ))}
+          {uncategorised > 0 && (
+            <div className="role-lens__other">
+              <span>Other roles</span>
+              <strong>{uncategorised}</strong>
+              <i aria-hidden="true">
+                <span
+                  style={{
+                    transform:
+                      'scaleX(' + uncategorised / Math.max(groupTotal, 1) + ')',
+                  }}
+                />
+              </i>
+              {!filters.verified && <small>Not in a category</small>}
+            </div>
+          )}
         </fieldset>
       )}
       <div className="catalogue-summary">
@@ -445,10 +499,23 @@ function Tracker({
         <button className="recent-checks" aria-pressed={!!filters.verified} onClick={() => update('verified', filters.verified ? '' : '7d')}>
           {recentVerificationLabel}
         </button>
+        {filters.keyword.trim() && (
+          <button
+            type="button"
+            className="filter-chip"
+            aria-label={'Remove search: ' + filters.keyword.trim()}
+            onClick={() => update('keyword', '')}
+          >
+            <span>“{filters.keyword.trim()}”</span>
+            <X size={13} aria-hidden="true" />
+          </button>
+        )}
         {active.map(([key, value]) => (
           <button
             type="button"
+            className="filter-chip"
             key={key}
+            aria-label={'Remove filter: ' + chipLabel(key, value)}
             onClick={() => update(key as keyof FilterState, '')}
           >
             {key === 'category' ? (
@@ -458,7 +525,7 @@ function Tracker({
             ) : (
               value
             )}
-            <X size={13} />
+            <X size={13} aria-hidden="true" />
           </button>
         ))}
         {(active.length > 0 || filters.keyword || filters.verified || filters.added) && (
@@ -470,7 +537,7 @@ function Tracker({
           <SaveSearch filters={filters} sort={sort} results={results} />
         )}
       </div>
-      <div
+      <section
         className="catalogue-list"
         aria-label="Opportunity results"
         ref={list}
@@ -496,18 +563,70 @@ function Tracker({
             />
           ))}
         {!count && (
-          <div className="empty">
+          <div className="empty" data-empty={emptyKind}>
             <h2>
-              {personal && !preferences?.stage.length
+              {emptyKind === 'profile'
                 ? 'Choose a stage and subject in Path Finder to see matches'
-                : 'No matching opportunities'}
+                : emptyKind === 'catalogue'
+                  ? 'No opportunities are listed right now'
+                  : emptyKind === 'matches'
+                    ? 'No current roles match your profile'
+                    : 'No matching opportunities'}
             </h2>
-            <button className="btn" onClick={clear}>
-              Clear filters
-            </button>
+            {emptyKind === 'catalogue' && (
+              <p>
+                The catalogue is empty at the moment. Nothing is hidden by a
+                filter. Please check back shortly.
+              </p>
+            )}
+            {emptyKind === 'filters' && (
+              <p>
+                Nothing matches{' '}
+                {[
+                  filters.keyword.trim() && '“' + filters.keyword.trim() + '”',
+                  ...active.map(([key, value]) => chipLabel(key, value)),
+                  filters.added && recentAdditionLabel,
+                  filters.verified && recentVerificationLabel,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                {personal ? ' within your matches' : ''}. Remove a filter above
+                or clear them all.
+              </p>
+            )}
+            {emptyKind === 'matches' && (
+              <p>Widen your locations or programme types, or browse every role.</p>
+            )}
+            <div className="empty-actions">
+              {emptyKind === 'filters' && (
+                <button className="btn" onClick={clear}>
+                  Clear filters
+                </button>
+              )}
+              {emptyKind === 'catalogue' && (
+                <button
+                  className="btn"
+                  onClick={() => window.location.reload()}
+                >
+                  Check again
+                </button>
+              )}
+              {(emptyKind === 'profile' || emptyKind === 'matches') && (
+                <Link className="btn" href="/personalise">
+                  {emptyKind === 'profile'
+                    ? 'Open Path Finder'
+                    : 'Edit preferences'}
+                </Link>
+              )}
+              {personal && (
+                <button className="text-button" onClick={browseAll}>
+                  Browse all roles
+                </button>
+              )}
+            </div>
           </div>
         )}
-      </div>
+      </section>
       {pages > 1 && (
         <nav
           className="catalogue-pagination"
@@ -538,24 +657,34 @@ function Tracker({
         className="catalogue-filter-dialog"
         aria-label="Opportunity filters"
       >
-        <button
-          className="filter-drawer__close"
-          onClick={() => drawer.current?.close()}
-          aria-label="Close filters"
-        >
-          <X />
-        </button>
-        {filtersOpen && (
-          <OpportunityFilters
-            items={selected}
-            filters={filters}
-            onChange={update}
-            onClear={clear}
-          />
-        )}
-        <button className="btn" onClick={() => drawer.current?.close()}>
-          Show {count} results
-        </button>
+        <div className="filter-dialog__body">
+          <button
+            className="filter-drawer__close"
+            onClick={() => drawer.current?.close()}
+            aria-label="Close filters"
+          >
+            <X aria-hidden="true" />
+          </button>
+          {filtersOpen && (
+            <OpportunityFilters
+              items={selected}
+              filters={filters}
+              onChange={update}
+            />
+          )}
+        </div>
+        <div className="filter-dialog__footer">
+          <button
+            className="text-button"
+            disabled={!Object.values(filters).some(Boolean)}
+            onClick={clear}
+          >
+            Reset filters
+          </button>
+          <button className="btn" onClick={() => drawer.current?.close()}>
+            Show {count} {count === 1 ? 'result' : 'results'}
+          </button>
+        </div>
       </dialog></>}
     </section>
   );

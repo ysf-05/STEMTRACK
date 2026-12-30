@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Trophy } from 'lucide-react';
 import { scoreText, type DailyGame } from '@/lib/daily-games';
 import { games } from './GameArt';
@@ -22,14 +22,19 @@ export async function playRequest(
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(5000),
   });
-  const result = (await response.json()) as {
+  type Result = {
     error?: string;
     day: number;
     local: boolean;
     id: string;
     score: number;
   };
-  if (!response.ok) throw Error(result.error || 'Leaderboard unavailable');
+  // A proxy or outage page is not JSON; never surface a parse error.
+  const result = (response.headers.get('Content-Type') ?? '').includes('json')
+    ? ((await response.json().catch(() => null)) as Result | null)
+    : null;
+  if (!response.ok || !result)
+    throw Error(result?.error || 'Leaderboard unavailable');
   return result;
 }
 
@@ -86,6 +91,7 @@ function SharedLeaderboard() {
         </select>
       </header>
       <fieldset className="feed-tabs" aria-label="Leaderboard game">
+        <legend className="sr-only">Leaderboard game</legend>
         {(Object.keys(games) as DailyGame[]).map((g) => (
           <button
             key={g}
@@ -144,6 +150,7 @@ export function PublishScore({
   game: DailyGame;
   local: boolean;
 }) {
+  const field = useId();
   const [name, change] = useState('');
   const [status, say] = useState('');
   const [busy, block] = useState(false);
@@ -172,7 +179,7 @@ export function PublishScore({
         }
       }}
     >
-      <label htmlFor="nickname">
+      <label htmlFor={field}>
         {local ? 'Local preview only.' : 'Public score.'} Choose a nickname, not
         your real name.
       </label>
@@ -181,7 +188,7 @@ export function PublishScore({
           required
           maxLength={16}
           minLength={3}
-          id="nickname"
+          id={field}
           placeholder="Nickname"
           autoComplete="off"
           value={name}

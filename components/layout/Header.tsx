@@ -114,8 +114,8 @@ export function Header({ pathname = '', trailStep }: { pathname?: string; trailS
                   />
                 }
               >
-                Find my path
-                <Compass />
+                Path Finder
+                <Compass aria-hidden />
               </SheetClose>
               <TrailMap step={trailStep} />
             </SheetContent>
@@ -127,7 +127,7 @@ export function Header({ pathname = '', trailStep }: { pathname?: string; trailS
           [
             ['Discover', '/', Telescope],
             ['Tracker', '/opportunities', BriefcaseBusiness],
-            ['My path', '/personalise', Compass],
+            ['Path Finder', '/personalise', Compass],
             ['Arcade', '/games', Gamepad2],
             ['My Track', '/my-track', Bookmark],
           ] as const
@@ -137,7 +137,7 @@ export function Header({ pathname = '', trailStep }: { pathname?: string; trailS
             href={url}
             aria-current={current(url) ? 'page' : undefined}
           >
-            <Icon size={20} />
+            <Icon size={20} aria-hidden />
             {label}
           </Link>
         ))}

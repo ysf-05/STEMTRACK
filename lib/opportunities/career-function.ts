@@ -52,6 +52,13 @@ const transferable = [
   style: WorkStyle;
 }>;
 
+export const careerFunctions: readonly string[] = [
+  ...transferable.map(({ name }) => name),
+  'Research & science',
+  'Engineering & technology',
+  'Other',
+];
+
 export function transferableFunction(title: string, duties: string) {
   return transferable.find(
     (item) => item.titles.test(title) && item.duties.test(duties),

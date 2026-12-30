@@ -212,7 +212,7 @@ export default function ProgrammeWatch() {
             </div>
             <button
               type="button"
-              aria-label={`Save ${p.host} ${p.title}`}
+              aria-label={`${marked ? "Remove" : "Save"} ${p.host} ${p.title}`}
               aria-pressed={marked}
               onClick={() => toggle(p.id)}
             >

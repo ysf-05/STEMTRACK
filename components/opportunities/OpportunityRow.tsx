@@ -83,7 +83,7 @@ export function OpportunityRow({
         )}
       </div>
       <div className="catalogue-row__actions">
-        {allowed && <SaveButton type="opportunity" id={id} title={title} />}
+        {allowed && <SaveButton type="opportunity" id={id} title={title} snapshot={{ title, companyName, slug }} />}
         {canApplyToOpportunity(opportunity) &&
           applicationUrl &&
           status !== 'Closed' &&

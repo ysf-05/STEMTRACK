@@ -159,8 +159,14 @@ export function Home() {
         <div className="frame">
           <h1>Discover</h1>
           <p>
-            <b>{items ? active.length : '—'}</b> STEM opportunities at{' '}
-            <b>{items ? employers : '—'}</b> employers
+            {items && !active.length ? (
+              'No opportunities are listed right now. Please check back shortly.'
+            ) : (
+              <>
+                <b>{items ? active.length : '—'}</b> STEM opportunities at{' '}
+                <b>{items ? employers : '—'}</b> employers
+              </>
+            )}
             {items && added>0 && <Link className="intake-link" href="/opportunities?added=7d&sort=mix">{added} added in 7 days ↗</Link>}
           </p>
           <search>
@@ -199,11 +205,11 @@ export function Home() {
                   {locationGroups.map((g) => (
                     <optgroup key={g.region} label={g.region}>
                       <option value={g.region}>
-                        All {g.region} ({counts.get(g.region) ?? 0})
+                        All {g.region}{items ? ' (' + (counts.get(g.region) ?? 0) + ')' : ''}
                       </option>
                       {Object.entries(g.countries).map(([code, name]) => (
                         <option key={code} value={code}>
-                          {name} ({counts.get(code) ?? 0})
+                          {name}{items ? ' (' + (counts.get(code) ?? 0) + ')' : ''}
                         </option>
                       ))}
                     </optgroup>
@@ -320,14 +326,18 @@ export function Home() {
                     ? 'No saved roles here yet'
                     : current === 'Deadlines'
                       ? 'No confirmed deadlines for these roles'
-                      : 'No roles found'}
+                      : active.length || hasFilter
+                        ? 'No roles found'
+                        : 'No roles are listed right now'}
               </h3>
               <p>
                 {current === 'For you'
                   ? 'Use your subject, stage and work style to find relevant roles.'
                   : current === 'Saved'
                     ? 'Bookmark a role to start tracking your applications.'
-                    : 'Try a different location or explore all current opportunities.'}
+                    : active.length || hasFilter
+                      ? 'Try a different location or explore all current opportunities.'
+                      : 'The catalogue is empty at the moment. Please check back shortly.'}
               </p>
               {current === 'For you' ? (
                 <Link className="btn" href="/personalise">

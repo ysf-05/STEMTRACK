@@ -124,7 +124,7 @@ export function RoleFeed({
                 age && <time dateTime={age.date}>{age.label}</time>
               )}
             </div>
-            <SaveButton type="opportunity" id={item.id} title={item.title} />
+            <SaveButton type="opportunity" id={item.id} title={item.title} snapshot={{ title: item.title, companyName: item.companyName, slug: item.slug }} />
             <ChevronRight size={17} aria-hidden />
           </article>
         );
@@ -140,7 +140,7 @@ export function RoleFeed({
             <div className="peek-head">
               <RoleGlyph item={open} />
               <b>{open.companyName}</b>
-              <SaveButton type="opportunity" id={open.id} title={open.title} />
+              <SaveButton type="opportunity" id={open.id} title={open.title} snapshot={{ title: open.title, companyName: open.companyName, slug: open.slug }} />
               <button
                 className="icon-button"
                 ref={close}

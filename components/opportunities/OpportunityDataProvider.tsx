@@ -16,6 +16,8 @@ type Catalogue = {
   items: PublicOpportunity[] | null;
   load: (retry?: boolean) => void;
   failed: boolean;
+  /** A retry just failed; wait before sending another request. */
+  cooling: boolean;
 };
 const OpportunityDataContext = createContext<Catalogue | null>(null);
 
@@ -39,6 +41,9 @@ export function OpportunityDataProvider({
 }) {
   const [items, populate] = useState(initial);
   const [failed, fail] = useState(false);
+  const [cooling, cool] = useState(false);
+  const failures = useRef(0);
+  const cooldown = useRef<number>(undefined);
   const pending = useRef(false);
   const checked = useRef(0);
   const load = useCallback((retry = false) => {
@@ -46,6 +51,7 @@ export function OpportunityDataProvider({
     if (
       initial ||
       pending.current ||
+      (retry && cooldown.current !== undefined) ||
       (!retry && Date.now() - checked.current < 60_000)
     )
       return;
@@ -54,10 +60,21 @@ export function OpportunityDataProvider({
     readCatalogue()
       .then(
         (rows) => {
+          failures.current = 0;
           populate(rows);
           fail(false);
         },
-        () => fail(true),
+        () => {
+          fail(true);
+          if (!retry) return;
+          // Repeated clicks during an outage must not hammer the catalogue.
+          const wait = Math.min(15_000, 2000 * 2 ** failures.current++);
+          cool(true);
+          cooldown.current = window.setTimeout(() => {
+            cooldown.current = undefined;
+            cool(false);
+          }, wait);
+        },
       )
       .finally(() => {
         checked.current = Date.now();
@@ -65,6 +82,7 @@ export function OpportunityDataProvider({
       });
   }, [initial]);
 
+  useEffect(() => () => window.clearTimeout(cooldown.current), []);
   useEffect(() => {
     if (initial || !items) return;
     function resume() {
@@ -74,7 +92,7 @@ export function OpportunityDataProvider({
     return () => document.removeEventListener('visibilitychange', resume);
   }, [initial, items, load]);
   return (
-    <OpportunityDataContext.Provider value={{ items, load, failed }}>
+    <OpportunityDataContext.Provider value={{ items, load, failed, cooling }}>
       {children}
     </OpportunityDataContext.Provider>
   );
@@ -123,6 +141,7 @@ export function CatalogueStatus({
   failed: boolean;
   onRetry?: () => void;
 }) {
+  const cooling = useContext(OpportunityDataContext)?.cooling ?? false;
   return (
     <>
       {failed ? (
@@ -131,10 +150,12 @@ export function CatalogueStatus({
           <button
             type="button"
             className="plain-link"
-            onClick={onRetry ?? (() => window.location.reload())}
+            aria-disabled={cooling}
+            onClick={cooling ? undefined : (onRetry ?? (() => window.location.reload()))}
           >
             Try again
           </button>
+          {cooling && <span className="sr-only"> Retrying is paused briefly.</span>}
         </p>
       ) : (
         <output>Loading opportunities…</output>

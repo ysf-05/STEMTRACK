@@ -279,3 +279,386 @@
     transition-timing-function: cubic-bezier(0.33333, 1, 0.66667, 1);
   }
 }
+
+/* ---- Audit fixes: layout, contrast and touch targets ---- */
+
+/* Skip link: first tab stop, visible only when focused. */
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 8px;
+  left: 8px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--lime);
+  color: var(--on-lime, #10231a);
+  font-size: 14px;
+  font-weight: 700;
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}
+
+/* Tracker table: size to the list, not the viewport, so the sidebar layout
+   never squeezes six columns into a tablet-width panel. */
+.catalogue .catalogue-list {
+  container: tracker / inline-size;
+}
+.catalogue-column-labels,
+.catalogue-row {
+  column-gap: 16px;
+}
+.catalogue-row__role,
+.catalogue-row__employer,
+.catalogue-row__location {
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.catalogue-row__date time {
+  white-space: nowrap;
+}
+@media (min-width: 701px) {
+  @container tracker (max-width: 900px) {
+    .catalogue-column-labels,
+    .catalogue-row {
+      grid-template-columns: minmax(110px, 0.9fr) minmax(0, 2fr) minmax(0, 1.3fr) auto;
+      padding-inline: 14px;
+    }
+    .catalogue-row {
+      grid-template-areas: 'employer role location actions' 'date role eligibility actions';
+      row-gap: 3px;
+      padding-block: 12px;
+    }
+    .catalogue-row__employer {
+      grid-area: employer;
+      align-self: end;
+    }
+    .catalogue-row__role {
+      grid-area: role;
+    }
+    .catalogue-row__location {
+      grid-area: location;
+      align-self: end;
+    }
+    .catalogue-row__eligibility {
+      grid-area: eligibility;
+      align-self: start;
+    }
+    .catalogue-row__date {
+      grid-area: date;
+      align-self: start;
+    }
+    .catalogue-row__actions {
+      grid-area: actions;
+    }
+    .catalogue-column-labels > :nth-child(4),
+    .catalogue-column-labels > :nth-child(5) {
+      display: none;
+    }
+  }
+}
+@media (min-width: 701px) and (max-width: 1180px) {
+  .catalogue .catalogue-toolbar {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+  }
+  .catalogue .catalogue-toolbar .catalogue-search {
+    grid-column: 1 / -1;
+  }
+}
+.role-lens__other {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 8px;
+  padding: 6px 3px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: left;
+}
+.role-lens__other i,
+.role-lens__other small {
+  grid-column: 1 / -1;
+}
+.role-lens__other small {
+  font-size: 11px;
+}
+.catalogue .empty p {
+  max-width: 520px;
+  margin: 0 auto 20px;
+}
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 18px;
+}
+.catalogue-summary .filter-chip span {
+  max-width: 22ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Filters dialog: the body scrolls, the actions stay in view. */
+.catalogue-filter-dialog {
+  width: min(720px, calc(100vw - 24px));
+  padding: 0;
+  overflow: hidden;
+}
+.catalogue-filter-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.filter-dialog__body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 22px 22px 8px;
+  overscroll-behavior: contain;
+}
+.filter-dialog__footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 22px;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--white);
+}
+.filter-dialog__footer .text-button {
+  min-height: 44px;
+  font-size: 13px;
+}
+.filter-dialog__footer .text-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+  text-decoration: none;
+}
+.filter-dialog__footer .btn {
+  min-height: 44px;
+}
+@media (min-width: 700px) {
+  .catalogue-filter-dialog .opportunity-filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 20px;
+  }
+  .catalogue-filter-dialog .filter-heading,
+  .catalogue-filter-dialog .active-filter-list {
+    grid-column: 1 / -1;
+  }
+  .catalogue-filter-dialog .opportunity-filters > label {
+    padding: 10px 0;
+  }
+}
+
+/* Insights: cards and masthead must fit a 320px screen. */
+.insight-card {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.insight-card > div {
+  min-width: 0;
+}
+.insight-card h3 {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 360px) {
+  .insight-card {
+    padding: 18px;
+  }
+  .publication-masthead h1 {
+    font-size: clamp(44px, 17vw, 70px);
+  }
+}
+
+/* Opportunity detail: readable flag, consistent labels, aligned footer. */
+.record-flag {
+  color: var(--accent);
+  font-size: 11px;
+}
+.detail-hero .role-category-label {
+  margin: 14px 0 8px;
+  font-size: 12px;
+}
+.detail-hero-footer {
+  align-items: center;
+}
+.detail-hero h1 {
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.detail-aside dt,
+.eligibility-grid span {
+  font-size: 11px;
+}
+.career-card .tag-row,
+.career-card .tags {
+  margin-top: 12px;
+}
+
+/* Arcade: the title takes focus for screen readers without looking like a field. */
+.puzzle-content h2[tabindex='-1']:focus,
+.win h3[tabindex='-1']:focus,
+.workspace h2[tabindex='-1']:focus {
+  outline: none;
+}
+.game-intro .text-button {
+  align-self: center;
+}
+
+/* My Track: undo notice and roles that left the catalogue. */
+.undo-notice:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--sage);
+  color: var(--ink);
+  font-size: 13px;
+}
+.undo-notice > span {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.undo-notice .btn {
+  min-height: 40px;
+  padding-block: 8px;
+}
+.unlisted-roles {
+  margin-top: 18px;
+}
+.unlisted-roles > h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+.unlisted-roles > p {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.unlisted-role .save-button span {
+  display: inline;
+}
+.unlisted-role .save-button {
+  gap: 6px;
+}
+.search-watch__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.search-watch a {
+  min-width: 0;
+}
+
+/* Global search: keyboard highlight and hint. */
+.search-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.search-groups [role='option'][aria-selected='true'] {
+  background: var(--sage);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.search-groups section > a {
+  padding-inline: 10px;
+  border-radius: 6px;
+}
+
+/* Path Finder */
+.finder-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.path-more {
+  margin-top: 20px;
+}
+
+/* Smallest text is 11px. */
+.company-grid .company-card .eyebrow,
+.entity-label,
+.demo-flag,
+.application-stage__feedback,
+.circuits button small {
+  font-size: 11px;
+}
+@media (max-width: 680px) {
+  .catalogue .catalogue-monitor summary,
+  .path-steps button,
+  .sky .sky-chips button {
+    font-size: max(11px, min(2.8vw, 12px));
+  }
+}
+
+/* Touch targets on phones. */
+@media (max-width: 700px) {
+  .site-footer nav a,
+  .rack-link,
+  .workspace-hero > a,
+  .company-card a,
+  .not-found-actions a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+  }
+  .site-footer nav {
+    gap: 4px 20px;
+  }
+}
+.opportunity-filters > label[hidden] {
+  display: none;
+}
+.filter-dialog__footer :is(.btn, .text-button) {
+  white-space: nowrap;
+}
+.detail-hero-footer {
+  justify-content: flex-start;
+}
+.detail-hero-footer .tag-row {
+  flex: 0 1 auto;
+}
+.stacked-results {
+  grid-template-columns: minmax(0, 1fr);
+}
+.stacked-results > * {
+  min-width: 0;
+}
+.mobile-nav[data-slot='sheet-content'] {
+  border-left: 1px solid var(--line);
+}
+@media (max-width: 700px) {
+  .detail-hero-footer {
+    align-items: flex-start;
+  }
+}
+/* On phones the sync details open in flow, so they never cover the links below. */
+@media (max-width: 680px) {
+  .catalogue-heading .catalogue-monitor__details {
+    position: static;
+    min-width: 0;
+    max-width: 100%;
+    margin-top: 6px;
+    box-shadow: none;
+  }
+  .catalogue-heading .catalogue-monitor[open] {
+    max-width: min(230px, 56vw);
+  }
+}
+/* An unbroken employer-supplied title must wrap, not widen the page. */
+.feed-summary > button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
