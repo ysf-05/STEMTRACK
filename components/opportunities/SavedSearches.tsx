@@ -75,6 +75,10 @@ function useSearches() {
     const next = current.filter((item) => item.query !== query);
     // Marking as seen keeps the search where it was in the list.
     if (seen) next.splice(position < 0 ? 0 : position, 0, { query, seen });
+    if (seen && query.length > maxQuery) {
+      setError('This search is too long to save. Shorten the keywords.');
+      return;
+    }
     if (next.length > limit) {
       setError('You have 10 saved searches. Remove one in My Track first.');
       return;

@@ -172,3 +172,13 @@ test('symbols are searchable and punctuation alone matches nothing', () => {
   const collections = { careers: [{ slug: 'a', title: 'Chemist', summary: 'Lab work', tags: [] }], companies: [], industries: [], insights: [], opportunities: [] };
   assert.equal(groupSearch('.*', collections).Careers.length, 0);
 });
+
+test('a dotted country abbreviation ranks roles in that country first', async () => {
+  const { opportunitiesV2: opportunities } = await import('../data/opportunities.ts');
+  const { opportunityCountries } = await import('../lib/geography.ts');
+  const collections = { careers: [], companies: [], industries: [], insights: [], opportunities };
+  const dotted = groupSearch('U.S.', collections).Opportunities;
+  assert.deepEqual(dotted, groupSearch('US', collections).Opportunities);
+  const first = opportunities.find((item) => item.slug === dotted[0]?.href.split('/').pop());
+  assert.ok(first && opportunityCountries(first).includes('US'));
+});

@@ -12,7 +12,10 @@ import {
 } from 'lucide-react';
 import { AppLink } from '@/components/shared/AppLink';
 import { useSavedItems } from '@/hooks/use-saved-items';
-import { CatalogueStatus, useCatalogue } from '@/components/opportunities/OpportunityDataProvider';
+import {
+  CatalogueStatus,
+  useCatalogue,
+} from '@/components/opportunities/OpportunityDataProvider';
 import { SavedSearches } from '@/components/opportunities/SavedSearches';
 import { OpportunityRow } from '@/components/opportunities/OpportunityRow';
 import { SaveButton } from '@/components/saved/SaveButton';
@@ -168,8 +171,10 @@ export function PersonalisationResults({
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
   }, [saved]);
-  const byStage = (s: string) =>
-    roles.filter((r) => s === 'All' || (stageMap[r.id] ?? 'Interested') === s);
+  const inStage = (s: string) => (r: { id: string }) =>
+    s === 'All' || (stageMap[r.id] ?? 'Interested') === s;
+  const byStage = (s: string) => roles.filter(inStage(s));
+  const unlistedByStage = (s: string) => unlisted.filter(inStage(s));
   const matched = preferences
     ? selectOpportunityMatches(
         catalogue.filter(
@@ -241,13 +246,15 @@ export function PersonalisationResults({
                   className="btn"
                   onClick={() => {
                     try {
-                      toggleSavedItem(
-                        'opportunity',
-                        removed.id,
-                        undefined,
-                        removed.snapshot,
-                        removed.position,
-                      );
+                      // Re-saved elsewhere since: toggling would remove it again.
+                      if (!saved.opportunityIds.includes(removed.id))
+                        toggleSavedItem(
+                          'opportunity',
+                          removed.id,
+                          undefined,
+                          removed.snapshot,
+                          removed.position,
+                        );
                     } catch {
                       /* Storage refused; the notice stays so the user can retry. */
                       return;
@@ -271,26 +278,26 @@ export function PersonalisationResults({
               </>
             )}
           </output>
-          {items && <CompareRoles roles={roles} preferences={preferences} now={now} />}
           {items && (
-          <fieldset
-            className="stage-switch"
-            aria-label="Filter by application stage"
-          >
-            <legend className="sr-only">Filter by application stage</legend>
-            {['All', ...stages].map((s) => (
-              <button
-                key={s}
-                aria-pressed={filter === s}
-                onClick={() => choose(s)}
-              >
-                {s}
-                <b>
-                  {byStage(s).length + (s === 'All' ? unlisted.length : 0)}
-                </b>
-              </button>
-            ))}
-          </fieldset>
+            <CompareRoles roles={roles} preferences={preferences} now={now} />
+          )}
+          {items && (
+            <fieldset
+              className="stage-switch"
+              aria-label="Filter by application stage"
+            >
+              <legend className="sr-only">Filter by application stage</legend>
+              {['All', ...stages].map((s) => (
+                <button
+                  key={s}
+                  aria-pressed={filter === s}
+                  onClick={() => choose(s)}
+                >
+                  {s}
+                  <b>{byStage(s).length + unlistedByStage(s).length}</b>
+                </button>
+              ))}
+            </fieldset>
           )}
           {!items ? (
             <div className="station-empty" aria-busy={!failed}>
@@ -311,7 +318,7 @@ export function PersonalisationResults({
                 Find a role <ArrowRight size={16} />
               </AppLink>
             </div>
-          ) : !byStage(filter).length && !(filter === 'All' && unlisted.length) ? (
+          ) : !byStage(filter).length && !unlistedByStage(filter).length ? (
             <div className="station-empty">
               <h3>No applications in this stage</h3>
               <button className="plain-link" onClick={() => choose('All')}>
@@ -347,15 +354,17 @@ export function PersonalisationResults({
               </div>
             ))
           )}
-          {filter === 'All' && unlisted.length > 0 && (
+          {unlistedByStage(filter).length > 0 && (
             <div className="unlisted-roles">
               <h3>No longer listed</h3>
               <p>
-                {unlisted.length === 1 ? 'This role has' : 'These roles have'}{' '}
+                {unlistedByStage(filter).length === 1
+                  ? 'This role has'
+                  : 'These roles have'}{' '}
                 closed or left the catalogue. Your stage and notes are still
                 here.
               </p>
-              {unlisted.map(({ id, snapshot }) => {
+              {unlistedByStage(filter).map(({ id, snapshot }) => {
                 const title = snapshot?.title ?? 'Saved role';
                 return (
                   <div className="application-entry" key={id}>
@@ -453,7 +462,7 @@ export function PersonalisationResults({
             />
           </section>
         )}
-        <Leaderboard/>
+        <Leaderboard />
       </div>
     </>
   );

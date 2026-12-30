@@ -495,7 +495,7 @@ function RoundBoard({
                   }}
                 />
               </div>
-              <div key={moves} aria-hidden="true">
+              <div key={moves}>
                 {question.question} = <strong>{entry || '?'}</strong>
               </div>
               {/* Announce each new sum once, not every typed digit. */}

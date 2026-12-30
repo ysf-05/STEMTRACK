@@ -21,7 +21,10 @@ import { companies } from '@/data/companies';
 import { industriesV2 } from '@/data/industries';
 import { insightsV2 } from '@/data/insights';
 
-import { CatalogueStatus, useCatalogue } from '@/components/opportunities/OpportunityDataProvider';
+import {
+  CatalogueStatus,
+  useCatalogue,
+} from '@/components/opportunities/OpportunityDataProvider';
 import { groupSearch, type SearchKind } from '@/lib/search';
 
 // The platform is stable for the lifetime of a document.
@@ -78,11 +81,13 @@ export function GlobalSearch({
         ? (active + 1) % total
         : event.key === 'ArrowUp'
           ? (active <= 0 ? total : active) - 1
-          : event.key === 'Home'
-            ? 0
-            : event.key === 'End'
-              ? total - 1
-              : null;
+          : event.shiftKey
+            ? null // Shift+Home/End select text in the field.
+            : event.key === 'Home'
+              ? 0
+              : event.key === 'End'
+                ? total - 1
+                : null;
     if (next !== null) {
       event.preventDefault();
       choose(next);
@@ -166,7 +171,12 @@ export function GlobalSearch({
                 : total + (total === 1 ? ' result' : ' results')}
         </output>
         {searching && (
-          <div className="search-groups" id={listId} role="listbox" aria-label="Search results">
+          <div
+            className="search-groups"
+            id={listId}
+            role="listbox"
+            aria-label="Search results"
+          >
             {kinds.map((kind) => {
               const heading = listId + '-' + kind;
               return (
@@ -205,7 +215,11 @@ export function GlobalSearch({
               );
             })}
             {!items && (
-              <section role="group" aria-label="Tracker results" aria-busy={!failed}>
+              <section
+                role="group"
+                aria-label="Tracker results"
+                aria-busy={!failed}
+              >
                 <p className="eyebrow">Tracker</p>
                 <CatalogueStatus failed={failed} onRetry={() => load(true)} />
               </section>

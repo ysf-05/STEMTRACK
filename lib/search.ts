@@ -25,7 +25,7 @@ export function groupSearch(query:string,collections:SearchCollections):Record<S
       ...countries.map(locationLabel),
       ...(x.locationDetails ?? []).flatMap(({ city, country, region }) => [city ?? '', country, region]),
     ];
-    const exact = locationMatches(q, countries) ||
+    const exact = locationMatches(q, countries) || locationMatches(q.replaceAll('.', ''), countries) ||
       locations.some(value => value.trim().toLowerCase() === q);
     if (exact || matches(x.title, `${x.companyName} ${x.summary}`, [...x.tags, ...locations])) {
       const results = exact ? exactLocations : otherOpportunities;
