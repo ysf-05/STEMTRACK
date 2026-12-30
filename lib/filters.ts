@@ -2,7 +2,12 @@ import { isEditoriallyExcluded } from './opportunities/editorial-exclusions.ts';
 import type { Opportunity, OpportunityStatus, Preferences } from '@/data/types';
 import { isPublishableOpportunity } from './opportunities/schema.ts';
 import { recentlyVerified, thisWeek } from './opportunities/freshness.ts';
-import { stemFields, undergraduateYears } from '../data/taxonomies.ts';
+import {
+  industryNames,
+  opportunityTypes,
+  stemFields,
+  undergraduateYears,
+} from '../data/taxonomies.ts';
 
 import {
   locationChoice,
@@ -16,8 +21,14 @@ import {
 } from './opportunities/role-category.ts';
 import { scoreOpportunity } from './recommendations.ts';
 import { opportunityDate } from './opportunities/recency.ts';
-import { opportunityFunction } from './opportunities/career-function.ts';
-import { inUniversityScope } from './opportunities/university.ts';
+import {
+  careerFunctions,
+  opportunityFunction,
+} from './opportunities/career-function.ts';
+import {
+  inUniversityScope,
+  universityStages,
+} from './opportunities/university.ts';
 
 export interface OpportunityFilters {
   keyword: string;
@@ -57,6 +68,31 @@ export const emptyOpportunityFilters: OpportunityFilters = {
   employer: '',
 };
 
+/** Fold case, diacritics and punctuation so “U.K.” and “uk” compare equal. */
+export function searchText(value: string): string {
+  return value
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[.'’]/g, '')
+    .replace(/(?:(?![+#])[\p{P}\p{Z}\p{C}])+/gu, ' ')
+    .trim();
+}
+/** Every word of the query must appear; order does not matter. */
+export function searchMatcher(query: string): (text: string) => boolean {
+  const tokens = searchText(query.slice(0, maxKeywordLength))
+    .split(' ')
+    .filter(Boolean);
+  // A query of punctuation alone names nothing, so it matches nothing.
+  const blank = !query.trim();
+  return (text) => {
+    if (!tokens.length) return blank;
+    const haystack = searchText(text);
+    return tokens.every((token) => haystack.includes(token));
+  };
+}
+export const maxKeywordLength = 200;
+
 export function opportunityStatus(
   opportunity: Opportunity,
   now = new Date(),
@@ -93,7 +129,8 @@ export function filterOpportunities(
   filters: OpportunityFilters,
   now = new Date(),
 ): Opportunity[] {
-  const q = filters.keyword.trim().toLowerCase();
+  const q = filters.keyword.trim();
+  const matches = searchMatcher(filters.keyword);
   return items.filter((item) => {
     const category =
       q || filters.category ? opportunityRoleCategory(item) : undefined;
@@ -109,7 +146,7 @@ export function filterOpportunities(
           opportunityStatus(item, now),
         )) &&
       (!q ||
-        [
+        matches([
           item.title,
           item.companyName,
           item.summary,
@@ -120,10 +157,7 @@ export function filterOpportunities(
           opportunityFunction(item),
           category && roleCategories[category],
           ...item.tags,
-        ]
-          .join(' ')
-          .toLowerCase()
-          .includes(q)) &&
+        ].join(' '))) &&
       (!filters.opportunityType ||
         item.opportunityType === filters.opportunityType) &&
       (!filters.field || item.stemFields.includes(filters.field)) &&
@@ -213,6 +247,11 @@ export function sortOpportunities(
   return result;
 }
 
+/** A year of study only narrows undergraduate roles. */
+export function withoutStaleYear(stage: string, year: string) {
+  return !stage || stage === 'Undergraduate' ? year : '';
+}
+
 export function filtersFromSearchParams(
   params: URLSearchParams,
 ): OpportunityFilters {
@@ -221,20 +260,27 @@ export function filtersFromSearchParams(
     const value = params.get(key) ?? '';
     return values.includes(value) ? value : '';
   };
+  // Free-text values cannot be checked against a list; keep them printable and short.
+  const text = (key: string, limit: number) =>
+    (params.get(key) ?? '')
+      .replace(/\p{Cc}/gu, '')
+      .trim()
+      .slice(0, limit);
+  const stage = option('stage', universityStages);
   return {
     ...(category ? { category } : {}),
     ...(params.get('added') === '7d' ? { added: '7d' } : {}),
     ...(params.get('verified') === '7d' ? { verified: '7d' } : {}),
-    keyword: params.get('q') ?? '',
-    opportunityType: params.get('type') ?? '',
+    keyword: text('q', maxKeywordLength),
+    opportunityType: option('type', opportunityTypes),
     field: option('field', stemFields),
-    industry: params.get('industry') ?? '',
-    stage: params.get('stage') ?? '',
-    year: option('year', undergraduateYears),
+    industry: option('industry', industryNames),
+    stage,
+    year: withoutStaleYear(stage, option('year', undergraduateYears)),
     location: locationChoice(params.get('location') ?? '') ?? '',
     status: option('status', opportunityStatuses),
-    careerFunction: params.get('function') ?? '',
-    employer: params.get('employer') ?? '',
+    careerFunction: option('function', careerFunctions),
+    employer: text('employer', 120),
   };
 }
 export function filtersToSearchParams(

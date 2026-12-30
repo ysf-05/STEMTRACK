@@ -9,7 +9,12 @@ import {
   RotateCcw,
   X,
 } from 'lucide-react';
-import { complete, utcDay, type Progress } from '@/lib/signal';
+import {
+  complete,
+  utcDay,
+  validRecord,
+  type RecordDay,
+} from '@/lib/signal';
 import {
   connected,
   directions,
@@ -32,21 +37,11 @@ import {
 } from './Leaderboard';
 import { AppLink } from '@/components/shared/AppLink';
 
-type RecordDay = Progress & {
-  seconds?: number;
-  score?: number;
-  played?: number[];
-};
 const key = (game: GameName) => 'stemtrack:' + game + ':v1';
 function load(game: GameName) {
   try {
     const d = JSON.parse(localStorage.getItem(key(game)) || 'null');
-    if (
-      Number.isSafeInteger(d?.day) &&
-      Number.isSafeInteger(d?.streak) &&
-      d.streak > 0
-    )
-      return d as RecordDay;
+    return validRecord(d, utcDay());
   } catch {}
   return null;
 }
@@ -128,7 +123,7 @@ function Play({
       <header>
         <span>{round?.practice ? 'Practice' : 'Daily challenge'}</span>
         <button aria-label="Close game" onClick={close}>
-          <X size={20} />
+          <X size={20} aria-hidden="true" />
         </button>
       </header>
       <h2 id={titleId} ref={title} tabIndex={-1}>
@@ -199,6 +194,28 @@ function RoundBoard({
   const [streak, save] = useState(0);
   const [helped, help] = useState(false);
   const answers = useRef<number[]>([]);
+  const result = useRef<HTMLHeadingElement>(null);
+  const finished = score !== null;
+  useEffect(() => {
+    if (finished) result.current?.focus();
+  }, [finished]);
+  const grid = useRef<HTMLDivElement>(null);
+  function steer(event: React.KeyboardEvent, index: number) {
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -4, ArrowDown: 4 }[
+      event.key
+    ];
+    if (!step) return;
+    const next = index + step;
+    // Stay on the board, and do not wrap from one row into the next.
+    if (
+      next < 0 ||
+      next > 15 ||
+      (Math.abs(step) === 1 && Math.floor(next / 4) !== Math.floor(index / 4))
+    )
+      return;
+    event.preventDefault();
+    grid.current?.querySelectorAll('button')[next]?.focus();
+  }
   const done = useRef(false);
   const code = lockCode(day, practice);
   const question = sprint(day, moves, practice);
@@ -320,7 +337,11 @@ function RoundBoard({
     return (
       <div className="win">
         <GameArt game={game} />
-        <h3>{scoreText(game, rank ?? score)}</h3>
+        {/* Focus lands here when the board unmounts, and the result is read out. */}
+        <h3 ref={result} tabIndex={-1}>
+          <span className="sr-only">Round over. </span>
+          {scoreText(game, rank ?? score)}
+        </h3>
         <p>
           {practice
             ? 'Practice complete'
@@ -374,14 +395,17 @@ function RoundBoard({
               ? moves + ' correct'
               : 'Guess ' + (moves + 1)}
         </span>
-        <span role="timer">
-          <Clock3 size={15} />
+        <span role="timer" aria-label={sum ? 'Time left' : 'Time taken'}>
+          <Clock3 size={15} aria-hidden="true" />
           {time(sum ? Math.max(0, 60 - elapsed) : elapsed)}
         </span>
       </div>
       {circuit ? (
         <>
-          <div className="circuits">
+          <p className="sr-only">
+            The board is 4 by 4. Arrow keys move between tiles.
+          </p>
+          <div className="circuits" ref={grid}>
             {tiles.map((mask, i) => (
               <button
                 key={i}
@@ -391,6 +415,7 @@ function RoundBoard({
                   (hint && wrong === i ? 'nudge' : '')
                 }
                 onClick={() => turn(i)}
+                onKeyDown={(event) => steer(event, i)}
                 aria-label={[
                   i === board.start
                     ? 'Input'
@@ -473,6 +498,10 @@ function RoundBoard({
               <div key={moves}>
                 {question.question} = <strong>{entry || '?'}</strong>
               </div>
+              {/* Announce each new sum once, not every typed digit. */}
+              <p className="sr-only" aria-live="assertive" aria-atomic="true">
+                {question.question}
+              </p>
             </div>
           ) : (
             <>

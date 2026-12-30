@@ -1,16 +1,21 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   ArrowRight,
   Bookmark,
   CalendarPlus,
   ChevronRight,
   NotebookPen,
+  Trash2,
+  Undo2,
   Compass,
 } from 'lucide-react';
 import { AppLink } from '@/components/shared/AppLink';
 import { useSavedItems } from '@/hooks/use-saved-items';
-import { CatalogueStatus, useCatalogue } from '@/components/opportunities/OpportunityDataProvider';
+import {
+  CatalogueStatus,
+  useCatalogue,
+} from '@/components/opportunities/OpportunityDataProvider';
 import { SavedSearches } from '@/components/opportunities/SavedSearches';
 import { OpportunityRow } from '@/components/opportunities/OpportunityRow';
 import { SaveButton } from '@/components/saved/SaveButton';
@@ -20,8 +25,16 @@ import { Leaderboard } from '@/components/games/Leaderboard';
 import { careersV2 } from '@/data/careers';
 import { companies } from '@/data/companies';
 import { insightsV2 } from '@/data/insights';
-import type { Preferences, Opportunity } from '@/data/types';
-import { resolveSavedOpportunities } from '@/lib/saved';
+import type {
+  Preferences,
+  Opportunity,
+  SavedOpportunitySnapshot,
+} from '@/data/types';
+import {
+  resolveSavedOpportunities,
+  toggleSavedItem,
+  unlistedSavedOpportunities,
+} from '@/lib/saved';
 import { isCurrentPublicOpportunity } from '@/lib/opportunities/discovery';
 import { selectOpportunityMatches } from '@/lib/recommendations';
 import { profileValues } from '@/lib/preferences';
@@ -42,8 +55,9 @@ function Note({ id, title }: { id: string; title: string }) {
   return (
     <details className="role-note">
       <summary>
-        <NotebookPen size={15} />
+        <NotebookPen size={15} aria-hidden="true" />
         {value ? 'Edit notes' : 'Add notes'}
+        <span className="sr-only"> for {title}</span>
       </summary>
       <textarea
         aria-label={'Notes for ' + title}
@@ -107,6 +121,39 @@ export function PersonalisationResults({
   const [stageMap, update] = useState<Record<string, string>>({});
   const [all, expand] = useState(false);
   const roles = resolveSavedOpportunities(saved, catalogue);
+  const unlisted = items ? unlistedSavedOpportunities(saved, catalogue) : [];
+  // Removing a role unmounts its row. Say what happened, offer Undo and keep
+  // keyboard focus inside the list instead of dropping it to the page.
+  const [removed, setRemoved] = useState<{
+    id: string;
+    position: number;
+    snapshot?: SavedOpportunitySnapshot;
+  } | null>(null);
+  const previous = useRef(saved);
+  const undo = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    const before = previous.current;
+    previous.current = saved;
+    const gone = before.opportunityIds.filter(
+      (id) => !saved.opportunityIds.includes(id),
+    );
+    // Several at once is another tab or a cleared browser, not this button.
+    if (gone.length !== 1) return;
+    const [id] = gone;
+    const row = items?.find((item) => item.id === id);
+    setRemoved({
+      id,
+      position: before.opportunityIds.indexOf(id),
+      snapshot: row
+        ? { title: row.title, companyName: row.companyName, slug: row.slug }
+        : before.opportunitySnapshots?.[id],
+    });
+  }, [saved, items]);
+  useEffect(() => {
+    if (removed) undo.current?.focus();
+  }, [removed]);
+  const removedTitle = removed?.snapshot?.title ?? 'Saved role';
   useEffect(() => {
     const sync = () => {
       const current: Record<string, string> = {};
@@ -124,8 +171,10 @@ export function PersonalisationResults({
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
   }, [saved]);
-  const byStage = (s: string) =>
-    roles.filter((r) => s === 'All' || (stageMap[r.id] ?? 'Interested') === s);
+  const inStage = (s: string) => (r: { id: string }) =>
+    s === 'All' || (stageMap[r.id] ?? 'Interested') === s;
+  const byStage = (s: string) => roles.filter(inStage(s));
+  const unlistedByStage = (s: string) => unlisted.filter(inStage(s));
   const matched = preferences
     ? selectOpportunityMatches(
         catalogue.filter(
@@ -170,35 +219,85 @@ export function PersonalisationResults({
         <p>Manage your applications and saved opportunities on this device.</p>
         <AppLink href="/personalise">
           <Compass size={17} />
-          {preferences ? 'Edit profile' : 'Find my path'}{' '}
+          {preferences ? 'Edit profile' : 'Open Path Finder'}{' '}
           <ArrowRight size={15} />
         </AppLink>
       </section>
       <div className="frame workspace">
         <section className="applications saved-opportunities-module">
           <header className="station-heading">
-            <h2>Applications</h2>
+            <h2 ref={heading} tabIndex={-1}>
+              Applications
+            </h2>
             <AppLink className="plain-link" href="/opportunities">
               Open Tracker <ArrowRight size={15} />
             </AppLink>
           </header>
-          {items && <CompareRoles roles={roles} preferences={preferences} now={now} />}
+          <output className="undo-notice" hidden={!removed}>
+            {removed && (
+              <>
+                <span>
+                  Removed <b>{removedTitle}</b> from My Track. Its stage and
+                  notes are kept on this device.
+                </span>
+                <button
+                  ref={undo}
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    try {
+                      // Re-saved elsewhere since: toggling would remove it again.
+                      if (!saved.opportunityIds.includes(removed.id))
+                        toggleSavedItem(
+                          'opportunity',
+                          removed.id,
+                          undefined,
+                          removed.snapshot,
+                          removed.position,
+                        );
+                    } catch {
+                      /* Storage refused; the notice stays so the user can retry. */
+                      return;
+                    }
+                    setRemoved(null);
+                    heading.current?.focus();
+                  }}
+                >
+                  <Undo2 size={15} aria-hidden="true" /> Undo
+                </button>
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => {
+                    setRemoved(null);
+                    heading.current?.focus();
+                  }}
+                >
+                  Dismiss
+                </button>
+              </>
+            )}
+          </output>
           {items && (
-          <fieldset
-            className="stage-switch"
-            aria-label="Filter by application stage"
-          >
-            {['All', ...stages].map((s) => (
-              <button
-                key={s}
-                aria-pressed={filter === s}
-                onClick={() => choose(s)}
-              >
-                {s}
-                <b>{byStage(s).length}</b>
-              </button>
-            ))}
-          </fieldset>
+            <CompareRoles roles={roles} preferences={preferences} now={now} />
+          )}
+          {items && (
+            <fieldset
+              className="stage-switch"
+              aria-label="Filter by application stage"
+            >
+              <legend className="sr-only">Filter by application stage</legend>
+              {['All', ...stages].map((s) => (
+                <button
+                  key={s}
+                  aria-pressed={filter === s}
+                  onClick={() => choose(s)}
+                >
+                  {s}
+                  <b>{byStage(s).length + unlistedByStage(s).length}</b>
+                </button>
+              ))}
+            </fieldset>
           )}
           {!items ? (
             <div className="station-empty" aria-busy={!failed}>
@@ -207,7 +306,7 @@ export function PersonalisationResults({
               )}
               <CatalogueStatus failed={failed} onRetry={() => load(true)} />
             </div>
-          ) : !roles.length ? (
+          ) : !roles.length && !unlisted.length ? (
             <div className="station-empty">
               <Bookmark />
               <h3>Build your shortlist</h3>
@@ -219,7 +318,7 @@ export function PersonalisationResults({
                 Find a role <ArrowRight size={16} />
               </AppLink>
             </div>
-          ) : !byStage(filter).length ? (
+          ) : !byStage(filter).length && !unlistedByStage(filter).length ? (
             <div className="station-empty">
               <h3>No applications in this stage</h3>
               <button className="plain-link" onClick={() => choose('All')}>
@@ -254,6 +353,61 @@ export function PersonalisationResults({
                 </div>
               </div>
             ))
+          )}
+          {unlistedByStage(filter).length > 0 && (
+            <div className="unlisted-roles">
+              <h3>No longer listed</h3>
+              <p>
+                {unlistedByStage(filter).length === 1
+                  ? 'This role has'
+                  : 'These roles have'}{' '}
+                closed or left the catalogue. Your stage and notes are still
+                here.
+              </p>
+              {unlistedByStage(filter).map(({ id, snapshot }) => {
+                const title = snapshot?.title ?? 'Saved role';
+                return (
+                  <div className="application-entry" key={id}>
+                    <article className="catalogue-row unlisted-role">
+                      <div className="catalogue-row__employer">
+                        {snapshot?.companyName || 'Employer not recorded'}
+                      </div>
+                      <div className="catalogue-row__role">
+                        <strong>{title}</strong>
+                        <small>No longer listed</small>
+                      </div>
+                      <div className="catalogue-row__actions">
+                        <button
+                          type="button"
+                          className="save-button"
+                          aria-label={'Remove ' + title}
+                          onClick={() => {
+                            try {
+                              toggleSavedItem('opportunity', id);
+                            } catch {
+                              /* Storage refused; the row stays. */
+                            }
+                          }}
+                        >
+                          <Trash2 size={15} aria-hidden="true" />
+                          <span>Remove</span>
+                        </button>
+                      </div>
+                      <ApplicationStage
+                        id={id}
+                        title={title}
+                        onStage={(value) =>
+                          update((old) => ({ ...old, [id]: value }))
+                        }
+                      />
+                    </article>
+                    <div className="application-extras">
+                      <Note id={id} title={title} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           )}
         </section>
         <SavedSearches />
@@ -308,7 +462,7 @@ export function PersonalisationResults({
             />
           </section>
         )}
-        <Leaderboard/>
+        <Leaderboard />
       </div>
     </>
   );

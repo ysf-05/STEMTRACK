@@ -481,7 +481,9 @@ test('unknown routes use the polished not-found boundary', () => {
   assert(routePage.includes('if (!(await isKnownPath(pathname))) notFound()'));
   assert(notFoundPage.includes('404 · PAGE NOT FOUND'));
   assert(notFoundPage.includes('Return to Discover'));
-  assert(notFoundPage.includes('Explore careers'));
+  assert(notFoundPage.includes('Open Tracker'));
+  // /careers only redirects, so it is not offered as a way forward.
+  assert(!notFoundPage.includes('href="/careers"'));
 });
 
 test('SEO metadata, canonicals, robots and sitemap are route-aware', () => {

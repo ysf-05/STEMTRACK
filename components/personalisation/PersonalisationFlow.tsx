@@ -1,6 +1,6 @@
 'use client';
 import { RouteMarker } from '@/components/layout/RouteMarker';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -17,6 +17,8 @@ import { PersonalisationResults } from './PersonalisationResults';
 import {
   clearPreferences,
   emptyPreferences,
+  loadPreferences,
+  sanitisePreferences,
   savePreferences,
 } from '@/lib/preferences';
 import { locationGroups, locationLabel } from '@/lib/geography';
@@ -68,6 +70,35 @@ const points = [
   [355, 327],
   [333, 118],
 ];
+// Unsaved choices survive opening a result and coming back in the same tab.
+const progressKey = 'stemtrack:path-finder:v1';
+function readProgress() {
+  try {
+    const value: unknown = JSON.parse(
+      sessionStorage.getItem(progressKey) ?? 'null',
+    );
+    if (!value || typeof value !== 'object') return null;
+    const { step, draft } = value as { step?: unknown; draft?: unknown };
+    return {
+      step:
+        typeof step === 'number' && Number.isInteger(step) && step >= 0 && step <= 4
+          ? step
+          : 0,
+      draft: draft == null ? null : sanitisePreferences(draft),
+    };
+  } catch {
+    return null;
+  }
+}
+function writeProgress(step: number, draft: Preferences | null) {
+  try {
+    if (!step && !draft) sessionStorage.removeItem(progressKey);
+    else sessionStorage.setItem(progressKey, JSON.stringify({ step, draft }));
+  } catch {
+    /* Progress then lasts only while this page stays open. */
+  }
+}
+
 function Finder({
   initial,
   onStep,
@@ -86,6 +117,34 @@ function Finder({
     });
   }
   const [draft, update] = useState<Preferences | null>(null);
+  const restored = useRef(false);
+  useEffect(() => {
+    if (restored.current) return;
+    // After hydration, so the server and first client render agree.
+    const frame = requestAnimationFrame(() => {
+      restored.current = true;
+      const progress = readProgress();
+      if (!progress) return;
+      const choices = progress.draft ?? loadPreferences() ?? emptyPreferences;
+      // Never reopen a step the restored choices could not have reached.
+      const reachable = !choices.stage.length
+        ? 0
+        : !choices.fields.length
+          ? 1
+          : 4;
+      const resumed = Math.min(progress.step, reachable);
+      if (progress.draft) update(progress.draft);
+      if (resumed) {
+        setStep(resumed);
+        onStep?.(resumed);
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [onStep]);
+  useEffect(() => {
+    if (restored.current) writeProgress(step, draft);
+  }, [step, draft]);
+  const [cleared, keep] = useState<Preferences | null>(null);
   const [pathLimit, setPathLimit] = useState(3);
   const [notice, notify] = useState('');
   const [stored, setStored] = useState(false);
@@ -200,7 +259,7 @@ function Finder({
               type="button"
               key={i}
               className="waypoint"
-              aria-label={'Go to ' + stops[i].toLowerCase()}
+              aria-hidden="true"
               title={stops[i]}
               aria-current={step === i ? 'step' : undefined}
               disabled={(i > 0 && !stage) || (i > 1 && !ready)}
@@ -298,12 +357,13 @@ function Finder({
               <button
                 className="btn"
                 disabled={step === 0 ? !stage : !ready}
+                aria-describedby="path-finder-hint"
                 onClick={() => go(step + 1)}
               >
                 {step === 3 ? 'Show matches' : 'Continue'} <ArrowRight />
               </button>
             </div>
-            <output>
+            <output id="path-finder-hint">
               {step < 2
                 ? step === 0
                   ? 'Choose your current study stage.'
@@ -347,7 +407,9 @@ function Finder({
               </div>
               <output>
                 {notice ||
-                  'Save on this device to see these matches in Tracker.'}
+                  (items && !matches.length
+                    ? 'No open roles fit yet. Widen your locations or programme types, or save to be matched as new roles arrive.'
+                    : 'Save on this device to see these matches in Tracker.')}
               </output>
               <h3>Careers to explore</h3>
               <div className="finder-paths">
@@ -407,11 +469,12 @@ function Finder({
                     ))}
                 </>
               ) : (
-                <p>
+                <p className="finder-none">
                   No current openings fit these choices. Try another location or{' '}
                   <AppLink className="plain-link" href="/opportunities">
-                    explore all roles <ArrowRight size={15} />
+                    explore all roles
                   </AppLink>
+                  .
                 </p>
               )}
               <div className="profile-maintenance">
@@ -419,6 +482,7 @@ function Finder({
                 <button
                   className="text-button"
                   onClick={() => {
+                    keep(prefs);
                     go(0);
                     update(emptyPreferences);
                     setStored(false);
@@ -476,7 +540,25 @@ function Finder({
             </button>
           </div>
         )}
-        {step !== 4 && notice && <output>{notice}</output>}
+        {step !== 4 && notice && (
+          <output className="finder-notice">
+            {notice}
+            {notice.startsWith('Choices cleared') && cleared && (
+              <button
+                type="button"
+                className="plain-link"
+                onClick={() => {
+                  update(cleared);
+                  keep(null);
+                  notify('');
+                  go(4);
+                }}
+              >
+                Undo
+              </button>
+            )}
+          </output>
+        )}
       </div>
     </div>
   );

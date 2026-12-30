@@ -14,7 +14,14 @@ import {
   opportunityLocationCounts,
 } from '@/lib/geography';
 import { universityStages } from '@/lib/opportunities/university';
-import { filterOpportunities, emptyOpportunityFilters, opportunityStatuses, recentVerificationLabel } from '@/lib/filters';
+import {
+  filterOpportunities,
+  emptyOpportunityFilters,
+  opportunityStatuses,
+  recentAdditionLabel,
+  recentVerificationLabel,
+  withoutStaleYear,
+} from '@/lib/filters';
 import { opportunityFunction } from '@/lib/opportunities/career-function';
 import { X } from 'lucide-react';
 
@@ -23,13 +30,11 @@ export function OpportunityFilters({
   items,
   filters,
   onChange,
-  onClear,
   className = '',
 }: {
   items: Opportunity[];
   filters: FilterState;
   onChange: (key: keyof FilterState, value: string) => void;
-  onClear: () => void;
   className?: string;
 }) {
   const options = useMemo(
@@ -79,14 +84,9 @@ export function OpportunityFilters({
           <p className="eyebrow">REFINE</p>
           <h2>Filter opportunities</h2>
         </div>
-        {active && (
-          <button className="text-button" onClick={onClear}>
-            Clear all
-          </button>
-        )}
       </div>
       {(Object.keys(labels) as (keyof typeof labels)[]).map((key) => (
-        <label key={key}>
+        <label key={key} hidden={key === 'year' && !withoutStaleYear(filters.stage, 'x')}>
           {labels[key]}
           <select
             aria-label={labels[key]}
@@ -126,6 +126,18 @@ export function OpportunityFilters({
             .map(([key, value]) => (
               <button
                 key={key}
+                aria-label={
+                  'Remove filter: ' +
+                  (key === 'category'
+                    ? (roleCategories[roleCategoryKey(value)!] ?? value)
+                    : key === 'location'
+                      ? locationLabel(value)
+                      : key === 'verified'
+                        ? recentVerificationLabel
+                        : key === 'added'
+                          ? recentAdditionLabel
+                          : value)
+                }
                 onClick={() => onChange(key as keyof FilterState, '')}
               >
                 {key === 'category' ? (
@@ -134,10 +146,12 @@ export function OpportunityFilters({
                   locationLabel(value)
                 ) : key === 'verified' ? (
                   recentVerificationLabel
+                ) : key === 'added' ? (
+                  recentAdditionLabel
                 ) : (
                   value
                 )}
-                <X />
+                <X aria-hidden="true" />
               </button>
             ))}
         </div>

@@ -103,7 +103,8 @@ const mapValid = <T extends string>(
 ];
 
 export function sanitisePreferences(value: unknown): Preferences | null {
-  if (typeof value !== 'object' || value === null) return null;
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    return null;
   const candidate = value as Partial<Record<keyof Preferences, unknown>>;
   return {
     stage: mapValid(strings(candidate.stage), stageAliases, universityStages),
@@ -158,7 +159,10 @@ export function loadPreferences(storage?: StorageLike): Preferences | null {
     if (!store) return null;
     const current = store.getItem(PREFERENCES_KEY);
     if (current) {
-      const sanitised = sanitisePreferences(JSON.parse(current));
+      const parsed = sanitisePreferences(JSON.parse(current));
+      // Without a stage or a subject there is no profile to match against.
+      const sanitised =
+        parsed && (parsed.stage.length || parsed.fields.length) ? parsed : null;
       if (sanitised) store.setItem(PREFERENCES_KEY, JSON.stringify(sanitised));
       return sanitised;
     }

@@ -8,3 +8,10 @@ export function applyOpportunityResponsePolicy(response: Response, requestUrl: s
   if (supabase && dynamic) headers.set('Cache-Control', 'private, no-store');
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
+
+/** API clients expect their own format; the HTML outage page is for page loads only. */
+export function isApiRequest(request: Request, url: URL) {
+  if (url.pathname.startsWith('/api/')) return true;
+  const accept = request.headers.get('Accept') ?? '';
+  return accept.includes('application/json') && !accept.includes('text/html');
+}

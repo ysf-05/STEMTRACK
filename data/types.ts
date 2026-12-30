@@ -288,4 +288,11 @@ export interface SavedItems {
   companyIds: string[];
   insightIds: string[];
   opportunityIds: string[];
+  /** What a saved role was called, so it can still be shown after it leaves the catalogue. */
+  opportunitySnapshots?: Record<string, SavedOpportunitySnapshot>;
+}
+export interface SavedOpportunitySnapshot {
+  title: string;
+  companyName: string;
+  slug: string;
 }

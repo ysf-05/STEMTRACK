@@ -9,7 +9,10 @@ import { isProductionDeployment } from './lib/site-config';
 import handler from 'vinext/server/fetch-handler';
 import type { OpportunitySourceConfig } from './lib/opportunities/source-config';
 import { withOpportunityRequest } from './lib/opportunities/request-context';
-import { applyOpportunityResponsePolicy } from './lib/opportunities/response-policy';
+import {
+  applyOpportunityResponsePolicy,
+  isApiRequest,
+} from './lib/opportunities/response-policy';
 
 function unavailable() {
   return new Response(
@@ -80,7 +83,9 @@ const worker = {
         previewSnapshot(url, env),
       );
       const supabase = env.STEMTRACK_OPPORTUNITY_SOURCE === 'supabase';
-      if (supabase && response.status >= 500) {
+      // Only a failed page render means the catalogue is down. API routes
+      // answer in their own format, so JSON clients never receive HTML.
+      if (supabase && response.status >= 500 && !isApiRequest(request, url)) {
         console.error('STEMTRACK_REQUEST_UNAVAILABLE source=supabase');
         return unavailable();
       }
@@ -88,7 +93,15 @@ const worker = {
     } catch (error) {
       if (env.STEMTRACK_OPPORTUNITY_SOURCE !== 'supabase') throw error;
       console.error('STEMTRACK_REQUEST_UNAVAILABLE source=supabase');
-      return unavailable();
+      return isApiRequest(request, new URL(request.url))
+        ? Response.json(
+            { error: 'Service unavailable' },
+            {
+              status: 503,
+              headers: { 'Cache-Control': 'no-store', 'Retry-After': '60' },
+            },
+          )
+        : unavailable();
     }
   },
 };

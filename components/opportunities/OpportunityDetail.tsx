@@ -1,4 +1,6 @@
 'use client';
+import { useSyncExternalStore } from 'react';
+import { lastTrackerHref } from '@/lib/tracker-query';
 import { usePublicOpportunities } from '@/components/opportunities/OpportunityDataProvider';
 import {RequirementNotes} from './RequirementNotes';
 import { opportunityRoleCategory } from '@/lib/opportunities/role-category';
@@ -36,12 +38,19 @@ import {
   relatedCareersFor,
   relatedOpportunitiesFor,
 } from '@/lib/opportunities/related';
+const subscribeNever = () => () => {};
 export function OpportunityDetail({
   opportunity,
 }: {
   opportunity: Opportunity;
 }) {
   const opportunitiesV2 = usePublicOpportunities();
+  // Return to the filters, sort and page the student left, not a blank list.
+  const trackerHref = useSyncExternalStore(
+    subscribeNever,
+    lastTrackerHref,
+    () => '/opportunities',
+  );
   const status = opportunityStatus(opportunity),
     similar = relatedOpportunitiesFor(opportunity, opportunitiesV2).map(
       ({ item }) => item,
@@ -57,7 +66,7 @@ export function OpportunityDetail({
   return (
     <>
       <section className="detail-hero opportunity-detail-hero">
-        <Link href="/opportunities">
+        <Link href={trackerHref}>
           <ArrowLeft />
           Back to Tracker
         </Link>
@@ -77,7 +86,7 @@ export function OpportunityDetail({
         <RoleCategoryLabel category={opportunityRoleCategory(opportunity)} />
         <p>{opportunity.summary}</p>
         {warning && <p className="verification-warning">We couldn’t confirm that applications are still open. Check the employer’s listing before applying.</p>}
-        <DetailHeroFooter tags={opportunity.stemFields} label="Accepted STEM fields">{isPublicOpportunity(opportunity) && <SaveButton type="opportunity" id={opportunity.id} title={opportunity.title} />}</DetailHeroFooter>
+        <DetailHeroFooter tags={opportunity.stemFields} label="Accepted STEM fields">{isPublicOpportunity(opportunity) && <SaveButton type="opportunity" id={opportunity.id} title={opportunity.title} snapshot={{ title: opportunity.title, companyName: opportunity.companyName, slug: opportunity.slug }} />}</DetailHeroFooter>
       </section>
       <section className="opportunity-detail-layout">
         <div className="detail-content">
